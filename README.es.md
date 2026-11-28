@@ -52,8 +52,8 @@ El [sitio del proyecto](https://dshm.zyphite.com) ofrece una presentación en un
 
 | Subagentes | Terminal | Sesiones | Vista previa |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="La transcripción de un subagente con sus hallazgos y un cuadro para escribir un mensaje de seguimiento"> | <img src="docs/images/terminal.png" width="200" alt="Una terminal en el ordenador del harness con una ejecución de pruebas superada"> | <img src="docs/images/sessions.png" width="200" alt="El panel de sesiones agrupado por proyecto, con un asa para arrastrar en cada fila"> | <img src="docs/images/preview.png" width="200" alt="Un README en vista completa, dibujado como lo hace GitHub, con insignias, una tabla y un bloque de código"> |
-| Lee lo que hizo un subagente y envíale un mensaje de seguimiento. | Un shell real en el ordenador del harness. | Agrupa las sesiones por proyecto y arrástralas al orden que prefieras. | Un README dibujado como lo hace GitHub, en su propia pantalla. |
+| <img src="docs/images/subagent.png" width="200" alt="La transcripción de un subagente con sus hallazgos y un cuadro para escribir un mensaje de seguimiento"> | <img src="docs/images/terminal.png" width="200" alt="Una terminal en el ordenador del harness con una ejecución de pruebas superada"> | <img src="docs/images/sessions.png" width="200" alt="El panel de sesiones ordenado por última actividad, con una tarjeta para la sesión que te necesita, una sesión en curso y encabezados de fecha"> | <img src="docs/images/preview.png" width="200" alt="Un README en vista completa, dibujado como lo hace GitHub, con insignias, una tabla y un bloque de código"> |
+| Lee lo que hizo un subagente y envíale un mensaje de seguimiento. | Un shell real en el ordenador del harness. | Mira de un vistazo qué está en marcha y qué te necesita. Ordena por última actividad, agrupa por proyecto o elige tu propio orden. | Un README dibujado como lo hace GitHub, en su propia pantalla. |
 
 | Apariencia | Selector de color | Tema claro | Tema oscuro |
 |:--:|:--:|:--:|:--:|
