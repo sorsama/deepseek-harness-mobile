@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -163,7 +164,7 @@ class DrawerProjects(
  *
  * The structure follows the mock — wordmark and harness status at the top, a hero title with the
  * current workspace and model, quick filters with live counts, the one session that needs a person,
- * a date-grouped list, and a "start a task" bar pinned to the bottom.
+ * the list of sessions, and a "start a task" bar pinned to the bottom.
  *
  * What it keeps from the old drawer is all the behaviour: manual vs recency ordering, the search
  * field and content results, pinning, subagent nesting with its disclosure chevrons, archiving (now
@@ -172,11 +173,12 @@ class DrawerProjects(
  * but the verbs are all still there.
  *
  * Three orders, one preference ([SessionDrawerPrefs.sessionSort]):
- *  - **Manual** follows the harness's own workspace order under date headings, and a session can be
- *    moved to a new place *within its workspace* (the harness cannot move a session between
- *    workspaces): "Move session" in its hold menu lifts it, then a drag places it. Sessions in no
- *    workspace are ordered on the phone.
- *  - **Last updated** is newest first under date headings.
+ *  - **Manual** follows the harness's own workspace order in one list with no date headings (that
+ *    order does not follow the dates, so a heading over it would repeat; each row says how long ago
+ *    it changed), and a session can be moved to a new place *within its workspace* (the harness
+ *    cannot move a session between workspaces): "Move session" in its hold menu lifts it, then a drag
+ *    places it. Sessions in no workspace are ordered on the phone.
+ *  - **Last updated** is newest first under date headings, each day named once.
  *  - **By project** groups under collapsible workspace headers, same order inside each, same move;
  *    a project is moved by holding its header and dragging.
  *
@@ -443,9 +445,6 @@ fun SessionDrawer(
     val blockOf = remember(liveBlocks) {
         liveBlocks.flatMap { block -> block.roots.map { it.sessionId to block } }.toMap()
     }
-    // Date headings as they stood when a row was lifted; see the date groups below.
-    var frozenDays by remember { mutableStateOf<List<Long>?>(null) }
-    LaunchedEffect(reorder.active) { if (!reorder.active) frozenDays = null }
     val unitKeys = HashMap<String, List<String>>().also { keys ->
         liveBlocks.forEach { block ->
             val rowKeys = ArrayList<String>()
@@ -521,8 +520,102 @@ fun SessionDrawer(
             ?: roots.firstOrNull { it.pendingInteraction != null }
     }
     val approval = pendingApproval?.takeIf { it.sessionId == needsYouSession?.sessionId }
-    // Whether the card is open in place of the drawer. Only a short drawer has the choice; a taller one
-    // keeps the card where it is. It starts shut for each session that needs you.
+
+    // ---- The header's pieces. A tall drawer lays them out in its column; a short one (a phone on its
+    // side) makes them the list's own first items, so they scroll away and the sessions get the height.
+    // ---- Quick filters. A horizontal row, because four counted chips cannot fit one phone
+    // width at large type — the mock pushed the last one off the screen. The row scrolls and
+    // fades at its trailing edge so there is never a chip half-cut with no way to reach it.
+    // Each chip is drawn 36dp tall inside a 48dp touch target, so the row is 48dp and needs no
+    // spacer above it.
+    // While a row is held, the chips (which cannot be used mid-drag anyway) give way to a pill
+    // that says what the held unit can and cannot do: the limit is the harness's (a session
+    // cannot change workspace), so it is named rather than left to be discovered by a row that
+    // will not go. It sits in the chips' own row, so it can never cover a session row.
+    val projectsHint = stringResource(Res.string.chatlist_reorder_projects)
+    val hintNow = when (val group = reorder.groupKey) {
+        null -> ""
+        PROJECTS_GROUP -> projectsHint
+        else -> stringResource(
+            Res.string.chatlist_reorder_scope,
+            blocks.firstOrNull { it.key == group }?.workspace?.let { it.title.ifBlank { basename(it.path) } }
+                ?: otherName,
+        )
+    }
+    // What a short drawer says while a row is held: its filter row may be scrolled out of sight, so the
+    // pill floats over the list instead. Kept past the drop so it fades out with its words.
+    var shortHintShown by remember { mutableStateOf("") }
+    if (hintNow.isNotEmpty()) shortHintShown = hintNow
+    val titleRow: @Composable () -> Unit = {
+        // ---- Hero title, workspace · model, quick actions --------------------------------------
+        // The title is never cut: in a narrow pane it steps down a size, then the order moves into the
+        // More menu, then the actions move under the title (DrawerTitleRow).
+        DrawerTitleRow(
+            title = stringResource(Res.string.ink_chat_sessions),
+            subtitle = listOfNotNull(
+                workspacePath?.takeIf { it.isNotBlank() }?.let { technicalDisplay(it) },
+                modelLabel,
+            ).joinToString(" · "),
+            actionCount = 3,
+            foldedActionCount = 2,
+        ) { sortFolded ->
+            val pickSort: (String) -> Unit = { next -> scope.launch { prefs.setSessionSort(next) } }
+            // Search, sort and more are one family: bare 48dp icon buttons with a circular press, all
+            // outline glyphs. (Sort and more used to be a bare clickable box, so their press was a
+            // rectangle next to search's circle.)
+            DsIconButton(
+                icon = FeatherIcons.Search,
+                contentDescription = stringResource(Res.string.common_search),
+                onClick = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+                tint = colors.labelTertiary,
+                iconSize = 20.dp,
+                selected = searchOpen,
+            )
+            if (!sortFolded) SortButton(sort, pickSort)
+            MoreMenu(
+                automationAvailable = automationAvailable != false && onOpenAutomations != null,
+                onNewSession = { dialogs.newSession = true },
+                onNewWorkspace = { dialogs.newWorkspace = true },
+                onWorkspaces = { dialogs.workspaces = true },
+                onProjects = projects?.onOpen,
+                onAutomations = onOpenAutomations ?: {},
+                onRefresh = refresh::start,
+                onDisconnect = if (features.disconnect) onDisconnect else null,
+                // With no room for the Sort button its three orders are in this menu instead.
+                sort = if (sortFolded) sort else null,
+                onSort = pickSort,
+            )
+        }
+    }
+    val filterRow: @Composable (holding: Boolean) -> Unit = { holding ->
+        DrawerFilterRow(
+            filter = filter,
+            onFilter = { filter = it },
+            allCount = listable.size,
+            runningCount = runningCount,
+            needsYouCount = needsYouCount,
+            holding = holding,
+            hint = hintNow,
+            pressing = reorder.atBoundary,
+            // A row lifted from its menu waits for a drag; this is how it is put down without one.
+            onDone = reorder::onGestureEnd,
+        )
+    }
+    val searchField: @Composable ColumnScope.() -> Unit = {
+        DrawerSearch(
+            open = searchOpen,
+            query = query,
+            onQueryChange = { query = it },
+            focusTick = searchFocusTick,
+            contentSearchAvailable = contentSearchAvailable,
+        )
+    }
+
+    // Whether the needs-you card is open in place of the drawer. Only a short drawer has the choice; a
+    // taller one keeps the card where it is. It starts shut for each session that needs you.
     var needsYouOpen by remember(needsYouSession?.sessionId) { mutableStateOf(false) }
     // Searching shows results, not the card.
     LaunchedEffect(searchOpen) { if (searchOpen) needsYouOpen = false }
@@ -563,6 +656,8 @@ fun SessionDrawer(
         // before it does anything else.
         val needsYouExpanded = shortDrawer && needsYouOpen && needsYouSession != null && query.isBlank()
         PlatformBackHandler(enabled = needsYouExpanded) { needsYouOpen = false }
+        // Opening the search puts its field in view.
+        LaunchedEffect(searchOpen, shortDrawer) { if (searchOpen && shortDrawer) listState.animateScrollToItem(0) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -573,8 +668,8 @@ fun SessionDrawer(
                 .notPlacedWhen(needsYouExpanded),
         ) {
             // ---- Wordmark, harness status, settings ------------------------------------------------
-            // The gear keeps its place at any pane width and text size; the wordmark and the pill give way
-            // to it (DrawerBrandRow).
+            // Always pinned. The gear keeps its place at any pane width and text size; the wordmark and the
+            // pill give way to it (DrawerBrandRow).
             DrawerBrandRow(
                 hostName = hostName,
                 phase = connection.phase,
@@ -584,104 +679,19 @@ fun SessionDrawer(
                 modifier = Modifier.padding(top = if (shortDrawer) 0.dp else DsSpacing.small),
             )
 
-            // ---- Hero title, workspace · model, quick actions --------------------------------------
-            // The title is never cut: in a narrow pane it steps down a size, then the order moves into the
-            // More menu, then the actions move under the title (DrawerTitleRow).
-            DrawerTitleRow(
-                title = stringResource(Res.string.ink_chat_sessions),
-                subtitle = listOfNotNull(
-                    workspacePath?.takeIf { it.isNotBlank() }?.let { technicalDisplay(it) },
-                    modelLabel,
-                ).joinToString(" · "),
-                actionCount = 3,
-                foldedActionCount = 2,
-            ) { sortFolded ->
-                val pickSort: (String) -> Unit = { next -> scope.launch { prefs.setSessionSort(next) } }
-                // Search, sort and more are one family: bare 48dp icon buttons with a circular press, all
-                // outline glyphs. (Sort and more used to be a bare clickable box, so their press was a
-                // rectangle next to search's circle.)
-                DsIconButton(
-                    icon = FeatherIcons.Search,
-                    contentDescription = stringResource(Res.string.common_search),
-                    onClick = {
-                        searchOpen = !searchOpen
-                        if (!searchOpen) query = ""
-                    },
-                    tint = colors.labelTertiary,
-                    iconSize = 20.dp,
-                    selected = searchOpen,
-                )
-                if (!sortFolded) SortButton(sort, pickSort)
-                MoreMenu(
-                    automationAvailable = automationAvailable != false && onOpenAutomations != null,
-                    onNewSession = { dialogs.newSession = true },
-                    onNewWorkspace = { dialogs.newWorkspace = true },
-                    onWorkspaces = { dialogs.workspaces = true },
-                    onProjects = projects?.onOpen,
-                    onAutomations = onOpenAutomations ?: {},
-                    onRefresh = refresh::start,
-                    onDisconnect = if (features.disconnect) onDisconnect else null,
-                    // With no room for the Sort button its three orders are in this menu instead.
-                    sort = if (sortFolded) sort else null,
-                    onSort = pickSort,
-                )
-            }
-
-            // ---- Quick filters. A horizontal row, because four counted chips cannot fit one phone
-            // width at large type — the mock pushed the last one off the screen. The row scrolls and
-            // fades at its trailing edge so there is never a chip half-cut with no way to reach it.
-            // Each chip is drawn 36dp tall inside a 48dp touch target, so the row is 48dp and needs no
-            // spacer above it.
-            // While a row is held, the chips (which cannot be used mid-drag anyway) give way to a pill
-            // that says what the held unit can and cannot do: the limit is the harness's (a session
-            // cannot change workspace), so it is named rather than left to be discovered by a row that
-            // will not go. It sits in the chips' own row, so it can never cover a session row.
-            val projectsHint = stringResource(Res.string.chatlist_reorder_projects)
-            val hintNow = when (val group = reorder.groupKey) {
-                null -> ""
-                PROJECTS_GROUP -> projectsHint
-                else -> stringResource(
-                    Res.string.chatlist_reorder_scope,
-                    blocks.firstOrNull { it.key == group }?.workspace?.let { it.title.ifBlank { basename(it.path) } }
-                        ?: otherName,
-                )
-            }
-            DrawerFilterRow(
-                filter = filter,
-                onFilter = { filter = it },
-                allCount = listable.size,
-                runningCount = runningCount,
-                needsYouCount = needsYouCount,
-                holding = reorder.active,
-                hint = hintNow,
-                pressing = reorder.atBoundary,
-                // A row lifted from its menu waits for a drag; this is how it is put down without one.
-                onDone = reorder::onGestureEnd,
-            )
-
-            // ---- The one session that needs a person ----------------------------------------------
-            // A drawer too short for the whole card (a phone on its side) shows a strip, and the card takes the
-            // whole drawer when the strip is tapped (see needsYouExpanded): see drawerIsShort.
-            AnimatedVisibility(visible = needsYouSession != null && query.isBlank()) {
-                val session = needsYouSession
-                if (session != null) {
-                    Column(Modifier.padding(top = if (shortDrawer) 4.dp else DsSpacing.small)) {
-                        if (shortDrawer) {
-                            NeedsYouStrip(session, open = needsYouOpen, onToggle = { needsYouOpen = !needsYouOpen })
-                        } else {
-                            needsYouCard(session, false)
-                        }
+            // ---- Title, quick filters, the one session that needs a person, search --------------------
+            // In a tall drawer they sit here; in a short one they are the list's first items (below).
+            if (!shortDrawer) {
+                titleRow()
+                filterRow(reorder.active)
+                AnimatedVisibility(visible = needsYouSession != null && query.isBlank()) {
+                    val session = needsYouSession
+                    if (session != null) {
+                        Column(Modifier.padding(top = DsSpacing.small)) { needsYouCard(session, false) }
                     }
                 }
+                searchField()
             }
-
-            DrawerSearch(
-                open = searchOpen,
-                query = query,
-                onQueryChange = { query = it },
-                focusTick = searchFocusTick,
-                contentSearchAvailable = contentSearchAvailable,
-            )
 
             Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
 
@@ -708,6 +718,27 @@ fun SessionDrawer(
                             )
                         },
                 ) {
+                    // A short drawer's header is the list's own first items, so it scrolls away with the list: the
+                    // title row, the filters, the needs-you strip and the search field. Only the brand row (the
+                    // gear and the harness) stays pinned above. Their keys are theirs alone, so the reorder code,
+                    // which finds a held row by its key, never mistakes one for a session.
+                    if (shortDrawer) {
+                        item(key = "drawer-title") { titleRow() }
+                        item(key = "drawer-filters") { filterRow(false) }
+                        val waiting = needsYouSession
+                        if (waiting != null && query.isBlank()) {
+                            item(key = "drawer-needs-you") {
+                                NeedsYouStrip(
+                                    waiting,
+                                    open = needsYouOpen,
+                                    onToggle = { needsYouOpen = !needsYouOpen },
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                        item(key = "drawer-search") { Column { searchField() } }
+                    }
+
                     if (query.isNotBlank()) {
                         item(key = "search-header") {
                             Text(
@@ -803,14 +834,13 @@ fun SessionDrawer(
                         }
 
                     /** A partial prefix must never supply hidden neighbours to a reorder operation. */
-                    fun dragFor(block: SessionBlock, root: SessionRow, onPickUp: () -> Unit = {}): RowDrag? {
+                    fun dragFor(block: SessionBlock, root: SessionRow): RowDrag? {
                         if (!canReorderWorkspace(reorderEnabled, compactWindows[block.key]) || sortByRecency || block.roots.size < 2) return null
                         val order = block.roots.map { it.sessionId }
                         val at = order.indexOf(root.sessionId)
                         if (at < 0) return null
                         return RowDrag(
                             onPickUp = {
-                                onPickUp()
                                 if (compactWindows[block.key] != null) {
                                     workspaceExpansion.retainForDrag(hostKey, block.key, block.roots.size)
                                 }
@@ -823,7 +853,7 @@ fun SessionDrawer(
                     }
 
                     /** One root and whatever is open under it. Returns the next running row index. */
-                    fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int, onPickUp: () -> Unit = {}): Int {
+                    fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int): Int {
                         var index = firstIndex
                         subtree(root).forEach { (session, depth) ->
                             val rowIndex = index++
@@ -840,7 +870,7 @@ fun SessionDrawer(
                                     modifier = if (held) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                     reorder = reorder,
                                     blockKey = block?.key,
-                                    drag = if (depth == 0 && block != null) dragFor(block, root, onPickUp) else null,
+                                    drag = if (depth == 0 && block != null) dragFor(block, root) else null,
                                     onNotice = { toast.second(it) },
                                     depth = depth,
                                     pinned = pinnedIds?.let { session.sessionId in it },
@@ -907,25 +937,32 @@ fun SessionDrawer(
                             onShowLess = { blockKey -> workspaceExpansion.collapse(hostKey, blockKey) },
                         ) { root, block -> rowIndex = rootRows(root, block, rowIndex) }
                     } else {
-                        // Date groups, in the order the reader chose. A heading only opens a new group when
-                        // the day actually changes, so manual order never repeats "Today" down the list.
-                        // While a row is held the headings stay where they were: its day is not its
-                        // neighbours', and headings that jumped about under the finger would make the
-                        // drag impossible to follow. They settle once it lands.
-                        val frozen = frozenDays
-                        var lastDay: Long? = null
+                        // Date headings only over the newest-first order, where each day is one run and is
+                        // named once. Manual order is the reader's own: the rows are not in date order, and a
+                        // heading that opened a group whenever the day changed went "Today", "Nov 26",
+                        // "Today" down the list. There the rows carry their own age instead (see [dayGroups]).
+                        val groups = dayGroups(sort, visibleRoots.map { calendar.dayOf(it.updatedAt) })
+                        val groupAt = groups.associateBy(DayGroup::firstRow)
+                        // The Pinned group used to end at the next date heading; without one the rest of the
+                        // list needs its own, or it would read as more pinned sessions.
+                        if (needsRestHeading(filter == DrawerFilter.All && pinnedRows.isNotEmpty(), groups, visibleRoots.size)) {
+                            item(key = "sessions-header") {
+                                DateHeading(
+                                    stringResource(Res.string.ink_chat_sessions),
+                                    Modifier
+                                        .padding(top = DsSpacing.small)
+                                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                        .reorderPresentation(reorder, null, null),
+                                )
+                            }
+                        }
                         var rowIndex = 0
-                        var dayGroups = 0
                         visibleRoots.forEachIndexed { position, root ->
-                            val day = frozen?.getOrNull(position) ?: calendar.dayOf(root.updatedAt)
-                            if (day != lastDay) {
-                                lastDay = day
-                                // Keyed by the group's own index, not the date: manual order can return to a
-                                // day it has already opened, and duplicating a LazyColumn key throws.
-                                val group = dayGroups++
-                                item(key = "day-$group") {
+                            groupAt[position]?.let { group ->
+                                // Keyed by the day: each one is named at most once, so the key is unique.
+                                item(key = "day-${group.day}") {
                                     DateHeading(
-                                        calendar.label(day),
+                                        calendar.label(group.day),
                                         Modifier
                                             .padding(top = DsSpacing.small)
                                             .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -934,9 +971,7 @@ fun SessionDrawer(
                                 }
                             }
                             val block = if (sortByRecency) null else blockOf[root.sessionId]
-                            rowIndex = rootRows(root, block, rowIndex) {
-                                frozenDays = visibleRoots.map { calendar.dayOf(it.updatedAt) }
-                            }
+                            rowIndex = rootRows(root, block, rowIndex)
                         }
                     }
 
@@ -950,6 +985,29 @@ fun SessionDrawer(
                             )
                         }
                     }
+                }
+
+                // A short drawer's filter row scrolls away, and the pill that says where a held row may go (and
+                // how to put it down) lives in it. So it floats over the top of the list instead.
+                if (shortDrawer) {
+                    // On the side of the list that the held row is not on, so it never covers the row it is about.
+                    val heldInUpperHalf by remember(reorder, listState) {
+                        derivedStateOf {
+                            val id = reorder.draggedId
+                            val layout = listState.layoutInfo
+                            val item = id?.let { held -> layout.visibleItemsInfo.firstOrNull { it.key == reorder.itemKeyOf(reorder.groupKey, held) } }
+                            item != null && item.offset + item.size / 2 < (layout.viewportStartOffset + layout.viewportEndOffset) / 2
+                        }
+                    }
+                    ReorderHint(
+                        visible = reorder.active,
+                        text = shortHintShown,
+                        pressing = reorder.atBoundary,
+                        modifier = Modifier
+                            .align(if (heldInUpperHalf) Alignment.BottomCenter else Alignment.TopCenter)
+                            .padding(vertical = 6.dp),
+                        onDone = reorder::onGestureEnd,
+                    )
                 }
 
                 // The pull indicator paints over the list's top edge; the toast still wins the top
@@ -974,6 +1032,7 @@ fun SessionDrawer(
             Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
         }
 
+
         // ---- The opened needs-you card of a short drawer: the whole drawer, with the column kept under it
         val expandedSession = needsYouSession
         if (needsYouExpanded && expandedSession != null) {
@@ -990,7 +1049,6 @@ fun SessionDrawer(
             }
         }
     }
-
     if (dialogs.newSession) {
         NewSessionDialog(
             workspaces = workspaces,

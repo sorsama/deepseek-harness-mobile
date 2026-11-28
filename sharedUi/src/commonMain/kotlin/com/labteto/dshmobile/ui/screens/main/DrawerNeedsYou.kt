@@ -41,18 +41,21 @@ import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How tall a drawer must be, in dp at the normal text size, to keep the needs-you card whole.
+ * How tall a drawer must be, in dp at the normal text size, to keep its header and the needs-you card
+ * in the column above the list.
  *
- * The card is about 140dp tall with a question and 250dp with a command, and the drawer's own
- * header, filters and start bar already take about 230dp. A phone's portrait drawer has room for all
- * of that and a list; a phone on its side (360 to 400dp tall) has room for the header and nothing else,
- * so a card there left no session rows at all (the list is the last thing the column measures).
+ * The title row, the filters and the start bar take about 230dp, and the card is about 140dp tall with a
+ * question and 250dp with a command. A phone's portrait drawer has room for all of that and a list; a
+ * phone on its side (360 to 400dp tall) has room for the header and nothing else, so a card there left
+ * no session rows at all (the list is the last thing the column measures).
  */
 internal val ShortDrawerHeight = 500.dp
 
 /**
- * Whether the drawer is too short to keep the needs-you card whole, so that it shows a [NeedsYouStrip]
- * and opens the card on request.
+ * Whether the drawer is too short to keep its header in the column above the list. A short drawer
+ * pins only the brand row (the gear and the harness), makes the title row, the filters, the search field
+ * and the needs-you card (as a [NeedsYouStrip], which opens the card on request) the list's own first
+ * items, so they scroll away, and trims a few spacers.
  *
  * Judged on [height] as the person sees it, so [fontScale] counts: the header and the card are text, and
  * at 200% a 900dp drawer has no more room than a 450dp one at the normal size. A text size below the

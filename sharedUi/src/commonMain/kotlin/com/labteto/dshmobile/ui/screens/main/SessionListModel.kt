@@ -115,6 +115,46 @@ internal fun withLiveBlockOrder(blocks: List<SessionBlock>, liveOrder: List<Stri
 }
 
 // ---------------------------------------------------------------------------------------------
+// Date headings
+// ---------------------------------------------------------------------------------------------
+
+/** One date heading: the local [day] it names, and the position of the first row under it. */
+internal data class DayGroup(val day: Long, val firstRow: Int)
+
+/**
+ * The date headings over the top-level rows, where [days] is the local day of each row in the order
+ * they are shown.
+ *
+ * Only the newest-first order ([SORT_UPDATED]) has dates to group by: there a day is one unbroken run,
+ * so a heading opens each run and no day is named twice. Manual order is the harness's own order of each
+ * project's sessions (then the sessions in no project, in the phone's order) and nothing about it follows
+ * the dates, so headings over it opened "Today", "Nov 26" and "Today" again down one list. Each row says
+ * how long ago it changed by itself, so Manual order loses nothing by having none. "By project" has its
+ * project headers instead.
+ *
+ * A day that would be named a second time (a caller handing in rows that are not in day order) gets no
+ * headings at all rather than a repeated one: a heading must never sit over rows from another day.
+ */
+internal fun dayGroups(sort: String, days: List<Long>): List<DayGroup> {
+    if (sort != SORT_UPDATED) return emptyList()
+    val groups = ArrayList<DayGroup>()
+    val opened = HashSet<Long>()
+    days.forEachIndexed { row, day ->
+        if (groups.lastOrNull()?.day == day) return@forEachIndexed
+        if (!opened.add(day)) return emptyList()
+        groups += DayGroup(day, row)
+    }
+    return groups
+}
+
+/**
+ * Whether the rows below the Pinned group need a heading of their own. A date heading used to end the
+ * Pinned group; without one (Manual order) the rows would read as more pinned sessions.
+ */
+internal fun needsRestHeading(pinnedShown: Boolean, groups: List<DayGroup>, rows: Int): Boolean =
+    pinnedShown && groups.isEmpty() && rows > 0
+
+// ---------------------------------------------------------------------------------------------
 // Drag arithmetic
 // ---------------------------------------------------------------------------------------------
 
