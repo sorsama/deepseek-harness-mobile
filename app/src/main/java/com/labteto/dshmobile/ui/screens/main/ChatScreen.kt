@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import com.labteto.dshmobile.core.session.imageTypeForHost
 import com.labteto.dshmobile.core.session.readImageBounded
 import com.labteto.dshmobile.core.wire.dto.ImageRejection
 
@@ -239,7 +240,6 @@ fun ChatScreen(
                                     continue
                                 }
                                 val resolver = context.contentResolver
-                                val mediaType = resolver.getType(uri)
                                 val bytes = (resolver.openInputStream(uri) ?: throw java.io.IOException("Unreadable image" )).use {
                                     readImageBounded(it, limits.maxImageBytes.coerceIn(0, Int.MAX_VALUE.toLong() - 1))
                                 }
@@ -248,16 +248,34 @@ fun ChatScreen(
                                     continue
                                 }
                                 val pick = decodePick(bytes)
+                                // A provider may name no type, a wildcard, or the wrong one, and a
+                                // screenshot it cannot describe is still a picture the host takes:
+                                // the bytes decide. What the host names nowhere — a phone's HEIC or
+                                // AVIF screenshot, a BMP from a desktop — is written again first.
+                                var payload = bytes
+                                var mediaType = imageTypeForHost(pick.detectedMediaType, limits.mediaTypes)
+                                if (mediaType == null) {
+                                    val reencoded = reencodeForHost(bytes, limits)
+                                    if (reencoded != null) {
+                                        payload = reencoded.bytes
+                                        mediaType = reencoded.mediaType
+                                    }
+                                }
+                                if (mediaType == null) {
+                                    failures.add(imageRejectionText(imageErrorCopy, ImageRejection.UNSUPPORTED_TYPE, limits))
+                                    continue
+                                }
+                                val prepared = if (payload === bytes) pick else decodePick(payload)
                                 val rejection = admission.accept(
-                                    mediaType.orEmpty(), pick.detectedMediaType, bytes.size, pick.width, pick.height,
+                                    mediaType, prepared.detectedMediaType, payload.size, prepared.width, prepared.height,
                                 )
                                 if (rejection != null) {
                                     failures.add(imageRejectionText(imageErrorCopy, rejection, limits))
                                     continue
                                 }
                                 selected.add(PendingAttachment.Image(
-                                    mediaType = mediaType.orEmpty(), base64 = Base64.encodeToString(bytes, Base64.NO_WRAP),
-                                    preview = pick.preview, bytes = bytes.size, width = pick.width, height = pick.height,
+                                    mediaType = mediaType, base64 = Base64.encodeToString(payload, Base64.NO_WRAP),
+                                    preview = prepared.preview, bytes = payload.size, width = prepared.width, height = prepared.height,
                                 ))
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { failures.add(context.getString(R.string.err_attachment_failed)) }
