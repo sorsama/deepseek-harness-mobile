@@ -42,6 +42,18 @@ All notable changes to DSH Mobile are documented here. Format based on
   title), so the name is always whole and no button is cut off.
 - **Add-ons: a plugin's name now reads like the other section labels** in Settings, in capitals and
   in the same style, instead of in a style of its own.
+- **On a phone held sideways, a session waiting for you no longer pushes the whole session list off
+  the screen.** In the list docked beside the chat, the "Needs you" card, the header and the "Start a
+  task" bar used up the screen's height and left no room for a single session. When the screen is
+  that short, the card now shows as a one-line strip with the session's name. Tap it to open the
+  card over the list, with Review and Approve both in view (the title and the command scroll if
+  they do not fit), and tap the strip again, anywhere outside the card, or Back to close it. A phone
+  held upright looks as it did.
+- **The settings gear is no longer pushed out of a narrow session list at larger text sizes.** In
+  the list docked beside the chat on a phone held sideways, the "DSH" name and the harness button
+  took the whole top row and the gear slid past the edge. The gear now always keeps its place at the
+  end of the row: the "DSH" name steps aside first, and the harness button shortens its label to
+  fit.
 
 ## [0.25.0] - 2026-11-28
 
