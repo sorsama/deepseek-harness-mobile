@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -64,14 +66,10 @@ import com.labteto.dshmobile.shared.resources.common_search
 import com.labteto.dshmobile.shared.resources.ink_chat_sessions
 import com.labteto.dshmobile.shared.resources.questions_answer_refused
 import com.labteto.dshmobile.shared.resources.questions_answer_unsent
-import com.labteto.dshmobile.shared.resources.settings_title
 import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.components.DsIconButton
-import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.ui.components.MascotMark
-import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.PlatformBackHandler
 import com.labteto.dshmobile.ui.components.PullToRefreshIndicator
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
@@ -523,43 +521,32 @@ fun SessionDrawer(
     }
     val approval = pendingApproval?.takeIf { it.sessionId == needsYouSession?.sessionId }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.sidebar)
-            .safeDrawingPadding()
-            .padding(horizontal = DsSpacing.comfortable),
-    ) {
-        // ---- Wordmark, harness status, settings ------------------------------------------------
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = DsSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
-        ) {
-            MascotMark(state = MascotState.Idle, size = 30.dp)
-            Text(
-                "DSH",
-                style = DsType.large20,
-                color = colors.labelPrimary,
-                modifier = Modifier.padding(start = 2.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            HarnessPill(
-                name = hostName,
-                phase = connection.phase,
-                onClick = if (features.settings) ({ hapticsTap(); onOpenSettings() }) else null,
-            )
-            if (features.settings) {
-                DsIconButton(
-                    icon = DsIcons.SettingsOutlined,
-                    contentDescription = stringResource(Res.string.settings_title),
-                    onClick = onOpenSettings,
-                    tint = colors.labelTertiary,
-                    iconSize = 20.dp,
-                )
-            }
-        }
-
+    // ---- The header's pieces. A tall drawer lays them out in its column; a short one (a phone on its
+    // side) makes them the list's own first items, so they scroll away and the sessions get the height.
+    // ---- Quick filters. A horizontal row, because four counted chips cannot fit one phone
+    // width at large type — the mock pushed the last one off the screen. The row scrolls and
+    // fades at its trailing edge so there is never a chip half-cut with no way to reach it.
+    // Each chip is drawn 36dp tall inside a 48dp touch target, so the row is 48dp and needs no
+    // spacer above it.
+    // While a row is held, the chips (which cannot be used mid-drag anyway) give way to a pill
+    // that says what the held unit can and cannot do: the limit is the harness's (a session
+    // cannot change workspace), so it is named rather than left to be discovered by a row that
+    // will not go. It sits in the chips' own row, so it can never cover a session row.
+    val projectsHint = stringResource(Res.string.chatlist_reorder_projects)
+    val hintNow = when (val group = reorder.groupKey) {
+        null -> ""
+        PROJECTS_GROUP -> projectsHint
+        else -> stringResource(
+            Res.string.chatlist_reorder_scope,
+            blocks.firstOrNull { it.key == group }?.workspace?.let { it.title.ifBlank { basename(it.path) } }
+                ?: otherName,
+        )
+    }
+    // What a short drawer says while a row is held: its filter row may be scrolled out of sight, so the
+    // pill floats over the list instead. Kept past the drop so it fades out with its words.
+    var shortHintShown by remember { mutableStateOf("") }
+    if (hintNow.isNotEmpty()) shortHintShown = hintNow
+    val titleRow: @Composable () -> Unit = {
         // ---- Hero title, workspace · model, quick actions --------------------------------------
         // The title is never cut: in a narrow pane it steps down a size, then the order moves into the
         // More menu, then the actions move under the title (DrawerTitleRow).
@@ -602,72 +589,22 @@ fun SessionDrawer(
                 onSort = pickSort,
             )
         }
-
-        // ---- Quick filters. A horizontal row, because four counted chips cannot fit one phone
-        // width at large type — the mock pushed the last one off the screen. The row scrolls and
-        // fades at its trailing edge so there is never a chip half-cut with no way to reach it.
-        // Each chip is drawn 36dp tall inside a 48dp touch target, so the row is 48dp and needs no
-        // spacer above it.
-        // While a row is held, the chips (which cannot be used mid-drag anyway) give way to a pill
-        // that says what the held unit can and cannot do: the limit is the harness's (a session
-        // cannot change workspace), so it is named rather than left to be discovered by a row that
-        // will not go. It sits in the chips' own row, so it can never cover a session row.
-        val projectsHint = stringResource(Res.string.chatlist_reorder_projects)
-        val hintNow = when (val group = reorder.groupKey) {
-            null -> ""
-            PROJECTS_GROUP -> projectsHint
-            else -> stringResource(
-                Res.string.chatlist_reorder_scope,
-                blocks.firstOrNull { it.key == group }?.workspace?.let { it.title.ifBlank { basename(it.path) } }
-                    ?: otherName,
-            )
-        }
+    }
+    val filterRow: @Composable (holding: Boolean) -> Unit = { holding ->
         DrawerFilterRow(
             filter = filter,
             onFilter = { filter = it },
             allCount = listable.size,
             runningCount = runningCount,
             needsYouCount = needsYouCount,
-            holding = reorder.active,
+            holding = holding,
             hint = hintNow,
             pressing = reorder.atBoundary,
             // A row lifted from its menu waits for a drag; this is how it is put down without one.
             onDone = reorder::onGestureEnd,
         )
-
-        // ---- The one session that needs a person ----------------------------------------------
-        AnimatedVisibility(visible = needsYouSession != null && query.isBlank()) {
-            val session = needsYouSession
-            if (session != null) {
-                Column(Modifier.padding(top = DsSpacing.small)) {
-                    NeedsYouCard(
-                        session = session,
-                        approvalTool = approval?.toolName,
-                        // The command alone, not "Run this command?" in front of it.
-                        approvalReason = approval?.let {
-                            val prompt = com.labteto.dshmobile.core.permission.approvalPromptOf(it.toolName, it.rawReason, it.reason)
-                            prompt.detail ?: prompt.text
-                        },
-                        onReview = { openSession(session.sessionId) },
-                        onApprove = approval?.let {
-                            approve@{
-                                haptics.confirm()
-                                // The result is not discarded: a refused or unsent approval leaves the
-                                // host's wait open, and a card that quietly did nothing would read as
-                                // a button that does nothing.
-                                scope.launch {
-                                    refusalOf(store.respondApproval(it.sessionId, it.approvalId, true))?.let { message ->
-                                        haptics.reject()
-                                        toast.second(message)
-                                    }
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-        }
-
+    }
+    val searchField: @Composable ColumnScope.() -> Unit = {
         DrawerSearch(
             open = searchOpen,
             query = query,
@@ -675,167 +612,299 @@ fun SessionDrawer(
             focusTick = searchFocusTick,
             contentSearchAvailable = contentSearchAvailable,
         )
+    }
 
-        Spacer(Modifier.height(DsSpacing.small))
-
-        Box(Modifier.weight(1f)) {
-            LazyColumn(
-                state = listState,
-                // A lifted row is placed by a drag on it; a finger on the list would scroll it out from
-                // under the row. The list still scrolls by itself at its edges, to reach farther rows.
-                userScrollEnabled = !reorder.active,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(pull.modifier)
-                    // The list slides down to make room for the pill, so the indicator never sits
-                    // on the first row; the pull lays it out, so a drag does not recompose the list.
-                    .then(pull.followModifier)
-                    // A pull is not reachable with a screen reader, so the same read is exposed as
-                    // an action on the list (and in the overflow menu) with the same wording.
-                    .semantics {
-                        customActions = listOf(
-                            CustomAccessibilityAction(refreshLabel) {
-                                refresh.start()
-                                true
-                            },
-                        )
-                    },
-            ) {
-                if (query.isNotBlank()) {
-                    item(key = "search-header") {
-                        Text(
-                            stringResource(Res.string.common_search).uppercase(),
-                            style = DsType.label12,
-                            color = colors.labelTertiary,
-                            modifier = Modifier.padding(vertical = DsSpacing.xsmall),
-                        )
-                    }
-                    if (searchHits.items.isEmpty()) {
-                        item(key = "search-empty") {
-                            Text(
-                                stringResource(Res.string.chatlist_search_empty),
-                                style = DsType.std14,
-                                color = colors.labelTertiary,
-                                modifier = Modifier.padding(vertical = DsSpacing.small),
-                            )
+    // Whether the needs-you card is open in place of the drawer. Only a short drawer has the choice; a
+    // taller one keeps the card where it is. It starts shut for each session that needs you.
+    var needsYouOpen by remember(needsYouSession?.sessionId) { mutableStateOf(false) }
+    // Searching shows results, not the card.
+    LaunchedEffect(searchOpen) { if (searchOpen) needsYouOpen = false }
+    // The card, for wherever it is drawn: in the column, or [bounded] to the drawer once it has taken it over.
+    val needsYouCard: @Composable (SessionRow, Boolean) -> Unit = { session, bounded ->
+        NeedsYouCard(
+            session = session,
+            approvalTool = approval?.toolName,
+            // The command alone, not "Run this command?" in front of it.
+            approvalReason = approval?.let {
+                val prompt = com.labteto.dshmobile.core.permission.approvalPromptOf(it.toolName, it.rawReason, it.reason)
+                prompt.detail ?: prompt.text
+            },
+            onReview = { openSession(session.sessionId) },
+            onApprove = approval?.let {
+                approve@{
+                    haptics.confirm()
+                    // The result is not discarded: a refused or unsent approval leaves the
+                    // host's wait open, and a card that quietly did nothing would read as
+                    // a button that does nothing.
+                    scope.launch {
+                        refusalOf(store.respondApproval(it.sessionId, it.approvalId, true))?.let { message ->
+                            haptics.reject()
+                            toast.second(message)
                         }
                     }
-                    itemsIndexed(searchHits.items, key = { _, hit -> hit.session.sessionId }) { index, hit ->
-                        SearchResultRow(hit, index, onOpen = { openSession(hit.session.sessionId) })
+                }
+            },
+            bounded = bounded,
+            onCollapse = if (bounded) ({ needsYouOpen = false }) else null,
+        )
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Judged here, on the drawer's own height, so that the very first frame is already the right one.
+        val shortDrawer = drawerIsShort(maxHeight, LocalDensity.current.fontScale)
+        // The strip, opened: the card takes the whole drawer (after the column, below), and Back closes it
+        // before it does anything else.
+        val needsYouExpanded = shortDrawer && needsYouOpen && needsYouSession != null && query.isBlank()
+        PlatformBackHandler(enabled = needsYouExpanded) { needsYouOpen = false }
+        // Opening the search puts its field in view.
+        LaunchedEffect(searchOpen, shortDrawer) { if (searchOpen && shortDrawer) listState.animateScrollToItem(0) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.sidebar)
+                .safeDrawingPadding()
+                .padding(horizontal = DsSpacing.comfortable)
+                // Kept, state and all, but not drawn while the opened card has the drawer.
+                .notPlacedWhen(needsYouExpanded),
+        ) {
+            // ---- Wordmark, harness status, settings ------------------------------------------------
+            // Always pinned. The gear keeps its place at any pane width and text size; the wordmark and the
+            // pill give way to it (DrawerBrandRow).
+            DrawerBrandRow(
+                hostName = hostName,
+                phase = connection.phase,
+                onPill = if (features.settings) ({ hapticsTap(); onOpenSettings() }) else null,
+                onSettings = if (features.settings) onOpenSettings else null,
+                // A drawer on its side has no height to spare: the gear is the row.
+                modifier = Modifier.padding(top = if (shortDrawer) 0.dp else DsSpacing.small),
+            )
+
+            // ---- Title, quick filters, the one session that needs a person, search --------------------
+            // In a tall drawer they sit here; in a short one they are the list's first items (below).
+            if (!shortDrawer) {
+                titleRow()
+                filterRow(reorder.active)
+                AnimatedVisibility(visible = needsYouSession != null && query.isBlank()) {
+                    val session = needsYouSession
+                    if (session != null) {
+                        Column(Modifier.padding(top = DsSpacing.small)) { needsYouCard(session, false) }
                     }
-                    if (searchHits.hasMore) {
-                        item(key = "search-more") {
+                }
+                searchField()
+            }
+
+            Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
+
+            Box(Modifier.weight(1f)) {
+                LazyColumn(
+                    state = listState,
+                    // A lifted row is placed by a drag on it; a finger on the list would scroll it out from
+                    // under the row. The list still scrolls by itself at its edges, to reach farther rows.
+                    userScrollEnabled = !reorder.active,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(pull.modifier)
+                        // The list slides down to make room for the pill, so the indicator never sits
+                        // on the first row; the pull lays it out, so a drag does not recompose the list.
+                        .then(pull.followModifier)
+                        // A pull is not reachable with a screen reader, so the same read is exposed as
+                        // an action on the list (and in the overflow menu) with the same wording.
+                        .semantics {
+                            customActions = listOf(
+                                CustomAccessibilityAction(refreshLabel) {
+                                    refresh.start()
+                                    true
+                                },
+                            )
+                        },
+                ) {
+                    // A short drawer's header is the list's own first items, so it scrolls away with the list: the
+                    // title row, the filters, the needs-you strip and the search field. Only the brand row (the
+                    // gear and the harness) stays pinned above. Their keys are theirs alone, so the reorder code,
+                    // which finds a held row by its key, never mistakes one for a session.
+                    if (shortDrawer) {
+                        item(key = "drawer-title") { titleRow() }
+                        item(key = "drawer-filters") { filterRow(false) }
+                        val waiting = needsYouSession
+                        if (waiting != null && query.isBlank()) {
+                            item(key = "drawer-needs-you") {
+                                NeedsYouStrip(
+                                    waiting,
+                                    open = needsYouOpen,
+                                    onToggle = { needsYouOpen = !needsYouOpen },
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                        item(key = "drawer-search") { Column { searchField() } }
+                    }
+
+                    if (query.isNotBlank()) {
+                        item(key = "search-header") {
                             Text(
-                                stringResource(Res.string.chatlist_search_refine),
-                                style = DsType.caption11,
-                                color = colors.labelCaption,
+                                stringResource(Res.string.common_search).uppercase(),
+                                style = DsType.label12,
+                                color = colors.labelTertiary,
                                 modifier = Modifier.padding(vertical = DsSpacing.xsmall),
                             )
                         }
-                    }
-                    return@LazyColumn
-                }
-
-                if (filter == DrawerFilter.Archived) {
-                    item(key = "archived-header") {
-                        DateHeading(stringResource(Res.string.chatlist_archived), Modifier.padding(top = DsSpacing.xsmall))
-                    }
-                    if (archivedSessions.isEmpty()) {
-                        item(key = "archived-empty") {
-                            // Nothing archived is its own state, not "nothing matches": there is no
-                            // query on this list for anything to have failed to match.
-                            Text(
-                                stringResource(Res.string.chatlist_archived_none),
-                                style = DsType.std14,
-                                color = colors.labelTertiary,
-                                modifier = Modifier.padding(vertical = DsSpacing.small),
-                            )
-                        }
-                    }
-                    itemsIndexed(
-                        archivedSessions.sortedByDescending(SessionRow::updatedAt),
-                        key = { _, session -> session.sessionId },
-                    ) { index, session ->
-                        SessionRowItem(
-                            session = session,
-                            index = index,
-                            isCurrent = session.sessionId == currentSessionId,
-                            store = store,
-                            scope = scope,
-                            reorder = reorder,
-                            archived = true,
-                            onNotice = { toast.second(it) },
-                            pinned = null,
-                            childCount = 0,
-                            childrenExpanded = false,
-                            onToggleChildren = {},
-                            onOpen = { openSession(session.sessionId) },
-                        )
-                    }
-                    return@LazyColumn
-                }
-
-                fun passes(session: SessionRow): Boolean = when (filter) {
-                    DrawerFilter.Running -> session.running
-                    DrawerFilter.NeedsYou -> session.pendingInteraction != null
-                    else -> true
-                }
-
-                // The order on screen: the blocks end to end (live, while a unit is held), or newest
-                // first when sorted by recency.
-                val renderRoots = if (sortByRecency) roots else flattenBlocks(liveBlocks)
-                val visibleRoots = renderRoots.filter(::passes)
-                val projectsDraggable = reorderEnabled && byProject && liveBlocks.count { !it.isOther } > 1
-
-                val compactWindows = liveBlocks.filter { usesCompactWorkspace(byProject, filter == DrawerFilter.All, it.isOther) }
-                    .associate { block ->
-                        block.key to compactWorkspaceWindow(
-                            block.roots, workspaceExpansion.requested(hostKey, block.key), openPath, childrenByParent,
-                            retainedAttention = workspaceExpansion.attention(hostKey, block.key),
-                        )
-                    }
-
-                /** A partial prefix must never supply hidden neighbours to a reorder operation. */
-                fun dragFor(block: SessionBlock, root: SessionRow): RowDrag? {
-                    if (!canReorderWorkspace(reorderEnabled, compactWindows[block.key]) || sortByRecency || block.roots.size < 2) return null
-                    val order = block.roots.map { it.sessionId }
-                    val at = order.indexOf(root.sessionId)
-                    if (at < 0) return null
-                    return RowDrag(
-                        onPickUp = {
-                            if (compactWindows[block.key] != null) {
-                                workspaceExpansion.retainForDrag(hostKey, block.key, block.roots.size)
+                        if (searchHits.items.isEmpty()) {
+                            item(key = "search-empty") {
+                                Text(
+                                    stringResource(Res.string.chatlist_search_empty),
+                                    style = DsType.std14,
+                                    color = colors.labelTertiary,
+                                    modifier = Modifier.padding(vertical = DsSpacing.small),
+                                )
                             }
-                            reorder.start(root.sessionId, block.key, order)
-                        },
-                        canMoveUp = at > 0,
-                        canMoveDown = at < order.lastIndex,
-                        onStep = { step -> stepUnit(block.key, order, root.sessionId, step) },
-                    )
-                }
+                        }
+                        itemsIndexed(searchHits.items, key = { _, hit -> hit.session.sessionId }) { index, hit ->
+                            SearchResultRow(hit, index, onOpen = { openSession(hit.session.sessionId) })
+                        }
+                        if (searchHits.hasMore) {
+                            item(key = "search-more") {
+                                Text(
+                                    stringResource(Res.string.chatlist_search_refine),
+                                    style = DsType.caption11,
+                                    color = colors.labelCaption,
+                                    modifier = Modifier.padding(vertical = DsSpacing.xsmall),
+                                )
+                            }
+                        }
+                        return@LazyColumn
+                    }
 
-                /** One root and whatever is open under it. Returns the next running row index. */
-                fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int): Int {
-                    var index = firstIndex
-                    subtree(root).forEach { (session, depth) ->
-                        val rowIndex = index++
-                        item(key = rowKey(session.sessionId)) {
-                            val held = reorder.draggedId == session.sessionId
+                    if (filter == DrawerFilter.Archived) {
+                        item(key = "archived-header") {
+                            DateHeading(stringResource(Res.string.chatlist_archived), Modifier.padding(top = DsSpacing.xsmall))
+                        }
+                        if (archivedSessions.isEmpty()) {
+                            item(key = "archived-empty") {
+                                // Nothing archived is its own state, not "nothing matches": there is no
+                                // query on this list for anything to have failed to match.
+                                Text(
+                                    stringResource(Res.string.chatlist_archived_none),
+                                    style = DsType.std14,
+                                    color = colors.labelTertiary,
+                                    modifier = Modifier.padding(vertical = DsSpacing.small),
+                                )
+                            }
+                        }
+                        itemsIndexed(
+                            archivedSessions.sortedByDescending(SessionRow::updatedAt),
+                            key = { _, session -> session.sessionId },
+                        ) { index, session ->
                             SessionRowItem(
                                 session = session,
-                                index = rowIndex,
+                                index = index,
                                 isCurrent = session.sessionId == currentSessionId,
                                 store = store,
                                 scope = scope,
-                                // A held row is placed by the finger, so the list's own slide must not
-                                // also move it; everything else glides out of its way.
-                                modifier = if (held) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 reorder = reorder,
-                                blockKey = block?.key,
-                                drag = if (depth == 0 && block != null) dragFor(block, root) else null,
+                                archived = true,
                                 onNotice = { toast.second(it) },
-                                depth = depth,
-                                pinned = pinnedIds?.let { session.sessionId in it },
+                                pinned = null,
+                                childCount = 0,
+                                childrenExpanded = false,
+                                onToggleChildren = {},
+                                onOpen = { openSession(session.sessionId) },
+                            )
+                        }
+                        return@LazyColumn
+                    }
+
+                    fun passes(session: SessionRow): Boolean = when (filter) {
+                        DrawerFilter.Running -> session.running
+                        DrawerFilter.NeedsYou -> session.pendingInteraction != null
+                        else -> true
+                    }
+
+                    // The order on screen: the blocks end to end (live, while a unit is held), or newest
+                    // first when sorted by recency.
+                    val renderRoots = if (sortByRecency) roots else flattenBlocks(liveBlocks)
+                    val visibleRoots = renderRoots.filter(::passes)
+                    val projectsDraggable = reorderEnabled && byProject && liveBlocks.count { !it.isOther } > 1
+
+                    val compactWindows = liveBlocks.filter { usesCompactWorkspace(byProject, filter == DrawerFilter.All, it.isOther) }
+                        .associate { block ->
+                            block.key to compactWorkspaceWindow(
+                                block.roots, workspaceExpansion.requested(hostKey, block.key), openPath, childrenByParent,
+                                retainedAttention = workspaceExpansion.attention(hostKey, block.key),
+                            )
+                        }
+
+                    /** A partial prefix must never supply hidden neighbours to a reorder operation. */
+                    fun dragFor(block: SessionBlock, root: SessionRow): RowDrag? {
+                        if (!canReorderWorkspace(reorderEnabled, compactWindows[block.key]) || sortByRecency || block.roots.size < 2) return null
+                        val order = block.roots.map { it.sessionId }
+                        val at = order.indexOf(root.sessionId)
+                        if (at < 0) return null
+                        return RowDrag(
+                            onPickUp = {
+                                if (compactWindows[block.key] != null) {
+                                    workspaceExpansion.retainForDrag(hostKey, block.key, block.roots.size)
+                                }
+                                reorder.start(root.sessionId, block.key, order)
+                            },
+                            canMoveUp = at > 0,
+                            canMoveDown = at < order.lastIndex,
+                            onStep = { step -> stepUnit(block.key, order, root.sessionId, step) },
+                        )
+                    }
+
+                    /** One root and whatever is open under it. Returns the next running row index. */
+                    fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int): Int {
+                        var index = firstIndex
+                        subtree(root).forEach { (session, depth) ->
+                            val rowIndex = index++
+                            item(key = rowKey(session.sessionId)) {
+                                val held = reorder.draggedId == session.sessionId
+                                SessionRowItem(
+                                    session = session,
+                                    index = rowIndex,
+                                    isCurrent = session.sessionId == currentSessionId,
+                                    store = store,
+                                    scope = scope,
+                                    // A held row is placed by the finger, so the list's own slide must not
+                                    // also move it; everything else glides out of its way.
+                                    modifier = if (held) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                    reorder = reorder,
+                                    blockKey = block?.key,
+                                    drag = if (depth == 0 && block != null) dragFor(block, root) else null,
+                                    onNotice = { toast.second(it) },
+                                    depth = depth,
+                                    pinned = pinnedIds?.let { session.sessionId in it },
+                                    childCount = childrenByParent[session.sessionId].orEmpty().size,
+                                    childrenExpanded = isExpanded(session.sessionId),
+                                    onToggleChildren = { toggleChildren(session.sessionId) },
+                                    onOpen = { openSession(session.sessionId) },
+                                )
+                            }
+                        }
+                        return index
+                    }
+
+                    // Pinned sessions are a shortcut, not a second copy: they stay in their own group, and
+                    // since their place is the harness's pin list rather than an order of the reader's, they
+                    // cannot be moved (no "Move session" in their menu, no Move up or Move down).
+                    if (filter == DrawerFilter.All && pinnedRows.isNotEmpty()) {
+                        item(key = "pinned-header") {
+                            DateHeading(
+                                stringResource(Res.string.chatlist_pinned),
+                                Modifier.padding(top = DsSpacing.xsmall).reorderPresentation(reorder, null, null),
+                            )
+                        }
+                        itemsIndexed(pinnedRows, key = { _, session -> "pinned-${session.sessionId}" }) { index, session ->
+                            SessionRowItem(
+                                session = session,
+                                index = index,
+                                isCurrent = session.sessionId == currentSessionId,
+                                store = store,
+                                scope = scope,
+                                reorder = reorder,
+                                blockKey = null,
+                                onNotice = { toast.second(it) },
+                                pinned = true,
                                 childCount = childrenByParent[session.sessionId].orEmpty().size,
                                 childrenExpanded = isExpanded(session.sessionId),
                                 onToggleChildren = { toggleChildren(session.sessionId) },
@@ -843,88 +912,43 @@ fun SessionDrawer(
                             )
                         }
                     }
-                    return index
-                }
 
-                // Pinned sessions are a shortcut, not a second copy: they stay in their own group, and
-                // since their place is the harness's pin list rather than an order of the reader's, they
-                // cannot be moved (no "Move session" in their menu, no Move up or Move down).
-                if (filter == DrawerFilter.All && pinnedRows.isNotEmpty()) {
-                    item(key = "pinned-header") {
-                        DateHeading(
-                            stringResource(Res.string.chatlist_pinned),
-                            Modifier.padding(top = DsSpacing.xsmall).reorderPresentation(reorder, null, null),
-                        )
-                    }
-                    itemsIndexed(pinnedRows, key = { _, session -> "pinned-${session.sessionId}" }) { index, session ->
-                        SessionRowItem(
-                            session = session,
-                            index = index,
-                            isCurrent = session.sessionId == currentSessionId,
-                            store = store,
-                            scope = scope,
+                    if (byProject) {
+                        // Projects, in the harness's workspace order, each with its own sessions in the
+                        // workspace's manual order under a header you can fold. The sessions that belong to
+                        // no workspace are the last group.
+                        var rowIndex = 0
+                        workspaceGroups(
+                            blocks = liveBlocks,
+                            passes = ::passes,
+                            otherName = otherName,
+                            isCollapsed = ::isProjectCollapsed,
+                            onCollapse = { blockKey, next ->
+                                collapsedNow[blockKey] = next
+                                hostKey?.let { key ->
+                                    scope.launch { prefs.setProjectCollapsed(key, blockKey, next) }
+                                }
+                            },
                             reorder = reorder,
-                            blockKey = null,
-                            onNotice = { toast.second(it) },
-                            pinned = true,
-                            childCount = childrenByParent[session.sessionId].orEmpty().size,
-                            childrenExpanded = isExpanded(session.sessionId),
-                            onToggleChildren = { toggleChildren(session.sessionId) },
-                            onOpen = { openSession(session.sessionId) },
-                        )
-                    }
-                }
-
-                if (byProject) {
-                    // Projects, in the harness's workspace order, each with its own sessions in the
-                    // workspace's manual order under a header you can fold. The sessions that belong to
-                    // no workspace are the last group.
-                    var rowIndex = 0
-                    workspaceGroups(
-                        blocks = liveBlocks,
-                        passes = ::passes,
-                        otherName = otherName,
-                        isCollapsed = ::isProjectCollapsed,
-                        onCollapse = { blockKey, next ->
-                            collapsedNow[blockKey] = next
-                            hostKey?.let { key ->
-                                scope.launch { prefs.setProjectCollapsed(key, blockKey, next) }
-                            }
-                        },
-                        reorder = reorder,
-                        projectsDraggable = projectsDraggable,
-                        onStep = ::stepUnit,
-                        compactWindows = compactWindows,
-                        onShowMore = { blockKey, shown -> workspaceExpansion.showMore(hostKey, blockKey, shown) },
-                        onShowLess = { blockKey -> workspaceExpansion.collapse(hostKey, blockKey) },
-                    ) { root, block -> rowIndex = rootRows(root, block, rowIndex) }
-                } else {
-                    // Date headings only over the newest-first order, where each day is one run and is
-                    // named once. Manual order is the reader's own: the rows are not in date order, and a
-                    // heading that opened a group whenever the day changed went "Today", "Nov 26",
-                    // "Today" down the list. There the rows carry their own age instead (see [dayGroups]).
-                    val groups = dayGroups(sort, visibleRoots.map { calendar.dayOf(it.updatedAt) })
-                    val groupAt = groups.associateBy(DayGroup::firstRow)
-                    // The Pinned group used to end at the next date heading; without one the rest of the
-                    // list needs its own, or it would read as more pinned sessions.
-                    if (needsRestHeading(filter == DrawerFilter.All && pinnedRows.isNotEmpty(), groups, visibleRoots.size)) {
-                        item(key = "sessions-header") {
-                            DateHeading(
-                                stringResource(Res.string.ink_chat_sessions),
-                                Modifier
-                                    .padding(top = DsSpacing.small)
-                                    .animateItem(fadeInSpec = null, fadeOutSpec = null)
-                                    .reorderPresentation(reorder, null, null),
-                            )
-                        }
-                    }
-                    var rowIndex = 0
-                    visibleRoots.forEachIndexed { position, root ->
-                        groupAt[position]?.let { group ->
-                            // Keyed by the day: each one is named at most once, so the key is unique.
-                            item(key = "day-${group.day}") {
+                            projectsDraggable = projectsDraggable,
+                            onStep = ::stepUnit,
+                            compactWindows = compactWindows,
+                            onShowMore = { blockKey, shown -> workspaceExpansion.showMore(hostKey, blockKey, shown) },
+                            onShowLess = { blockKey -> workspaceExpansion.collapse(hostKey, blockKey) },
+                        ) { root, block -> rowIndex = rootRows(root, block, rowIndex) }
+                    } else {
+                        // Date headings only over the newest-first order, where each day is one run and is
+                        // named once. Manual order is the reader's own: the rows are not in date order, and a
+                        // heading that opened a group whenever the day changed went "Today", "Nov 26",
+                        // "Today" down the list. There the rows carry their own age instead (see [dayGroups]).
+                        val groups = dayGroups(sort, visibleRoots.map { calendar.dayOf(it.updatedAt) })
+                        val groupAt = groups.associateBy(DayGroup::firstRow)
+                        // The Pinned group used to end at the next date heading; without one the rest of the
+                        // list needs its own, or it would read as more pinned sessions.
+                        if (needsRestHeading(filter == DrawerFilter.All && pinnedRows.isNotEmpty(), groups, visibleRoots.size)) {
+                            item(key = "sessions-header") {
                                 DateHeading(
-                                    calendar.label(group.day),
+                                    stringResource(Res.string.ink_chat_sessions),
                                     Modifier
                                         .padding(top = DsSpacing.small)
                                         .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -932,44 +956,99 @@ fun SessionDrawer(
                                 )
                             }
                         }
-                        val block = if (sortByRecency) null else blockOf[root.sessionId]
-                        rowIndex = rootRows(root, block, rowIndex)
+                        var rowIndex = 0
+                        visibleRoots.forEachIndexed { position, root ->
+                            groupAt[position]?.let { group ->
+                                // Keyed by the day: each one is named at most once, so the key is unique.
+                                item(key = "day-${group.day}") {
+                                    DateHeading(
+                                        calendar.label(group.day),
+                                        Modifier
+                                            .padding(top = DsSpacing.small)
+                                            .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                            .reorderPresentation(reorder, null, null),
+                                    )
+                                }
+                            }
+                            val block = if (sortByRecency) null else blockOf[root.sessionId]
+                            rowIndex = rootRows(root, block, rowIndex)
+                        }
+                    }
+
+                    if (visibleRoots.isEmpty() && (filter != DrawerFilter.All || pinnedRows.isEmpty())) {
+                        item(key = "empty") {
+                            Text(
+                                stringResource(if (filter == DrawerFilter.All) Res.string.chatlist_empty else Res.string.chatlist_search_empty),
+                                style = DsType.std14,
+                                color = colors.labelTertiary,
+                                modifier = Modifier.padding(vertical = DsSpacing.large),
+                            )
+                        }
                     }
                 }
 
-                if (visibleRoots.isEmpty() && (filter != DrawerFilter.All || pinnedRows.isEmpty())) {
-                    item(key = "empty") {
-                        Text(
-                            stringResource(if (filter == DrawerFilter.All) Res.string.chatlist_empty else Res.string.chatlist_search_empty),
-                            style = DsType.std14,
-                            color = colors.labelTertiary,
-                            modifier = Modifier.padding(vertical = DsSpacing.large),
-                        )
+                // A short drawer's filter row scrolls away, and the pill that says where a held row may go (and
+                // how to put it down) lives in it. So it floats over the top of the list instead.
+                if (shortDrawer) {
+                    // On the side of the list that the held row is not on, so it never covers the row it is about.
+                    val heldInUpperHalf by remember(reorder, listState) {
+                        derivedStateOf {
+                            val id = reorder.draggedId
+                            val layout = listState.layoutInfo
+                            val item = id?.let { held -> layout.visibleItemsInfo.firstOrNull { it.key == reorder.itemKeyOf(reorder.groupKey, held) } }
+                            item != null && item.offset + item.size / 2 < (layout.viewportStartOffset + layout.viewportEndOffset) / 2
+                        }
                     }
+                    ReorderHint(
+                        visible = reorder.active,
+                        text = shortHintShown,
+                        pressing = reorder.atBoundary,
+                        modifier = Modifier
+                            .align(if (heldInUpperHalf) Alignment.BottomCenter else Alignment.TopCenter)
+                            .padding(vertical = 6.dp),
+                        onDone = reorder::onGestureEnd,
+                    )
                 }
+
+                // The pull indicator paints over the list's top edge; the toast still wins the top
+                // centre, which is why a failed read waits for the pill to leave before it speaks.
+                PullToRefreshIndicator(
+                    pull = pull,
+                    phase = refreshPhase,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+
+                // A drop the harness refused, or an approval it did not take: said here, where the
+                // person is looking, rather than on a chat banner behind the drawer.
+                DsToastHost(toast, modifier = Modifier.align(Alignment.TopCenter), belowStatusBar = false)
             }
 
-            // The pull indicator paints over the list's top edge; the toast still wins the top
-            // centre, which is why a failed read waits for the pill to leave before it speaks.
-            PullToRefreshIndicator(
-                pull = pull,
-                phase = refreshPhase,
-                modifier = Modifier.align(Alignment.TopCenter),
+            // ---- Start a task ---------------------------------------------------------------------
+            StartTaskBar(
+                hostName = hostName,
+                onClick = { hapticsTap(); dialogs.newSession = true },
+                compact = shortDrawer,
             )
-
-            // A drop the harness refused, or an approval it did not take: said here, where the
-            // person is looking, rather than on a chat banner behind the drawer.
-            DsToastHost(toast, modifier = Modifier.align(Alignment.TopCenter), belowStatusBar = false)
+            Spacer(Modifier.height(if (shortDrawer) 4.dp else DsSpacing.small))
         }
 
-        // ---- Start a task ---------------------------------------------------------------------
-        StartTaskBar(
-            hostName = hostName,
-            onClick = { hapticsTap(); dialogs.newSession = true },
-        )
-        Spacer(Modifier.height(DsSpacing.small))
-    }
 
+        // ---- The opened needs-you card of a short drawer: the whole drawer, with the column kept under it
+        val expandedSession = needsYouSession
+        if (needsYouExpanded && expandedSession != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.sidebar)
+                    .safeDrawingPadding()
+                    .padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.small),
+            ) {
+                Box(Modifier.align(Alignment.TopCenter)) { needsYouCard(expandedSession, true) }
+                // The column's own host is not drawn while the column is hidden, and a refused approval must still say so.
+                DsToastHost(toast, modifier = Modifier.align(Alignment.TopCenter), belowStatusBar = false)
+            }
+        }
+    }
     if (dialogs.newSession) {
         NewSessionDialog(
             workspaces = workspaces,

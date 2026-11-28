@@ -494,7 +494,7 @@ private val ScrollCueFade = 20.dp
  * a fade alone is easy to miss in dark mode, and a field cut in half looks like a drawing glitch
  * until something draws the line the cut belongs to.
  */
-private fun Modifier.scrollEdgeCue(scroll: ScrollState, fade: Color, rule: Color): Modifier = drawWithContent {
+internal fun Modifier.scrollEdgeCue(scroll: ScrollState, fade: Color, rule: Color): Modifier = drawWithContent {
     drawContent()
     val band = ScrollCueFade.toPx().coerceAtMost(size.height / 2f)
     val hairline = 1.dp.toPx()

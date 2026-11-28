@@ -42,6 +42,20 @@ All notable changes to DSH Mobile are documented here. Format based on
   title), so the name is always whole and no button is cut off.
 - **Add-ons: a plugin's name now reads like the other section labels** in Settings, in capitals and
   in the same style, instead of in a style of its own.
+- **On a phone held sideways, the session list now gets the screen's height.** In the list docked
+  beside the chat, the title, the filters, the "Needs you" card and the "Start a task" bar used up
+  the height and left room for no session at all (and at the largest text sizes, not even for the
+  list's first heading). When the screen is that short, the title, the filters, the search field
+  and a waiting session scroll away with the list, so dragging up shows several sessions at once.
+  The "DSH" name, the harness and the settings gear stay in place at the top. A waiting session is
+  now one line with its name; tap it to open its card, with Review and Approve both in view (the
+  title and the command scroll if they do not fit), in place of the list, and tap its top line or
+  Back to close it. Moving a session works as before. A phone held upright looks as it did.
+- **The settings gear is no longer pushed out of a narrow session list at larger text sizes.** In
+  the list docked beside the chat on a phone held sideways, the "DSH" name and the harness button
+  took the whole top row and the gear slid past the edge. The gear now always keeps its place at the
+  end of the row: the "DSH" name steps aside first, and the harness button shortens its label to
+  fit.
 - **The session list no longer repeats a date heading.** In Manual order it could read "Today",
   "Nov 26" and then "Today" again, because that order is yours (and each project's own) and does not
   follow the dates, so a heading opened every time the day changed. Manual order now has no date

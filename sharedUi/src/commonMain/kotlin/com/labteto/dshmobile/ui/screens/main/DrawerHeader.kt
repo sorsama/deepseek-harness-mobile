@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,8 +44,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,7 +70,6 @@ import com.labteto.dshmobile.shared.resources.chatlist_sort_project
 import com.labteto.dshmobile.shared.resources.chatlist_sort_title
 import com.labteto.dshmobile.shared.resources.chatlist_sort_updated
 import com.labteto.dshmobile.shared.resources.chatlist_subagents
-import com.labteto.dshmobile.shared.resources.common_offline
 import com.labteto.dshmobile.shared.resources.harness_automations
 import com.labteto.dshmobile.shared.resources.ink_chat_approve
 import com.labteto.dshmobile.shared.resources.ink_chat_filter_all
@@ -76,6 +80,7 @@ import com.labteto.dshmobile.shared.resources.ink_chat_review
 import com.labteto.dshmobile.shared.resources.ink_chat_workspaces
 import com.labteto.dshmobile.shared.resources.projects_title
 import com.labteto.dshmobile.shared.resources.settings_connection_disconnect
+import com.labteto.dshmobile.shared.resources.ux_b_expanded
 import com.labteto.dshmobile.ui.components.DsButton
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsFilterChip
@@ -92,6 +97,7 @@ import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.localizedCount
 import com.labteto.dshmobile.ui.components.relativeTime
+import com.labteto.dshmobile.ui.components.scrollEdgeCue
 import com.labteto.dshmobile.ui.theme.DsShapes
 import com.labteto.dshmobile.ui.theme.DsSizes
 import com.labteto.dshmobile.ui.theme.DsSpacing
@@ -119,22 +125,22 @@ internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> U
         ConnectionPhase.CONNECTING, ConnectionPhase.RECONNECTING -> StateDotState.Warning
         ConnectionPhase.DISCONNECTED -> StateDotState.Idle
     }
-    val label = if (phase == ConnectionPhase.DISCONNECTED) stringResource(Res.string.common_offline) else name
+    val label = harnessPillLabel(name, phase)
     // Drawn 36dp (the same as a filter chip, so the two read as one family), inside a 48dp target.
     Row(
         modifier = Modifier
-            .widthIn(max = 168.dp)
+            .widthIn(max = HarnessPillMaxWidth)
             .minimumInteractiveComponentSize()
             .height(DsSizes.chip)
             .clip(DsShapes.pillFull)
             .background(colors.bgLayer2)
             .border(1.dp, colors.borderL2, DsShapes.pillFull)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = HarnessPillPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(HarnessPillGap),
     ) {
-        StateDot(dot, size = 7.dp)
+        StateDot(dot, size = HarnessPillDot)
         Text(
             label,
             style = DsType.small13Strong,
@@ -148,7 +154,7 @@ internal fun HarnessPill(name: String, phase: ConnectionPhase, onClick: (() -> U
                 DsIcons.KeyboardArrowDown,
                 contentDescription = null,
                 tint = colors.labelTertiary,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(HarnessPillCaret),
             )
         }
     }
@@ -544,14 +550,37 @@ private const val COMMAND_PREVIEW_LINES = 4
  * further down.
  */
 @Composable
-internal fun NeedsYouCard(
+fun NeedsYouCard(
     session: SessionRow,
     approvalTool: String?,
     approvalReason: String?,
     onReview: () -> Unit,
     onApprove: (() -> Unit)?,
+    /**
+     * The card is laid out in a space with a ceiling (a short drawer gives it the whole drawer when its
+     * strip is opened). The header and the two buttons keep their size and what is between them, the
+     * title and the command, scrolls; it is never taller than the space it is given, and the buttons
+     * are never cut.
+     */
+    bounded: Boolean = false,
+    /**
+     * Where the card is open in place of the whole drawer (a short drawer's strip opened it), the header
+     * is a button that closes it again, with a turned chevron to say so.
+     */
+    onCollapse: (() -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
+    val expandedWord = stringResource(Res.string.ux_b_expanded)
+    val command = approvalReason?.takeIf { it.isNotBlank() } ?: approvalTool
+    // A one-tap approval is only honest when the whole command is on screen. A long one (a
+    // `rm -rf build && curl ... | sh` that shows only its first words) is shown over several
+    // lines, and when even that cuts it off the card refuses to approve in one tap: it sends
+    // the person to Review, where the full text is.
+    var cutOff by remember(command) {
+        // A first guess so an obviously long command never flashes a one-tap button; the
+        // measured text corrects it either way a moment later.
+        mutableStateOf(command != null && (command.length > 160 || command.count { it == '\n' } >= COMMAND_PREVIEW_LINES))
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = DsShapes.block,
@@ -559,17 +588,30 @@ internal fun NeedsYouCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.warnSecondary),
     ) {
         Column(
-            Modifier.padding(14.dp),
+            // With a closing header (a 48dp target of its own) the card needs less above it.
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = if (onCollapse != null) 2.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = if (onCollapse != null) {
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = DsSizes.touchTarget)
+                        .clickable(role = Role.Button, onClick = onCollapse)
+                        .semantics(mergeDescendants = true) { stateDescription = expandedWord }
+                } else {
+                    Modifier
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MascotMark(state = MascotState.NeedsYou, size = 26.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(Res.string.chatlist_needs_action).uppercase(),
                     style = DsType.label12,
                     color = colors.warnLabel,
-                    maxLines = 1,
+                    // Two lines at the largest text sizes rather than "NEEDS" with the rest cut off.
+                    maxLines = 2,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -578,48 +620,65 @@ internal fun NeedsYouCard(
                     color = colors.labelTertiary,
                     maxLines = 1,
                 )
-            }
-            Text(
-                displaySessionTitle(session),
-                style = DsType.rowTitle,
-                color = colors.labelPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val command = approvalReason?.takeIf { it.isNotBlank() } ?: approvalTool
-            // A one-tap approval is only honest when the whole command is on screen. A long one (a
-            // `rm -rf build && curl ... | sh` that shows only its first words) is shown over several
-            // lines, and when even that cuts it off the card refuses to approve in one tap: it sends
-            // the person to Review, where the full text is.
-            var cutOff by remember(command) {
-                // A first guess so an obviously long command never flashes a one-tap button; the
-                // measured text corrects it either way a moment later.
-                mutableStateOf(command != null && (command.length > 160 || command.count { it == '\n' } >= COMMAND_PREVIEW_LINES))
-            }
-            if (command != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DsShapes.code,
-                    color = colors.bgLayer2,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderL1),
-                ) {
-                    Text(
-                        "$ " + command,
-                        style = DsType.mono13,
-                        color = colors.labelSecondary,
-                        maxLines = COMMAND_PREVIEW_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { cutOff = it.hasVisualOverflow },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                if (onCollapse != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        FeatherIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = colors.labelTertiary,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer { rotationZ = 90f },
                     )
                 }
-                if (cutOff && onApprove != null) {
-                    Text(
-                        stringResource(Res.string.chatlist_approve_long),
-                        style = DsType.caption11,
-                        color = colors.warnLabel,
+            }
+            val body: @Composable ColumnScope.() -> Unit = {
+                Text(
+                    displaySessionTitle(session),
+                    style = DsType.rowTitle,
+                    color = colors.labelPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (command != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = DsShapes.code,
+                        color = colors.bgLayer2,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderL1),
+                    ) {
+                        Text(
+                            "$ " + command,
+                            style = DsType.mono13,
+                            color = colors.labelSecondary,
+                            maxLines = COMMAND_PREVIEW_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { cutOff = it.hasVisualOverflow },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        )
+                    }
+                    if (cutOff && onApprove != null) {
+                        Text(
+                            stringResource(Res.string.chatlist_approve_long),
+                            style = DsType.caption11,
+                            color = colors.warnLabel,
+                        )
+                    }
+                }
+            }
+            if (bounded) {
+                val scroll = rememberScrollState()
+                // The cue is painted over the viewport and the content scrolls inside it, so the fade stays
+                // at the edges instead of scrolling away with the text.
+                Box(Modifier.weight(1f, fill = false).scrollEdgeCue(scroll, fade = colors.bgLayer1, rule = colors.borderL1)) {
+                    Column(
+                        modifier = Modifier.verticalScroll(scroll),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        content = body,
                     )
                 }
+            } else {
+                body()
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DsButton(

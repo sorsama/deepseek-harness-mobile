@@ -28,9 +28,12 @@ import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
 import org.jetbrains.compose.resources.stringResource
 
-/** The bottom bar: a task starts from here, on this harness. */
+/**
+ * The bottom bar: a task starts from here, on this harness. [compact] (a drawer too short for the whole
+ * needs-you card, see [drawerIsShort]) trims it to a touch target, which is 8dp the list gets back.
+ */
 @Composable
-internal fun StartTaskBar(hostName: String, onClick: () -> Unit) {
+internal fun StartTaskBar(hostName: String, onClick: () -> Unit, compact: Boolean = false) {
     val colors = DsTheme.colors
     Surface(
         onClick = onClick,
@@ -42,7 +45,7 @@ internal fun StartTaskBar(hostName: String, onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = if (compact) 48.dp else 56.dp)
                 .padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
