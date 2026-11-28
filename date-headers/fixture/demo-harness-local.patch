@@ -1,0 +1,31 @@
+diff --git a/mock-harness/src/main/kotlin/com/labteto/dshmobile/mockharness/DemoHarness.kt b/mock-harness/src/main/kotlin/com/labteto/dshmobile/mockharness/DemoHarness.kt
+index dafc2ca6..7156afba 100644
+--- a/mock-harness/src/main/kotlin/com/labteto/dshmobile/mockharness/DemoHarness.kt
++++ b/mock-harness/src/main/kotlin/com/labteto/dshmobile/mockharness/DemoHarness.kt
+@@ -182,7 +182,7 @@ class DemoHarness internal constructor(private val harness: MockHarness, private
+         }
+         putJsonArray("workspaceIds") { WORKSPACES.forEach { add(JsonPrimitive(it.id)) } }
+         putJsonArray("archivedSessionIds") {}
+-        putJsonArray("pinnedSessionIds") {}
++        putJsonArray("pinnedSessionIds") { add(JsonPrimitive("demo-03")) }
+     }
+ 
+     private fun snapshot(request: JsonObject?): JsonObject {
+@@ -1218,7 +1218,7 @@ class DemoHarness internal constructor(private val harness: MockHarness, private
+ 
+         private const val REPLY_PIECE = 16
+         private const val MINUTE_MS = 60_000L
+-        private const val SESSION_SPACING_MS = 3 * 60 * MINUTE_MS
++        private const val SESSION_SPACING_MS = 9 * 60 * MINUTE_MS
+         private const val WORKSPACE_CREATED_AT = "2026-11-01T09:00:00.000Z"
+ 
+         private const val THINKING =
+@@ -1296,7 +1296,7 @@ class DemoHarness internal constructor(private val harness: MockHarness, private
+                 id = "demo-" + (index + 1).toString().padStart(2, '0'),
+                 title = title,
+                 summary = summary,
+-                workspace = if (index < 7) WORKSPACES[0] else WORKSPACES[1],
++                workspace = if (index % 2 == 0) WORKSPACES[0] else WORKSPACES[1],
+             )
+         }.also { check(it.size == SESSION_COUNT) }
+ 
