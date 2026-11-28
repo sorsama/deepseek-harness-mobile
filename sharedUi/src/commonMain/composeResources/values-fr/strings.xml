@@ -44,6 +44,7 @@
     <string name="chat_context_tools">Outils</string>
     <string name="chat_context_used">%1$d%% du contexte utilisé</string>
     <string name="chat_copy_message">Copier le message</string>
+    <string name="chat_quote_message">Citer le message</string>
     <string name="chat_details_title">Détails</string>
     <string name="chat_empty_hint">Envoyez un message pour démarrer un nouveau tour.</string>
     <string name="chat_empty_title">Commencez à travailler avec votre harness</string>

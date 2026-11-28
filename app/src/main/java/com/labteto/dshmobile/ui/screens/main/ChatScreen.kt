@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.dto.ImageLimitsView
 import com.labteto.dshmobile.ui.components.rememberDsToast
+import com.labteto.dshmobile.ui.components.quoteBlock
 import com.labteto.dshmobile.ui.input.AppShortcut
 import com.labteto.dshmobile.ui.input.DropHighlight
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
@@ -407,6 +408,32 @@ fun ChatScreen(
         }
     }
 
+    /**
+     * Add a message to the draft as a Markdown blockquote, at the caret.
+     *
+     * The passage keeps paragraphs of its own and the caret ends up below it, because the quotation
+     * is what the reader is answering: the words they type next are the reply to it, not a
+     * continuation of it. The blockquote itself is written by `quoteBlock`, so what leaves the
+     * composer is the same shape the harness reads back as a quotation.
+     */
+    fun quote(text: String) {
+        val quoted = quoteBlock(text)
+        if (quoted.isEmpty()) return
+        val at = composer.selection.coerceIn(0, composer.text.length)
+        val before = composer.text.substring(0, at)
+        val after = composer.text.substring(at)
+        val lead = when {
+            before.isEmpty() || before.endsWith("\n\n") -> ""
+            before.endsWith("\n") -> "\n"
+            else -> "\n\n"
+        }
+        val tail = if (after.isEmpty() || after.startsWith("\n")) "" else "\n\n"
+        val addition = lead + quoted + tail
+        composer.text = before + addition + after
+        composer.selection = before.length + addition.length
+        actions.focusComposer()
+    }
+
     /** An `@` mention of a workspace path at the end of the draft, as the reference picker writes one. */
     fun mention(path: String, folder: Boolean) {
         val mention = fileMention(path, folder) ?: return
@@ -476,6 +503,7 @@ fun ChatScreen(
             null
         },
         onMention = if (currentSessionId != null) ({ path, folder -> mention(path, folder) }) else null,
+        onQuote = if (currentSessionId != null) ({ text -> quote(text) }) else null,
         assistantMemory = assistantMemory,
         presentation = workStepPresentation,
         permissionNames = remember(permissions) {
