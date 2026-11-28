@@ -166,7 +166,7 @@ class DrawerProjects(
  *
  * The structure follows the mock — wordmark and harness status at the top, a hero title with the
  * current workspace and model, quick filters with live counts, the one session that needs a person,
- * a date-grouped list, and a "start a task" bar pinned to the bottom.
+ * the list of sessions, and a "start a task" bar pinned to the bottom.
  *
  * What it keeps from the old drawer is all the behaviour: manual vs recency ordering, the search
  * field and content results, pinning, subagent nesting with its disclosure chevrons, archiving (now
@@ -175,11 +175,12 @@ class DrawerProjects(
  * but the verbs are all still there.
  *
  * Three orders, one preference ([SessionDrawerPrefs.sessionSort]):
- *  - **Manual** follows the harness's own workspace order under date headings, and a session can be
- *    moved to a new place *within its workspace* (the harness cannot move a session between
- *    workspaces): "Move session" in its hold menu lifts it, then a drag places it. Sessions in no
- *    workspace are ordered on the phone.
- *  - **Last updated** is newest first under date headings.
+ *  - **Manual** follows the harness's own workspace order in one list with no date headings (that
+ *    order does not follow the dates, so a heading over it would repeat; each row says how long ago
+ *    it changed), and a session can be moved to a new place *within its workspace* (the harness
+ *    cannot move a session between workspaces): "Move session" in its hold menu lifts it, then a drag
+ *    places it. Sessions in no workspace are ordered on the phone.
+ *  - **Last updated** is newest first under date headings, each day named once.
  *  - **By project** groups under collapsible workspace headers, same order inside each, same move;
  *    a project is moved by holding its header and dragging.
  *
@@ -446,9 +447,6 @@ fun SessionDrawer(
     val blockOf = remember(liveBlocks) {
         liveBlocks.flatMap { block -> block.roots.map { it.sessionId to block } }.toMap()
     }
-    // Date headings as they stood when a row was lifted; see the date groups below.
-    var frozenDays by remember { mutableStateOf<List<Long>?>(null) }
-    LaunchedEffect(reorder.active) { if (!reorder.active) frozenDays = null }
     val unitKeys = HashMap<String, List<String>>().also { keys ->
         liveBlocks.forEach { block ->
             val rowKeys = ArrayList<String>()
@@ -798,14 +796,13 @@ fun SessionDrawer(
                     }
 
                 /** A partial prefix must never supply hidden neighbours to a reorder operation. */
-                fun dragFor(block: SessionBlock, root: SessionRow, onPickUp: () -> Unit = {}): RowDrag? {
+                fun dragFor(block: SessionBlock, root: SessionRow): RowDrag? {
                     if (!canReorderWorkspace(reorderEnabled, compactWindows[block.key]) || sortByRecency || block.roots.size < 2) return null
                     val order = block.roots.map { it.sessionId }
                     val at = order.indexOf(root.sessionId)
                     if (at < 0) return null
                     return RowDrag(
                         onPickUp = {
-                            onPickUp()
                             if (compactWindows[block.key] != null) {
                                 workspaceExpansion.retainForDrag(hostKey, block.key, block.roots.size)
                             }
@@ -818,7 +815,7 @@ fun SessionDrawer(
                 }
 
                 /** One root and whatever is open under it. Returns the next running row index. */
-                fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int, onPickUp: () -> Unit = {}): Int {
+                fun LazyListScope.rootRows(root: SessionRow, block: SessionBlock?, firstIndex: Int): Int {
                     var index = firstIndex
                     subtree(root).forEach { (session, depth) ->
                         val rowIndex = index++
@@ -835,7 +832,7 @@ fun SessionDrawer(
                                 modifier = if (held) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 reorder = reorder,
                                 blockKey = block?.key,
-                                drag = if (depth == 0 && block != null) dragFor(block, root, onPickUp) else null,
+                                drag = if (depth == 0 && block != null) dragFor(block, root) else null,
                                 onNotice = { toast.second(it) },
                                 depth = depth,
                                 pinned = pinnedIds?.let { session.sessionId in it },
@@ -902,25 +899,32 @@ fun SessionDrawer(
                         onShowLess = { blockKey -> workspaceExpansion.collapse(hostKey, blockKey) },
                     ) { root, block -> rowIndex = rootRows(root, block, rowIndex) }
                 } else {
-                    // Date groups, in the order the reader chose. A heading only opens a new group when
-                    // the day actually changes, so manual order never repeats "Today" down the list.
-                    // While a row is held the headings stay where they were: its day is not its
-                    // neighbours', and headings that jumped about under the finger would make the
-                    // drag impossible to follow. They settle once it lands.
-                    val frozen = frozenDays
-                    var lastDay: Long? = null
+                    // Date headings only over the newest-first order, where each day is one run and is
+                    // named once. Manual order is the reader's own: the rows are not in date order, and a
+                    // heading that opened a group whenever the day changed went "Today", "Nov 26",
+                    // "Today" down the list. There the rows carry their own age instead (see [dayGroups]).
+                    val groups = dayGroups(sort, visibleRoots.map { calendar.dayOf(it.updatedAt) })
+                    val groupAt = groups.associateBy(DayGroup::firstRow)
+                    // The Pinned group used to end at the next date heading; without one the rest of the
+                    // list needs its own, or it would read as more pinned sessions.
+                    if (needsRestHeading(filter == DrawerFilter.All && pinnedRows.isNotEmpty(), groups, visibleRoots.size)) {
+                        item(key = "sessions-header") {
+                            DateHeading(
+                                stringResource(Res.string.ink_chat_sessions),
+                                Modifier
+                                    .padding(top = DsSpacing.small)
+                                    .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                    .reorderPresentation(reorder, null, null),
+                            )
+                        }
+                    }
                     var rowIndex = 0
-                    var dayGroups = 0
                     visibleRoots.forEachIndexed { position, root ->
-                        val day = frozen?.getOrNull(position) ?: calendar.dayOf(root.updatedAt)
-                        if (day != lastDay) {
-                            lastDay = day
-                            // Keyed by the group's own index, not the date: manual order can return to a
-                            // day it has already opened, and duplicating a LazyColumn key throws.
-                            val group = dayGroups++
-                            item(key = "day-$group") {
+                        groupAt[position]?.let { group ->
+                            // Keyed by the day: each one is named at most once, so the key is unique.
+                            item(key = "day-${group.day}") {
                                 DateHeading(
-                                    calendar.label(day),
+                                    calendar.label(group.day),
                                     Modifier
                                         .padding(top = DsSpacing.small)
                                         .animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -929,9 +933,7 @@ fun SessionDrawer(
                             }
                         }
                         val block = if (sortByRecency) null else blockOf[root.sessionId]
-                        rowIndex = rootRows(root, block, rowIndex) {
-                            frozenDays = visibleRoots.map { calendar.dayOf(it.updatedAt) }
-                        }
+                        rowIndex = rootRows(root, block, rowIndex)
                     }
                 }
 
