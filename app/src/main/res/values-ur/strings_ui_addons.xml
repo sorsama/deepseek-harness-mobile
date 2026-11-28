@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">کچھ نہیں ملا</string>
     <string name="ua_nothing">اس harness کا کوئی پلگ ان پالتو جانور، بٹن یا ایسی کوئی چیز شامل نہیں کرتا جو فون یا کمپیوٹر دکھا سکے۔</string>
     <string name="ua_find_failed">تلاش کے لیے harness پیج نہیں کھل سکا۔ کنکشن دیکھیں اور دوبارہ کوشش کریں۔</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">اس چیٹ میں ایڈ آنز چھپائیں</string>
+    <string name="ua_hold_hide_detail">انہیں واپس لانے کے لیے اس چیٹ کی تفصیلات کھولیں۔</string>
+    <string name="ua_hold_settings">ایڈ آن کی ترتیبات</string>
+    <string name="ua_here_switch">اس چیٹ میں ایڈ آنز دکھائیں</string>
+    <string name="ua_here_hint">اگر کوئی ایڈ آن آپ کی ضرورت کی چیز ڈھانپ لے تو اسے بند کریں۔</string>
 </resources>

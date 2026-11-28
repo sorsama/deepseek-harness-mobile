@@ -49,6 +49,20 @@ All notable changes to DSH Mobile are documented here. Format based on
   changed. When you have pinned sessions, a **Sessions** heading marks where the rest of the list
   begins. **Sort by last update** keeps its date headings, and there each day is named once. Group
   by project is unchanged.
+- **Add-ons no longer get in the way of the chat.** A plugin's pet or button drawn over the chat
+  could sit on a link, a tool card or an approval's buttons, and a tap there went to the add-on, so
+  what was underneath could not be reached. Now:
+  - The newest message always rests above an add-on that sits low in the chat (like the example
+    pet's corner above the message box), the way a list makes room for a floating button, and the
+    oldest one below an add-on under the top bar. Older messages still scroll under it, so you can
+    stop anywhere and tap what you need. The jump to the latest message moves up with it.
+  - Add-ons now keep above the task list, the approval and question cards and the message box, not
+    just above the message box.
+  - Press and hold an add-on to open its menu: **Hide add-ons in this chat** clears them out of that
+    chat (the phone remembers), and **Add-on settings** opens the page where you choose where each
+    one shows. Tapping and dragging an add-on work as before.
+  - The chat's **Details** has a **Show add-ons in this chat** switch, to bring them back or to hide
+    them without the hold. TalkBack reaches everything in the chat by swiping, add-on or not.
 
 ## [0.25.0] - 2026-11-28
 

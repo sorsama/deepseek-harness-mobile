@@ -7,6 +7,9 @@ import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -25,11 +28,14 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.labteto.dshmobile.R
+import com.labteto.dshmobile.connection.AppSettings
 import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.connection.HarnessSessionStore
 import com.labteto.dshmobile.connection.HostsStore
@@ -38,12 +44,20 @@ import com.labteto.dshmobile.connection.RelaySessionHandoff
 import com.labteto.dshmobile.core.uisync.uiSyncDiscoveryNeed
 import com.labteto.dshmobile.core.uisync.uiSyncPluginFingerprint
 import com.labteto.dshmobile.ui.LocalSessionStore
+import com.labteto.dshmobile.ui.components.HoldAction
+import com.labteto.dshmobile.ui.components.HoldMenu
+import com.labteto.dshmobile.ui.components.rememberDsHaptics
+import com.labteto.dshmobile.ui.rememberHostsStore
+import com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen
 import com.labteto.dshmobile.ui.theme.LocalThemeCustomization
 import com.labteto.dshmobile.ui.theme.isDsDark
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlin.math.roundToInt
 
 /** The activity's add-on layer, for the chat to report itself to; null outside the app's root. */
@@ -60,7 +74,17 @@ internal class UiAddonsChrome {
 
     /** The composer block: the field and what sits directly above it. */
     var composer by mutableStateOf<Rect?>(null)
+
+    /** The viewport the chat's tabs share, the transcript's: everything the reader acts on below it is native chrome. */
+    var tabArea by mutableStateOf<Rect?>(null)
+
+    /** Room the transcript leaves at its ends for the add-ons drawn over them, in pixels ([uiAddonsRoom]). */
+    var room by mutableStateOf(UiAddonsRoom.None)
 }
+
+/** Reports the transcript's viewport to the add-on layer; nothing outside one. */
+internal fun Modifier.uiAddonsTabArea(chrome: UiAddonsChrome?): Modifier =
+    if (chrome == null) this else onGloballyPositioned { chrome.tabArea = it.boundsInRoot() }
 
 /** Reports the top of the conversation area to the add-on layer; nothing outside one. */
 internal fun Modifier.uiAddonsContentTop(chrome: UiAddonsChrome?): Modifier =
@@ -196,6 +220,7 @@ internal fun UiAddonsChat(covered: Boolean, content: @Composable () -> Unit) {
                 val bounds = pane.value ?: return@snapshotFlow null
                 val (isCovered, isDark, sessionId, isRtl) = now
                 val composer = chrome.composer
+                val tabArea = chrome.tabArea
                 UiAddonsPresence(
                     left = bounds.left.roundToInt(),
                     top = bounds.top.roundToInt(),
@@ -210,6 +235,7 @@ internal fun UiAddonsChat(covered: Boolean, content: @Composable () -> Unit) {
                         composerLeft = composer?.left,
                         composerTop = composer?.top,
                         composerRight = composer?.right,
+                        transcriptBottom = tabArea?.bottom,
                     ),
                     covered = isCovered,
                     dark = isDark,
@@ -222,10 +248,73 @@ internal fun UiAddonsChat(covered: Boolean, content: @Composable () -> Unit) {
         }
     }
 
+    // Room at the transcript's ends for the add-ons over them. Settled first: a pet being dragged
+    // reports a new rectangle on every move, and the transcript should move once, where it is put
+    // down. While a plugin dialog is open the room stays as it was (no room is made for a dialog).
+    LaunchedEffect(host) {
+        combine(host.overlay, snapshotFlow { pane.value to chrome.tabArea }) { overlay, (bounds, area) ->
+            Triple(overlay, bounds, area)
+        }.collectLatest { (overlay, bounds, area) ->
+            if (overlay == null || bounds == null || area == null) {
+                chrome.room = UiAddonsRoom.None
+                return@collectLatest
+            }
+            if (overlay.dialogOpen) return@collectLatest
+            delay(UI_ADDONS_ROOM_SETTLE_MS)
+            val rects = overlay.rects.map { r ->
+                floatArrayOf(r[0] + bounds.left, r[1] + bounds.top, r[2] + bounds.left, r[3] + bounds.top)
+            }
+            chrome.room = uiAddonsRoom(rects, area.left, area.top, area.right, area.bottom)
+        }
+    }
+
     CompositionLocalProvider(LocalUiAddonsChrome provides chrome) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { pane.value = it.boundsInRoot() }) { content() }
     }
+    UiAddonsHoldMenu(host)
 }
+
+/**
+ * The app's hold menu for an add-on: a finger held still on one (see [UiAddonsWebView]) opens the
+ * same sheet a hold opens anywhere else in the chat, naming the item. It is the way to get an add-on
+ * off something the reader needs underneath: hide add-ons in this chat (remembered, and undone from
+ * the chat's Details), or open the Add-ons page to change where each one shows.
+ */
+@Composable
+private fun UiAddonsHoldMenu(host: UiAddonsHost) {
+    val hold by host.hold.collectAsStateWithLifecycle()
+    var settingsOpen by remember { mutableStateOf(false) }
+    val haptics = rememberDsHaptics()
+    LaunchedEffect(hold) { if (hold != null) haptics.longPress() }
+    hold?.let { held ->
+        HoldMenu(
+            onDismiss = { host.dismissHold() },
+            preview = held.title,
+            actions = listOfNotNull(
+                held.sessionId?.let {
+                    HoldAction(
+                        label = stringResource(R.string.ua_hold_hide),
+                        icon = Icons.Outlined.VisibilityOff,
+                        detail = stringResource(R.string.ua_hold_hide_detail),
+                        onClick = { host.hideFor(held) },
+                    )
+                },
+                HoldAction(
+                    label = stringResource(R.string.ua_hold_settings),
+                    icon = Icons.Outlined.Settings,
+                    onClick = { settingsOpen = true },
+                ),
+            ),
+        )
+    }
+    if (settingsOpen) {
+        val settings by rememberHostsStore().settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+        UiAddonsScreen(settings, onClose = { settingsOpen = false })
+    }
+}
+
+/** How long the add-ons' rectangles hold still before the transcript makes room for them. */
+private const val UI_ADDONS_ROOM_SETTLE_MS = 300L
 
 /** What the chat reads in composition and the layer's snapshot flow reads back out of it. */
 private data class ChatNow(val covered: Boolean, val dark: Boolean, val sessionId: String?, val rtl: Boolean)

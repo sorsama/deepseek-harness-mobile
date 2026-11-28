@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">Nada encontrado</string>
     <string name="ua_nothing">Nenhum plugin deste harness adiciona um bichinho, um botão ou qualquer outra coisa que o telefone ou o computador possam mostrar.</string>
     <string name="ua_find_failed">Não foi possível abrir a página do harness para procurar. Verifique a conexão e tente de novo.</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">Ocultar extras neste chat</string>
+    <string name="ua_hold_hide_detail">Mostre de novo pelos Detalhes deste chat.</string>
+    <string name="ua_hold_settings">Configurações dos extras</string>
+    <string name="ua_here_switch">Mostrar extras neste chat</string>
+    <string name="ua_here_hint">Desative se algum cobrir algo de que você precisa.</string>
 </resources>

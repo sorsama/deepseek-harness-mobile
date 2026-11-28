@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">لم يُعثر على شيء</string>
     <string name="ua_nothing">لا تضيف أي من إضافات هذا الـ harness حيوانًا أليفًا أو زرًا أو أي شيء آخر يمكن للهاتف أو الحاسوب عرضه.</string>
     <string name="ua_find_failed">تعذّر فتح صفحة الـ harness للبحث. تحقّق من الاتصال وحاول مرة أخرى.</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">إخفاء إضافات الواجهة في هذه الدردشة</string>
+    <string name="ua_hold_hide_detail">يمكنك إظهارها مجددًا من تفاصيل هذه الدردشة.</string>
+    <string name="ua_hold_settings">إعدادات إضافات الواجهة</string>
+    <string name="ua_here_switch">إظهار إضافات الواجهة في هذه الدردشة</string>
+    <string name="ua_here_hint">أوقفه إذا غطّت إحداها شيئًا تحتاج إليه.</string>
 </resources>

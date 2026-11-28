@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">ไม่พบอะไรเลย</string>
     <string name="ua_nothing">ไม่มีปลั๊กอินใดใน harness นี้ที่เพิ่มสัตว์เลี้ยง ปุ่ม หรือสิ่งอื่นที่โทรศัพท์หรือคอมพิวเตอร์แสดงได้</string>
     <string name="ua_find_failed">เปิดหน้าของ harness เพื่อค้นหาไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">ซ่อนส่วนเสริมในแชทนี้</string>
+    <string name="ua_hold_hide_detail">เปิดกลับมาได้จากรายละเอียดของแชทนี้</string>
+    <string name="ua_hold_settings">ตั้งค่าส่วนเสริม</string>
+    <string name="ua_here_switch">แสดงส่วนเสริมในแชทนี้</string>
+    <string name="ua_here_hint">ปิดไว้ถ้ามีส่วนเสริมบังสิ่งที่คุณต้องใช้</string>
 </resources>

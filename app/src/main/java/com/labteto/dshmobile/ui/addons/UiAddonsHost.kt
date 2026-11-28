@@ -74,6 +74,9 @@ import com.labteto.dshmobile.core.uisync.UiSyncState
 import com.labteto.dshmobile.core.uisync.uiSyncAutoDiscoveryAllowed
 import com.labteto.dshmobile.core.wire.RelayTls
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
@@ -95,6 +98,34 @@ internal data class UiAddonsPresence(
     val sessionId: String?,
     /** The chat lays out right to left (the app's layout direction, which follows the in-app locale). */
     val rtl: Boolean = false,
+)
+
+/**
+ * The add-ons' touch areas while the layer is drawn (or only covered for a moment, by the drawer or
+ * Details), for the transcript to make room at its ends ([uiAddonsRoom]). [rects] are left, top,
+ * right, bottom in the web view's pixels, which start at the chat pane's top left corner.
+ */
+internal class UiAddonsOverlay(
+    val rects: List<FloatArray>,
+    /** A plugin dialog is open: its rectangle is in [rects] for now, and no room is made for a dialog. */
+    val dialogOpen: Boolean,
+) {
+    override fun equals(other: Any?): Boolean =
+        other is UiAddonsOverlay && dialogOpen == other.dialogOpen && rects.size == other.rects.size &&
+            rects.indices.all { rects[it].contentEquals(other.rects[it]) }
+
+    override fun hashCode(): Int = rects.fold(dialogOpen.hashCode()) { acc, r -> 31 * acc + r.contentHashCode() }
+}
+
+/** A hold on an add-on, waiting for the reader to pick from the hold menu. */
+internal data class UiAddonsHold(
+    /** The item held (`ui-sync/hit-rects` `item`); null when the page named none. */
+    val itemId: String?,
+    /** Its name as the page lists it, for the top of the menu; null when it has none. */
+    val title: String?,
+    /** The chat the hold happened in: hiding applies there, whatever the chat shows by the time the reader picks. */
+    val hostKey: String,
+    val sessionId: String?,
 )
 
 /** What the activity root tells the layer about the connected host and this device. */
@@ -180,6 +211,8 @@ internal class UiAddonsHost(
     private val records: UiAddonsDiscoveryRecords,
     /** Read the host's `ui-sync` row again. */
     private val refreshStore: () -> Unit,
+    /** The chats the reader hid add-ons in; shared by the process. */
+    private val hiddenChats: UiAddonsHiddenChats = UiAddonsHiddenChats.of(activity),
     /** Trade the relay's device token for a one-time web view code (relay targets only). */
     private val handoff: suspend (UiAddonsTarget) -> RelayHandoffOutcome,
 ) : DefaultLifecycleObserver, ComponentCallbacks2 {
@@ -190,6 +223,48 @@ internal class UiAddonsHost(
     private var started = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
     private var destroyed = false
     private val crashes = mutableMapOf<String, Int>()
+
+    private val _hold = MutableStateFlow<UiAddonsHold?>(null)
+    /** A hold on an add-on the chat shows the hold menu for; null when none. */
+    val hold: StateFlow<UiAddonsHold?> = _hold.asStateFlow()
+
+    private val _overlay = MutableStateFlow<UiAddonsOverlay?>(null)
+    /** Where the add-ons are while they are drawn over this chat, for the transcript's room; null when they are not. */
+    val overlay: StateFlow<UiAddonsOverlay?> = _overlay.asStateFlow()
+
+    private val _offered = MutableStateFlow(false)
+    /**
+     * Whether add-ons can show in this host's chats at all (the companion is there, the switch is on,
+     * some item is for the phone): the chat's Details then offers to hide or show them in that chat.
+     */
+    val offered: StateFlow<Boolean> = _offered.asStateFlow()
+
+    /** The chats the reader hid add-ons in, for the Details switch to follow. */
+    val hiddenKeys: StateFlow<List<String>> get() = hiddenChats.keys
+
+    /** Whether the reader hid add-ons in [sessionId] of the connected host. */
+    fun hiddenIn(sessionId: String?): Boolean {
+        val key = binding.target?.key ?: return false
+        return sessionId != null && hiddenChats.isHidden(key, sessionId)
+    }
+
+    /** Hide add-ons in [sessionId] of the connected host, or show them there again; remembered on this phone. */
+    fun setHiddenIn(sessionId: String, hidden: Boolean) {
+        val key = binding.target?.key ?: return
+        hiddenChats.setHidden(key, sessionId, hidden)
+    }
+
+    /** The hold menu closed without a pick. */
+    fun dismissHold() {
+        _hold.value = null
+    }
+
+    /** The reader picked "Hide add-ons in this chat" for [hold]. */
+    fun hideFor(hold: UiAddonsHold) {
+        _hold.value = null
+        val session = hold.sessionId ?: return
+        hiddenChats.setHidden(hold.hostKey, session, true)
+    }
     /** A WebView is installed and enabled; without one there is nothing to draw with. */
     private val supported: Boolean by lazy {
         runCatching { WebViewCompat.getCurrentWebViewPackage(activity) != null }.getOrDefault(false)
@@ -311,6 +386,7 @@ internal class UiAddonsHost(
 
     // Discovery state; declared before init, which starts listening to the runs.
     private var discoveryJob: Job? = null
+    private var hiddenJob: Job? = null
     /** The last phase heard, to tell a new run and an ending one from progress within a run. */
     private var heardPhase: UiSyncDiscoveryPhase = UiSyncDiscoveryPhase.Idle
     private var ticking = false
@@ -345,6 +421,10 @@ internal class UiAddonsHost(
         // Posted, never run inside the change: a run that fails in the middle of sync() must not start another sync().
         discoveryJob = activity.lifecycleScope.launch {
             discovery.state.collect { phase -> main.post { onDiscoveryPhase(phase) } }
+        }
+        // Posted for the same reason: a chat hidden from the hold menu is followed once the menu has closed.
+        hiddenJob = activity.lifecycleScope.launch {
+            hiddenChats.keys.collect { main.post { sync() } }
         }
         watchNetwork()
     }
@@ -526,6 +606,10 @@ internal class UiAddonsHost(
         destroyed = true
         // A discovery in progress is not ended here: the next activity (a rotation) picks it up.
         discoveryJob?.cancel()
+        hiddenJob?.cancel()
+        _hold.value = null
+        _overlay.value = null
+        _offered.value = false
         main.removeCallbacks(tick)
         main.removeCallbacks(recoveryCheck)
         unwatchNetwork()
@@ -546,6 +630,9 @@ internal class UiAddonsHost(
         page?.let { if (it.target != target) teardown(rendererGone = false, release = target == null) }
         val presence = presence
         val discovering = discovery.running
+        val givenUp = target != null && (crashes[target.key] ?: 0) >= MAX_RENDERER_CRASHES
+        _offered.value = target != null && supported && !givenUp && binding.available == true &&
+            binding.enabled && binding.phoneItems != false
         val mode = uiAddonsMode(
             UiAddonsInputs(
                 available = binding.available,
@@ -557,8 +644,9 @@ internal class UiAddonsHost(
                 sessionOpen = presence?.sessionId != null,
                 covered = presence?.covered == true,
                 started = started,
+                hidden = hiddenIn(presence?.sessionId),
                 hasView = page != null,
-                givenUp = target != null && (crashes[target.key] ?: 0) >= MAX_RENDERER_CRASHES,
+                givenUp = givenUp,
                 discovering = discovering,
                 discoveryView = page?.forDiscovery == true,
             ),
@@ -637,12 +725,46 @@ internal class UiAddonsHost(
             view.accessible = shown && UiSyncFeature.A11Y in features
             fade(if (shown) 1f else 0f)
             back.update(supported = ready && UiSyncFeature.BACK in features, shown = shown)
+            // The hold menu belongs to the chat it was opened in: it goes when the layer steps aside.
+            if (!shown) _hold.value = null
+            syncHold()
+            publishOverlay()
             // A field the page holds focus in lets go when the layer steps aside.
             if (!shown && focus.itemId != null && !post(UiSyncHostMessage.Blur())) focus.reset()
             if (greeted) {
                 // Off the chat, a discovery page still opens the chat's session, so its session slots can mount.
                 if (presence != null) sendState(presence) else if (mode == UiAddonsMode.Discover) follow(binding.sessionId)
             }
+        }
+
+        /**
+         * Holds on an item are the app's while the layer is shown and the page needs no hold of its own:
+         * no plugin dialog is open and no plugin field has focus (a hold there selects text or pastes).
+         */
+        fun syncHold() {
+            view.router.holdEnabled = mode == UiAddonsMode.Shown && ready && !back.dialogsOpen && focus.itemId == null
+        }
+
+        /**
+         * The add-ons' rectangles for the transcript's room, while they are drawn or only covered for a
+         * moment (so the drawer or Details opening and closing does not move the transcript). None
+         * while the reader has hidden add-ons in this chat, or before the page is ready.
+         */
+        fun publishOverlay() {
+            val drawn = ready && (mode == UiAddonsMode.Shown || mode == UiAddonsMode.Covered) && !hiddenIn(presence?.sessionId)
+            val region = view.router.region
+            _overlay.value = if (!drawn || region.isEmpty) {
+                null
+            } else {
+                UiAddonsOverlay((0 until region.count).map { region.bounds(it).toFloatArray() }, back.dialogsOpen)
+            }
+        }
+
+        /** A hold on [itemId] became the app's: the chat opens its hold menu. */
+        fun onHold(itemId: String?) {
+            if (mode != UiAddonsMode.Shown) return
+            val title = itemId?.let { id -> state.items.value.firstOrNull { it.id == id }?.title }
+            _hold.value = UiAddonsHold(itemId, title, target.key, presence?.sessionId)
         }
 
         /** Load the page again: through a new relay code, or the host's index with the cookie already in place. */
@@ -872,11 +994,14 @@ internal class UiAddonsHost(
             followRefusals = 0
             view.router.region = UiSyncHitRegion.Empty
             view.router.enabled = false
+            view.router.holdEnabled = false
             view.accessible = false
             back.reset()
             focus.supported = false
             fade(0f)
             state.detach()
+            _hold.value = null
+            publishOverlay()
         }
 
         /** The document committed: on the fallback path this is where the start script goes in. */
@@ -914,13 +1039,21 @@ internal class UiAddonsHost(
                 is UiSyncPageMessage.HitRects -> {
                     message.dpr?.let { dpr = it.toFloat() }
                     view.router.region = UiSyncHitRegion.of(message, view.resources.displayMetrics.density)
+                    publishOverlay()
                 }
                 is UiSyncPageMessage.Items -> if (ready && discovery.running) {
                     discovery.onPageItems(message.items.mapTo(HashSet()) { it.id }, elapsed())
                     checkDiscovery()
                 }
-                is UiSyncPageMessage.Focus -> focus.onPageFocus(message.editable, message.itemId)
-                is UiSyncPageMessage.Dialogs -> back.update(dialogs = message.items)
+                is UiSyncPageMessage.Focus -> {
+                    focus.onPageFocus(message.editable, message.itemId)
+                    syncHold()
+                }
+                is UiSyncPageMessage.Dialogs -> {
+                    back.update(dialogs = message.items)
+                    syncHold()
+                    publishOverlay()
+                }
                 is UiSyncPageMessage.Ack -> when {
                     message.requestId == followRequest -> onFollowAck(message)
                     back.onAck(message.requestId, message.ok, message.handled) -> Unit
@@ -963,6 +1096,7 @@ internal class UiAddonsHost(
             Log.i(TAG, if (modernBridge) "add-on page: message listener bridge" else "add-on page: fallback bridge (older WebView)")
             val page = Page(target, view, isolated, script, legacy = !modernBridge)
             made = page
+            view.onHold = { itemId -> if (this.page === page) page.onHold(itemId) }
             view.webViewClient = Client(page)
             view.webChromeClient = Chrome()
             view.alpha = 0f
@@ -1162,6 +1296,9 @@ internal class UiAddonsHost(
         focus.reset()
         back.reset()
         page = null
+        dead.view.onHold = null
+        _hold.value = null
+        _overlay.value = null
         livePages.decrementAndGet()
         dead.handoffJob?.cancel()
         state.detach()

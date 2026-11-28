@@ -165,6 +165,12 @@ fun ChatTranscript(
      * scrolls under the drawer the way a floating composer should.
      */
     bottomInset: Dp = 0.dp,
+    /**
+     * Room at the top that something drawn over the transcript covers (a plugin add-on under the top
+     * bar). Added to the content padding like [bottomInset]: the oldest row rests below it once the
+     * reader has scrolled all the way up, and everything else scrolls under it.
+     */
+    topInset: Dp = 0.dp,
     /** A message the reader picked out of the history sheet, still waiting to be scrolled to. */
     jumpToSeq: Long? = null,
     onJumpConsumed: () -> Unit = {},
@@ -424,7 +430,7 @@ fun ChatTranscript(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp + gutter,
-            top = 10.dp,
+            top = 10.dp + topInset,
             end = 16.dp + gutter,
             bottom = 10.dp + bottomInset,
         ),

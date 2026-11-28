@@ -91,8 +91,10 @@ class ChatComposerExtras(
  * above the composer ([requests], weighted questions included), the `/` menu over it ([slashMenu]), the composer's
  * extras ([composerExtras]), and [overlay] over the whole surface (Android's drop highlight). [surfaceModifier] follows
  * the surface's own `fillMaxSize` (Android's drop target), [contentModifier] the transcript area's measuring, and
- * [composerBlockModifier] the composer block's (the plugin add-on layer's trays). [footerQuotaText] is the usage line
- * under the run statistics.
+ * [composerBlockModifier] the composer block's (the plugin add-on layer's trays). [tabAreaModifier] measures the
+ * viewport the tabs share, the transcript's own, and [overlayTopRoom] and [overlayBottomRoom] are room the transcript
+ * leaves at its head and foot for something drawn over them (Android's plugin add-ons, see `uiAddonsRoom`).
+ * [footerQuotaText] is the usage line under the run statistics.
  *
  * [onLoadOlder] is told each time the transcript asks for the page before its oldest row, besides the load itself;
  * [onComposerLines] and [onComposerBlockHeight] report the lines the editor paints and the composer block's height.
@@ -134,6 +136,9 @@ fun ChatContent(
     footerQuotaText: String = "",
     contentModifier: Modifier = Modifier,
     composerBlockModifier: Modifier = Modifier,
+    tabAreaModifier: Modifier = Modifier,
+    overlayTopRoom: Dp = 0.dp,
+    overlayBottomRoom: Dp = 0.dp,
     onComposerLines: (Int) -> Unit = {},
     onComposerBlockHeight: (Int) -> Unit = {},
     notices: @Composable ColumnScope.() -> Unit = {},
@@ -260,7 +265,8 @@ fun ChatContent(
                             )
                             .togetherWith(fadeOut(DsAnimations.fade)) using SizeTransform(clip = false)
                     },
-                    modifier = if (regions != null) Modifier.height(regions.topHeight) else Modifier.weight(1f),
+                    modifier = (if (regions != null) Modifier.height(regions.topHeight) else Modifier.weight(1f))
+                        .then(tabAreaModifier),
                     label = "chatTab",
                 ) { current ->
                     when (current) {
@@ -273,7 +279,10 @@ fun ChatContent(
                             listState = chatListState,
                             modifier = Modifier.nestedScroll(tabsFold.connection),
                             gutter = gutter,
-                            bottomInset = transcriptBottomInset,
+                            // Both cover the same foot of the transcript from below: the lifted drawer, and
+                            // an add-on sitting above it or above the composer. The larger one is the room.
+                            bottomInset = maxOf(transcriptBottomInset, overlayBottomRoom),
+                            topInset = overlayTopRoom,
                             onLoadOlder = {
                                 onLoadOlder()
                                 scope.launch { store.loadOlder() }

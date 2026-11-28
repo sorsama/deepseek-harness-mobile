@@ -301,4 +301,97 @@ class UiAddonsPolicyTest {
         assertEquals("""{"v":1,"type":"host/direction","dir":"rtl"}""", json)
         assertEquals("""{"v":1,"type":"host/direction","dir":"ltr"}""", uiAddonsDirection(withDirection, rtl = false, sent = null)!!.encode())
     }
+
+    // ------------------------------------------------------------------ add-ons over chat controls
+
+    @Test fun `the bottom inset starts above the docks and cards under the transcript`() {
+        // A todo dock and an approval card sit between the transcript (ending at 1700 px) and the
+        // composer (from 2100 px): an add-on kept above the composer only would sit on their buttons.
+        val bounds = UiAddonsChromeBounds(
+            paneLeft = 0f, paneTop = 0f, paneRight = 1080f, paneBottom = 2400f,
+            contentTop = 252f, composerLeft = 42f, composerTop = 2100f, composerRight = 1038f,
+            transcriptBottom = 1700f,
+        )
+        assertEquals(UiSyncHostMessage.Insets(top = 96.0, right = 16.0, bottom = 266.7, left = 16.0), uiAddonsInsets(bounds, 2.625f))
+    }
+
+    @Test fun `a composer lifted over the transcript keeps the bottom inset at its own top`() {
+        // The drawer floats over the foot of the transcript: its top is the higher edge.
+        val lifted = UiAddonsChromeBounds(
+            paneLeft = 0f, paneTop = 0f, paneRight = 1000f, paneBottom = 2000f,
+            contentTop = 200f, composerLeft = 0f, composerTop = 1200f, composerRight = 1000f,
+            transcriptBottom = 1800f,
+        )
+        assertEquals(400.0, uiAddonsInsets(lifted, 2f)!!.bottom, 0.0)
+    }
+
+    @Test fun `hiding add-ons in a chat keeps a page covered and makes none`() {
+        assertEquals(UiAddonsMode.Covered, uiAddonsMode(shown.copy(hidden = true)))
+        assertEquals(UiAddonsMode.Off, uiAddonsMode(shown.copy(hidden = true, hasView = false)))
+        // Away from the chat a hidden chat is like any other.
+        assertEquals(UiAddonsMode.Away, uiAddonsMode(shown.copy(hidden = true, started = false)))
+        assertEquals(UiAddonsMode.Shown, uiAddonsMode(shown.copy(hidden = false)))
+    }
+
+    /** A transcript viewport from y 300 to 1800 px across a 1080 px phone. */
+    private fun room(vararg rects: FloatArray) = uiAddonsRoom(rects.toList(), 0f, 300f, 1080f, 1800f)
+
+    @Test fun `an add-on above the composer gets room at the foot of the transcript`() {
+        // The example pet's default corner: 72 css px square, 64 above the transcript's foot, at 2.625.
+        val pet = floatArrayOf(828f, 1422f, 1017f, 1632f)
+        assertEquals(UiAddonsRoom(top = 0f, bottom = 378f), room(pet))
+    }
+
+    @Test fun `a button row under the top bar gets room at the head of the transcript`() {
+        val tray = floatArrayOf(700f, 300f, 1038f, 400f)
+        assertEquals(UiAddonsRoom(top = 100f, bottom = 0f), room(tray))
+        // One that starts above the viewport only needs the part inside it.
+        assertEquals(UiAddonsRoom(top = 50f, bottom = 0f), room(floatArrayOf(700f, 200f, 1038f, 350f)))
+    }
+
+    @Test fun `the larger need at each end wins`() {
+        val pet = floatArrayOf(828f, 1422f, 1017f, 1632f)
+        val tray = floatArrayOf(800f, 1700f, 1038f, 1790f)
+        val header = floatArrayOf(700f, 300f, 1038f, 400f)
+        assertEquals(UiAddonsRoom(top = 100f, bottom = 378f), room(tray, pet, header))
+    }
+
+    @Test fun `an add-on in the middle of the transcript is left to the scroll and the hold menu`() {
+        // A pet dragged to the middle: making room for it would take most of the transcript away.
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(400f, 900f, 589f, 1110f)))
+        // Taller than the end band reaches: a panel, not a corner item.
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(0f, 1000f, 1080f, 1800f)))
+    }
+
+    @Test fun `an add-on outside the transcript or a broken rectangle needs no room`() {
+        // Over the composer, below the viewport.
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(828f, 1850f, 1017f, 1950f)))
+        // Under the top bar, above the viewport.
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(828f, 100f, 1017f, 290f)))
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(828f, Float.NaN, 1017f, 1632f)))
+        assertEquals(UiAddonsRoom.None, room(floatArrayOf(1f, 2f)))
+        assertEquals(UiAddonsRoom.None, room())
+    }
+
+    @Test fun `no room for an unmeasured transcript`() {
+        val pet = floatArrayOf(828f, 1422f, 1017f, 1632f)
+        assertEquals(UiAddonsRoom.None, uiAddonsRoom(listOf(pet), 0f, 300f, 1080f, 300f))
+        assertEquals(UiAddonsRoom.None, uiAddonsRoom(listOf(pet), 0f, 300f, 0f, 1800f))
+    }
+
+    @Test fun `a chat hidden again moves to the end and the oldest marks go past the cap`() {
+        val a = uiAddonsChatKey("h|http://x/", "s1")
+        val b = uiAddonsChatKey("h|http://x/", "s2")
+        val c = uiAddonsChatKey("h|http://x/", "s3")
+        assertEquals(listOf(a), uiAddonsHiddenAfter(emptyList(), a, hidden = true))
+        assertEquals(listOf(b, a), uiAddonsHiddenAfter(listOf(a, b), a, hidden = true))
+        assertEquals(listOf(b), uiAddonsHiddenAfter(listOf(a, b), a, hidden = false))
+        assertEquals(listOf(b, c), uiAddonsHiddenAfter(listOf(a, b), c, hidden = true, cap = 2))
+        // Showing a chat that was never hidden changes nothing.
+        assertEquals(listOf(a), uiAddonsHiddenAfter(listOf(a), c, hidden = false))
+    }
+
+    @Test fun `the same session on another host is another chat`() {
+        assertFalse(uiAddonsChatKey("a|http://one/", "s1") == uiAddonsChatKey("b|http://two/", "s1"))
+    }
 }

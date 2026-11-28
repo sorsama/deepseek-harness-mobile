@@ -23,8 +23,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import com.labteto.dshmobile.ui.addons.UiAddonsRoom
 import com.labteto.dshmobile.ui.addons.uiAddonsComposer
 import com.labteto.dshmobile.ui.addons.uiAddonsContentTop
+import com.labteto.dshmobile.ui.addons.uiAddonsTabArea
+import androidx.compose.ui.platform.LocalDensity
 import com.labteto.dshmobile.ui.adaptive.ListControl
 import com.labteto.dshmobile.ui.adaptive.TabletopSplit
 import com.labteto.dshmobile.connection.AppSettings
@@ -105,6 +108,7 @@ fun ChatScreen(
     val imageErrorCopy = rememberImageErrorCopy()
     // Where the plugin add-on layer over the chat keeps its trays: below the top bar, above the composer.
     val addonsChrome = com.labteto.dshmobile.ui.addons.LocalUiAddonsChrome.current
+    val addonsRoom = addonsChrome?.room ?: UiAddonsRoom.None
 
     val conversation by store.currentConversation.collectAsStateWithLifecycle()
     val currentSessionId by store.currentSessionId.collectAsStateWithLifecycle()
@@ -510,6 +514,11 @@ fun ChatScreen(
         onJumpConsumed = { pendingJumpSeq = null },
         contentModifier = Modifier.uiAddonsContentTop(addonsChrome),
         composerBlockModifier = Modifier.uiAddonsComposer(addonsChrome),
+        tabAreaModifier = Modifier.uiAddonsTabArea(addonsChrome),
+        // Room at the transcript's ends for an add-on drawn over them (the pet's corner above the
+        // composer, a button row under the top bar), so the newest row is never under one.
+        overlayTopRoom = addonsRoom.let { with(LocalDensity.current) { it.top.toDp() } },
+        overlayBottomRoom = addonsRoom.let { with(LocalDensity.current) { it.bottom.toDp() } },
         footerQuotaText = usageFooterText(quota, quotaProvider, quotaLimit, quotaNow),
         // A sheet or panel over the chat keeps the bar's view tabs where they are.
         tabsLocked = sheet != null || panelKey != null || popup != null || rewindFrom != null ||

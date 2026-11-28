@@ -3,6 +3,7 @@ package com.labteto.dshmobile.core.uisync
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -92,5 +93,104 @@ class UiSyncHitRegionTest {
         assertTrue(router.claims(300f, 650f))
         router.region = UiSyncHitRegion.Empty
         assertFalse(router.claims(300f, 650f))
+    }
+
+    @Test
+    fun `each rectangle keeps the item it belongs to`() {
+        val region = UiSyncHitRegion.of(listOf(pet, treat), scale = 1f)
+        assertEquals("pet", region.item(0))
+        assertEquals("treat", region.item(1))
+        assertEquals("pet", region.itemAt(300f, 650f))
+        assertEquals("treat", region.itemAt(379f, 795f))
+        assertNull(region.itemAt(10f, 10f))
+        assertNull(UiSyncHitRegion.Empty.itemAt(0f, 0f))
+    }
+
+    @Test
+    fun `a dropped rectangle does not shift the item names of the rest`() {
+        val flat = UiSyncRect("flat", 10.0, 10.0, 0.0, 5.0)
+        val region = UiSyncHitRegion.of(listOf(flat, treat), scale = 1f)
+        assertEquals(1, region.count)
+        assertEquals("treat", region.item(0))
+    }
+
+    @Test
+    fun `where two rectangles overlap the one listed last wins`() {
+        // A plugin dialog is listed after the item that opened it.
+        val dialog = UiSyncRect("dialog", x = 280.0, y = 600.0, w = 100.0, h = 200.0)
+        val region = UiSyncHitRegion.of(listOf(pet, dialog), scale = 1f)
+        assertEquals("dialog", region.itemAt(300f, 650f))
+    }
+
+    private fun holdRouter(): UiSyncTouchRouter = UiSyncTouchRouter().apply {
+        region = UiSyncHitRegion.of(listOf(pet), 1f)
+        enabled = true
+        holdEnabled = true
+    }
+
+    @Test
+    fun `a still finger on an item becomes a hold the app takes`() {
+        val router = holdRouter()
+        assertTrue(router.onDown(300f, 650f))
+        assertTrue(router.holdPending)
+        router.onMove(303f, 652f, slop = 8f)
+        assertTrue(router.holdPending)
+        assertTrue(router.onHoldTimeout())
+        assertTrue(router.gestureTaken)
+        assertFalse(router.holdPending)
+        assertEquals("pet", router.itemAtDown())
+        // Only once per gesture.
+        assertFalse(router.onHoldTimeout())
+        router.onGestureEnd()
+        assertFalse(router.gestureTaken)
+        assertFalse(router.gestureToWeb)
+    }
+
+    @Test
+    fun `a finger that moves past the slop is a drag for the page and never a hold`() {
+        val router = holdRouter()
+        router.onDown(300f, 650f)
+        router.onMove(300f, 659f, slop = 8f)
+        assertFalse(router.holdPending)
+        assertFalse(router.onHoldTimeout())
+        assertFalse(router.gestureTaken)
+        assertTrue(router.gestureToWeb)
+        // Coming back to the start does not make it a hold again.
+        router.onMove(300f, 650f, slop = 8f)
+        assertFalse(router.onHoldTimeout())
+    }
+
+    @Test
+    fun `a second finger ends any chance of a hold`() {
+        val router = holdRouter()
+        router.onDown(300f, 650f)
+        router.onExtraPointer()
+        assertFalse(router.onHoldTimeout())
+        assertTrue(router.gestureToWeb)
+    }
+
+    @Test
+    fun `no hold while holds are off or outside every item`() {
+        val router = holdRouter()
+        router.holdEnabled = false
+        router.onDown(300f, 650f)
+        assertFalse(router.holdPending)
+        assertFalse(router.onHoldTimeout())
+        router.onGestureEnd()
+        router.holdEnabled = true
+        // On the chat: the gesture is native, so nothing of it is the layer's to take.
+        assertFalse(router.onDown(100f, 100f))
+        assertFalse(router.holdPending)
+        assertFalse(router.onHoldTimeout())
+    }
+
+    @Test
+    fun `a hold that ends before the timer leaves the next gesture clean`() {
+        val router = holdRouter()
+        router.onDown(300f, 650f)
+        router.onGestureEnd()
+        assertFalse(router.onHoldTimeout())
+        assertTrue(router.onDown(301f, 651f))
+        assertTrue(router.holdPending)
     }
 }

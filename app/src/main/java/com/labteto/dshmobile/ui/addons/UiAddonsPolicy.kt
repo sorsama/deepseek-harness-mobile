@@ -174,6 +174,11 @@ internal data class UiAddonsInputs(
     val covered: Boolean,
     /** The activity is started (in front). */
     val started: Boolean,
+    /**
+     * The reader hid add-ons in the chat on screen (the hold menu, or Details). The page is treated
+     * as covered there: one that exists stays live and invisible, and none is made for that chat.
+     */
+    val hidden: Boolean = false,
     /** A web view exists for [target] already. */
     val hasView: Boolean,
     /** The page for [target] failed for good (its renderer kept dying); no new view is made for it. */
@@ -219,10 +224,11 @@ private fun UiAddonsInputs.normalMode(): UiAddonsMode {
     val ownView = hasView && !discoveryView
     if (!enabled || phoneItems == false) return UiAddonsMode.Off
     if ((available == null || phoneItems == null) && !ownView) return UiAddonsMode.Off
-    if (!ownView && !(chatShown && started && sessionOpen && !covered)) return UiAddonsMode.Off
+    val coveredOrHidden = covered || hidden
+    if (!ownView && !(chatShown && started && sessionOpen && !coveredOrHidden)) return UiAddonsMode.Off
     return when {
         !chatShown || !started -> UiAddonsMode.Away
-        covered -> UiAddonsMode.Covered
+        coveredOrHidden -> UiAddonsMode.Covered
         else -> UiAddonsMode.Shown
     }
 }
@@ -239,12 +245,23 @@ internal data class UiAddonsChromeBounds(
     val composerLeft: Float?,
     val composerTop: Float?,
     val composerRight: Float?,
+    /**
+     * Bottom of the transcript area: the docks, an approval or a question card and the composer are
+     * all below it. Null until measured (the composer's top stands in).
+     */
+    val transcriptBottom: Float? = null,
 )
 
 /**
  * `host/insets` for the chat's chrome: the page keeps its trays clear of the top bar and the
  * composer, and lines the composer trays up with the composer's own edges on a wide pane. CSS pixels
  * are view pixels over [scale] (the page's device-pixel ratio). Null until the chrome is measured.
+ *
+ * The bottom inset starts where the transcript ends, not at the composer: the docks, an approval and
+ * a question card sit between the two, and their buttons are chat controls an add-on placed above
+ * the composer (the pet's default corner, the composer trays) would otherwise cover, with no scroll
+ * to move them out from under it. With the composer lifted into its drawer over the transcript, the
+ * drawer's top is the higher of the two and wins.
  */
 internal fun uiAddonsInsets(bounds: UiAddonsChromeBounds, scale: Float): UiSyncHostMessage.Insets? {
     if (!(scale > 0f)) return null
@@ -254,12 +271,73 @@ internal fun uiAddonsInsets(bounds: UiAddonsChromeBounds, scale: Float): UiSyncH
     return UiSyncHostMessage.Insets(
         top = css(contentTop - bounds.paneTop),
         right = css(bounds.paneRight - (bounds.composerRight ?: bounds.paneRight)),
-        bottom = css(bounds.paneBottom - composerTop),
+        bottom = css(bounds.paneBottom - minOf(composerTop, bounds.transcriptBottom ?: composerTop)),
         left = css((bounds.composerLeft ?: bounds.paneLeft) - bounds.paneLeft),
     )
 }
 
 private fun Double.roundTenth(): Double = kotlin.math.round(this * 10.0) / 10.0
+
+/**
+ * Extra room at the head and the foot of the transcript, in pixels, so an add-on that sits over
+ * either end never hides what the reader most often needs there: at the foot the newest row and
+ * the jump-to-latest button, at the head the oldest row. The list adds it to its content padding,
+ * the way a list makes room for a floating action button: resting at the newest message, nothing of
+ * the transcript is under the add-on, and history still scrolls under it. Zero when nothing needs it.
+ */
+internal data class UiAddonsRoom(val top: Float, val bottom: Float) {
+    companion object {
+        val None = UiAddonsRoom(0f, 0f)
+    }
+}
+
+/**
+ * [UiAddonsRoom] for add-on rectangles ([rects]: left, top, right, bottom each, in root pixels)
+ * over a transcript viewport from [top] to [bottom] (root pixels too).
+ *
+ * Only an add-on that sits wholly in the end band, the [UI_ADDONS_ROOM_BAND] of the viewport
+ * nearest that end, gets room: the pet's default corner, a tray above the composer, a button row
+ * under the top bar. One further in is left to the scroll, which moves any row out from under it,
+ * and to the hold menu, which can hide add-ons in the chat; making room for it would only take
+ * that much of the transcript away. A rectangle that does not reach into the viewport is ignored.
+ */
+internal fun uiAddonsRoom(rects: List<FloatArray>, left: Float, top: Float, right: Float, bottom: Float): UiAddonsRoom {
+    val height = bottom - top
+    if (!(height > 0f) || !(right > left)) return UiAddonsRoom.None
+    val band = height * UI_ADDONS_ROOM_BAND
+    var headRoom = 0f
+    var footRoom = 0f
+    for (rect in rects) {
+        if (rect.size < 4 || rect.any { !it.isFinite() }) continue
+        val (l, t, r, b) = rect
+        if (r <= left || l >= right || b <= top || t >= bottom) continue
+        when {
+            t >= bottom - band -> footRoom = maxOf(footRoom, bottom - t)
+            b <= top + band -> headRoom = maxOf(headRoom, b - top)
+        }
+    }
+    return if (headRoom == 0f && footRoom == 0f) UiAddonsRoom.None else UiAddonsRoom(headRoom, footRoom)
+}
+
+/** How much of the transcript, from either end, an add-on may sit in and still get room made for it. */
+internal const val UI_ADDONS_ROOM_BAND = 0.4f
+
+/**
+ * The chats the reader hid add-ons in after [key] ([uiAddonsChatKey]) was hidden ([hidden] true)
+ * or shown again, oldest first. A chat hidden again moves to the end; past [cap] the oldest go, so
+ * the list stays small however many chats a phone sees.
+ */
+internal fun uiAddonsHiddenAfter(current: List<String>, key: String, hidden: Boolean, cap: Int = UI_ADDONS_HIDDEN_CAP): List<String> {
+    val rest = current.filter { it != key }
+    if (!hidden) return rest
+    return (rest + key).takeLast(cap.coerceAtLeast(1))
+}
+
+/** One chat of one host, for [uiAddonsHiddenAfter]: the same session at another address is another chat. */
+internal fun uiAddonsChatKey(hostKey: String, sessionId: String): String = "$hostKey|$sessionId"
+
+/** How many chats keep their "add-ons hidden" mark. */
+internal const val UI_ADDONS_HIDDEN_CAP = 200
 
 /**
  * `host/direction` for a page: the message to send now, or null when none is due.

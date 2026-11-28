@@ -3,8 +3,10 @@ package com.labteto.dshmobile.ui.addons
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.webkit.WebView
 import com.labteto.dshmobile.core.uisync.UiSyncTouchRouter
 
@@ -19,6 +21,11 @@ import com.labteto.dshmobile.core.uisync.UiSyncTouchRouter
  * generic pointer events (a mouse wheel or a trackpad on a Chromebook, TalkBack's explore by touch)
  * fall through the same way, per event.
  *
+ * A finger held still on an item for the long-press time is the app's, not the page's (see
+ * [UiSyncTouchRouter.holdEnabled]): the page gets a cancel, as if the system had taken the gesture,
+ * and [onHold] opens the app's hold menu for the item. That menu is the way to hide add-ons in a chat
+ * when one sits on something the reader needs. A drag or a tap on the item still goes to the page.
+ *
  * Focus: never by default, so the native composer keeps the keyboard and Back and key presses stay
  * native. The layer allows it ([focusAllowed]) only while the page says one of its plugin text
  * fields has focus (see [UiAddonsFocus]).
@@ -30,6 +37,16 @@ import com.labteto.dshmobile.core.uisync.UiSyncTouchRouter
 @SuppressLint("ViewConstructor")
 internal class UiAddonsWebView(context: Context) : WebView(context) {
     val router = UiSyncTouchRouter()
+
+    /** A hold on the item [itemId] (null: the page named none) became the app's; main thread. */
+    var onHold: ((itemId: String?) -> Unit)? = null
+
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    /** The first finger of the gesture in progress, for the cancel a hold sends the page. */
+    private var downTime = 0L
+
+    private val holdCheck = Runnable { onHoldTimeout() }
 
     /** Whether the view may take focus: only while a plugin text field in the page wants the keyboard. */
     var focusAllowed: Boolean = false
@@ -62,16 +79,54 @@ internal class UiAddonsWebView(context: Context) : WebView(context) {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> if (!router.onDown(event.x, event.y)) return false
+            MotionEvent.ACTION_DOWN -> {
+                removeCallbacks(holdCheck)
+                if (!router.onDown(event.x, event.y)) return false
+                downTime = event.downTime
+                // The system's own touch and hold delay (an accessibility setting), like every other hold in the app.
+                if (router.holdPending) postDelayed(holdCheck, ViewConfiguration.getLongPressTimeout().toLong())
+            }
+            MotionEvent.ACTION_MOVE -> if (router.holdPending) {
+                router.onMove(event.x, event.y, touchSlop)
+                if (!router.holdPending) removeCallbacks(holdCheck)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                router.onExtraPointer()
+                removeCallbacks(holdCheck)
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(holdCheck)
                 val toWeb = router.gestureToWeb
+                val taken = router.gestureTaken
                 router.onGestureEnd()
                 if (!toWeb) return false
+                // A hold already sent the page its cancel; the finger lifting is the app's.
+                if (taken) return true
                 return super.dispatchTouchEvent(event)
             }
         }
         if (!router.gestureToWeb) return false
+        // Held: the rest of the gesture is the app's, and the frame keeps it here so the chat does not get half a gesture.
+        if (router.gestureTaken) return true
         return super.dispatchTouchEvent(event)
+    }
+
+    private fun onHoldTimeout() {
+        if (!router.onHoldTimeout()) return
+        val now = SystemClock.uptimeMillis()
+        val cancel = MotionEvent.obtain(downTime, now, MotionEvent.ACTION_CANCEL, router.downX, router.downY, 0)
+        cancel.source = InputDevice.SOURCE_TOUCHSCREEN
+        try {
+            super.dispatchTouchEvent(cancel)
+        } finally {
+            cancel.recycle()
+        }
+        onHold?.invoke(router.itemAtDown())
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(holdCheck)
+        super.onDetachedFromWindow()
     }
 
     private var hovering = false
