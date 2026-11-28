@@ -42,6 +42,13 @@ All notable changes to DSH Mobile are documented here. Format based on
   title), so the name is always whole and no button is cut off.
 - **Add-ons: a plugin's name now reads like the other section labels** in Settings, in capitals and
   in the same style, instead of in a style of its own.
+- **The session list no longer repeats a date heading.** In Manual order it could read "Today",
+  "Nov 26" and then "Today" again, because that order is yours (and each project's own) and does not
+  follow the dates, so a heading opened every time the day changed. Manual order now has no date
+  headings at all: the rows stay exactly where you put them and each one still shows how long ago it
+  changed. When you have pinned sessions, a **Sessions** heading marks where the rest of the list
+  begins. **Sort by last update** keeps its date headings, and there each day is named once. Group
+  by project is unchanged.
 
 ## [0.25.0] - 2026-11-28
 
