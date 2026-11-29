@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -108,6 +109,44 @@ class AdaptiveShellTest {
         assertTrue("hint must sit below the window's top edge", bounds("list-open-hint").top.value > 0f)
         compose.onNodeWithTag("chat").performTouchInput { up() }
         compose.onNodeWithTag("list-open-hint").assertDoesNotExist()
+    }
+
+    @Test fun openingHintIsCenteredInChatAndDoesNotCoverModel() {
+        show(DpSize(800.dp, 700.dp)) { listShown = false; preferredWidth = 300.dp; detailsShown = false }
+        openListFarEnoughToShowHint()
+        assertOpeningHintIsInChatClearOfModel()
+        compose.onNodeWithTag("chat").performTouchInput { up() }
+    }
+
+    @Test fun openingHintUsesTheChatRegionWithRtlAndDetails() {
+        show(DpSize(1280.dp, 800.dp)) {
+            rtl = true
+            listShown = false
+            preferredWidth = 300.dp
+            detailsShown = true
+        }
+        openListFarEnoughToShowHint(rtl = true)
+        assertOpeningHintIsInChatClearOfModel()
+        compose.onNodeWithTag("chat").performTouchInput { up() }
+    }
+
+    private fun openListFarEnoughToShowHint(rtl: Boolean = false) {
+        val direction = if (rtl) -1f else 1f
+        val distance = with(compose.density) { 280.dp.toPx() }
+        compose.onNodeWithTag("chat").performTouchInput {
+            down(Offset(center.x, 200f))
+            moveBy(Offset(direction * distance, 0f), 700)
+        }
+        compose.onNodeWithTag("list-open-hint").assertExists()
+    }
+
+    private fun assertOpeningHintIsInChatClearOfModel() {
+        val chat = bounds("chat")
+        val hint = bounds("list-open-hint")
+        val model = bounds("model")
+        assertEquals("hint is horizontally centered in the chat", (chat.left + chat.right).value / 2, (hint.left + hint.right).value / 2, 1.5f)
+        assertEquals("hint is vertically centered in the chat", (chat.top + chat.bottom).value / 2, (hint.top + hint.bottom).value / 2, 1.5f)
+        assertTrue("hint does not cover the model", hint.top >= model.bottom)
     }
 
     @Test fun pauseDuringOpeningThenShortWindowStillAcceptsDrag() {
@@ -408,9 +447,12 @@ class AdaptiveShellTest {
                                 list = { Counter("list") },
                                 details = { Box(Modifier.fillMaxSize().testTag("details")) },
                                 chat = {
-                                    if (env.selectableChat) androidx.compose.foundation.text.selection.SelectionContainer {
-                                        Text("Selectable transcript text for horizontal dragging and long press selection", Modifier.fillMaxSize().testTag("chat"))
-                                    } else Counter("chat")
+                                    Box(Modifier.fillMaxSize()) {
+                                        if (env.selectableChat) androidx.compose.foundation.text.selection.SelectionContainer {
+                                            Text("Selectable transcript text for horizontal dragging and long press selection", Modifier.fillMaxSize().testTag("chat"))
+                                        } else Counter("chat")
+                                        Text("model", Modifier.align(Alignment.TopCenter).testTag("model"))
+                                    }
                                 },
                             )
                         }
