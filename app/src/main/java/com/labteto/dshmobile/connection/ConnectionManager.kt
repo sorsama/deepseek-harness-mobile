@@ -12,7 +12,6 @@ import com.labteto.dshmobile.core.wire.GenerationFailure
 import com.labteto.dshmobile.core.wire.HandshakeStep
 import com.labteto.dshmobile.core.wire.LoopSinks
 import com.labteto.dshmobile.ui.screens.connect.ConnectFailure
-import com.labteto.dshmobile.ui.screens.connect.ConnectionLink
 import com.labteto.dshmobile.core.wire.HostGeneration
 import com.labteto.dshmobile.core.wire.RemoteStreamMux
 import com.labteto.dshmobile.core.wire.dto.RemoteEventFrame
@@ -39,7 +38,7 @@ class ConnectionManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val clientFactory: HarnessClientFactory,
     private val hostsStore: HostsStore,
-) : ConnectionLink {
+) : HarnessConnection {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _state = MutableStateFlow(ConnectionUiState())
@@ -49,6 +48,9 @@ class ConnectionManager @Inject constructor(
     private var api: DshApiClient? = null
     private var activeHost: HostConfig? = null
 
+    /** Handshakes completed over the manager's life: each CONNECTED state is numbered (`connectedGeneration`). */
+    private var generationsOpened = 0
+
     /**
      * The current generation, or null while disconnected.
      *
@@ -57,7 +59,7 @@ class ConnectionManager @Inject constructor(
      * carry. It is replaced wholesale on each reconnect, so nothing may cache the mux out of it.
      */
     @Volatile
-    var generation: HostGeneration? = null
+    override var generation: HostGeneration? = null
         private set
 
     /**
@@ -69,7 +71,7 @@ class ConnectionManager @Inject constructor(
      * Nothing here is replayed after a reconnect. State that must survive one has to come from
      * a query or a stream baseline instead — an `emit` that arrives while disconnected is gone.
      */
-    val eventFrames = kotlinx.coroutines.flow.MutableSharedFlow<RemoteEventFrame>(extraBufferCapacity = 256)
+    override val eventFrames = kotlinx.coroutines.flow.MutableSharedFlow<RemoteEventFrame>(extraBufferCapacity = 256)
 
     private val sinks = object : LoopSinks {
         override fun onEventFrame(frame: RemoteEventFrame) {
@@ -80,6 +82,9 @@ class ConnectionManager @Inject constructor(
             this@ConnectionManager.generation = generation
             val host = activeHost
             if (host != null) scope.launch { hostsStore.touchHost(host.id) }
+            // Numbered, so a reconnect is a new value even to a collector that missed the drop before it: the
+            // state is otherwise equal to the last generation's (see ConnectionUiState.connectedGeneration).
+            generationsOpened += 1
             _state.value = ConnectionUiState(
                 phase = ConnectionPhase.CONNECTED,
                 host = activeHost,
@@ -88,6 +93,7 @@ class ConnectionManager @Inject constructor(
                 failure = null,
                 attempts = 0,
                 hasConnected = true,
+                connectedGeneration = generationsOpened,
             )
             maybeStartService()
         }
@@ -125,7 +131,7 @@ class ConnectionManager @Inject constructor(
         }
     }
 
-    val connectedApi: DshApiClient? get() = api
+    override val connectedApi: DshApiClient? get() = api
 
     /**
      * Start driving [config]. Progress and failure arrive through [state], not a callback.
@@ -161,7 +167,7 @@ class ConnectionManager @Inject constructor(
         _state.value = ConnectionUiState()
     }
 
-    fun reconnectIfNeeded() {
+    override fun reconnectIfNeeded() {
         val host = activeHost ?: return
         loop?.stop()
         scope.launch {

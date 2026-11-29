@@ -76,6 +76,12 @@ The port has started at the bottom, where the sharing is real:
   AVFoundation. A simulator has no camera, so CI pairs through the typed form and through a launch argument that hands the
   controller what a scan would have decoded, against pairing relays in the mock harness, one of which speaks TLS with a
   self-signed key. See "Pairing on iOS".
+- **Issue #141 brought the session list and the chat (its own M0 to M7).** The shared session store, the session list, the
+  transcript, the composer and the send path, and since M7 the requests a turn puts to the reader (approvals, questions, plan
+  reviews, timed questions) and the chat's connection strips are the Android code, in `:sharedUi`, drawn by both apps. On
+  iOS that is a working client for one harness: connect or pair, list and open sessions, read them, send, stop, steer or queue,
+  answer what the agent asks, and come back from the background to the same session. It is the first iOS build worth trying
+  on a device; nothing of it has run on one yet (see "Follow-ups" for what a device has to show).
 
 ## The iOS compile gate
 
@@ -467,6 +473,46 @@ connection-lost surface, sign-in sheet); `ConnectController` and the types it ex
 `ConnectFailure`, `LoopbackStatus`); `HostConfig`, `DiscoveredHost`, `ConnectMode`, `ProbeOutcome`,
 `ConnectionUiState` and the host-input parser; and their tests. M4b added the Pair screen (`PairContent`, `PairController`,
 `PairUiState`, `PairFailure`, `KeyProvenance`), `RelayIdentity`, the back arrow icon, and the tests of the controller.
+The session list followed for issue #141 (its own M4b): the drawer that M4a split out of `ChatListDrawer.kt`
+(`SessionDrawer` and the five files around it), its models (`SessionListModel`, `SessionReorder`, `SessionSearch`,
+`CompactWorkspace`, `PullRefreshCycle`, `WorkspaceSessionSection`, `TechnicalText`), the components it draws
+(`DsSearchField`, `PullToRefresh`, `Overlays`, `DsIconMenu`, `DsFilterChip`, `DsPill`, `SheetRow`, the rename and
+confirm dialogs, `relativeTime`, the keyboard shortcut router), the adaptive shell (`AdaptiveShell`, `ShellPlan`; the
+fold reader `WindowFold` stays in `:app`) and `rootRouteOf`, the one routing decision both roots make. `ChatListDrawer`
+in `:app` is now only the Android host: `HostsStore`, `java.time` headings, TalkBack, and the built-in harness's
+projects. On iOS, `IosMainPage` hosts the same drawer over `NSUserDefaults`, `NSDateFormatter` and VoiceOver, with
+`MainFeatures(settings = false, disconnect = true)`: no Settings yet, so Disconnect is in the drawer's menu.
+The chat's leaves came next (M5a the Markdown and code blocks, M5b the tool cards), then the transcript itself (M5c):
+`ChatTranscript`, `ChatNodeItem` with its hold menus (`HoldActions`), `ChatNodeVisibility`, `ToolGroups`, `PtcChildren`,
+`ChangedFiles`, `SessionHistory`, `AssistantIdentity`, `TranscriptReadingAnchor`, `CallStateMark`, `SelectionDismiss`,
+`EmptyHero`, and the dock shape with the inline to-do and goal rows (`TranscriptDocks`; the live docks stay in `Docks.kt`).
+What the transcript needs from its host is three small seams: `LocalAttachmentImage` (Android loads through the store;
+iOS draws nothing yet, attachments are later), `LocalReasoningContent` (Android adds reasoning translation; iOS draws the
+text alone) and nullable `ChatNodeContext` actions (Branch, feedback, opening a subagent: absent on iOS until there is
+somewhere to carry them out). M6a moved the composer and the chat's top bar: `Composer` (with its full-screen page,
+attachment tray and send hold menu), `ChatTopBar` (with the team chip), the permission preset sheet and Full access
+dialog (`SheetPermission`), `ReferencePresentation`, `ContextMeter` and `ComposerKeys`. What they need from their
+host is small too: `hardwareKeyboardAttached()` and `KeyEvent.toComposerKeyPress()` (expects: Android reads the
+configuration and the native event, iOS answers no keyboard), `onPasteFiles` (the host reads its own clipboard),
+`ComposerVoiceSource` (dictation: `DictationConfig` in `:app` implements it over the phone's speech service), and
+nullable entries for what a platform cannot offer yet (`onOpenSheet`, `onAddReference`, `onAttachFile`, `onSend`;
+in the bar `onOpenDetails` and `showTabs`). M6b split Android's `ChatScreen`: `ChatContent` is the chat column below
+the chrome (the transcript or another tab, the todo, goal and queue docks from `Docks.kt`, the composer with the drawer
+that lifts over the transcript from two wrapped lines, the stats footer, the toast host), and `ChatActions` is its send
+path (slash adjudication, Steer to Queue when idle, attachments, the command gateway, the toasts), Stop and the
+permission chip. `ChatScreen` stays in `:app` as the host: it passes the top bar, the notices, the other tabs, the
+approvals and questions, the `/` menu, the composer's extras (`ChatComposerExtras`: the `+` sheet, `@`, pickers,
+paste, dictation) and its command decorations (`dispatchDecorated`) in as slots and hooks, and keeps every sheet. A
+toast written when a call comes back reads its words while composing (`ChatCopy`, `ImageErrorCopy`) and fills them
+with `fillTemplate`, which writes what Android's `getString(id, args)` wrote. On iOS, `IosChatPane` is `ChatContent`
+under the shared top bar: it sends, stops, lifts its composer and rests on the software keyboard. M7 moved what a turn
+asks the reader: the approval cards (`InteractionPanels`: the card with the harness's reason, the one that shows a command
+whole, the plan review), the question card (`QuestionComposer` and its model), the timed questions (`ModernQuestions`,
+`QuestionDrafts`, `QuestionPresentation`) and `DsCard`. `ChatRequests` and `ChatConnectionBanners` are what `ChatScreen`
+passed into the `requests` and `notices` slots, moved line for line, so both apps draw them; Android still wraps the
+strips in its built-in runtime's notice. Three seams: `screenHeight()` (Android's `screenHeightDp`, the command card's
+cap), `countdownNumber()` (Android's `NumberFormat` digits; Western digits on iOS) and the question drafts' file
+(`QuestionDraftFile`: Android keeps its `question-drafts` preferences, iOS one entry in `NSUserDefaults`).
 
 Not moved, on purpose: the "This phone" card and the Termux controller (Termux is Android), the Hilt view models
 (`ConnectViewModel` and `PairViewModel` are thin: each owns a controller over `viewModelScope`), the stores and the
@@ -484,7 +530,7 @@ engine and planner, and every other screen.
 |---|---|---|
 | `ConnectStore`: remembered harnesses and the Connect settings | `HostsStore` through `AndroidConnectStore` (Preferences DataStore, unchanged) | `UserDefaultsConnectStore`: `NSUserDefaults`, the same `HostConfig` JSON |
 | `ConnectNetwork`: probe, sweep, relay browse, subnet | `DiscoveryEngine` and `MdnsDiscovery` | the Darwin client: one `session/canOpenWorkspacePath` call, classified; no sweep, no browse |
-| `ConnectionLink`: the live connection | `ConnectionManager` | `IosConnectionLink`: `ConnectionLoop` over `DarwinMuxSocket` |
+| `ConnectionLink`: the live connection | `ConnectionManager` | `IosConnectionLink`: `ConnectionLoop` over `DarwinMuxSocket` (both are a `HarnessConnection`, below) |
 | `HarnessSignIn`: launch token to browser session | `HarnessSessionStore` | `IosHarnessSignIn`: the exchange over `NSURLSession`; the session goes to the **Keychain** |
 | `LoopbackHarness`: the harness on this device | `TermuxLoopbackHarness` | none (`NoLoopbackHarness`) |
 
@@ -497,6 +543,15 @@ engine and planner, and every other screen.
 | `storeToken`: the bearer token the relay shows once | `RelayCredentialStore` (AES-GCM under an `AndroidKeyStore` key) | `KeychainRelayTokens` (the Keychain, `AfterFirstUnlock`, one item holding a map from the relay's id to its token) |
 | `connect` | `ConnectionManager` | `IosConnectionLink`, which now sends the bearer, takes no browser cookie for a relay, and pins the mux socket to the relay's key |
 | `deviceName` | `Build.MANUFACTURER` and `Build.MODEL` | `UIDevice.name` (the system answers "iPhone" to an app without the user-assigned-name entitlement; the field is editable) |
+
+What the screens past Connect read from a connection is one more port, `HarnessConnection`
+(`sharedUi/commonMain/.../connection/HarnessConnection.kt`): a `ConnectionLink` plus the current `generation` (the mux
+and the client id), `connectedApi` (the unary client with the host's credential and pin, on the transport's 30 s
+defaults), `eventFrames` (the host's `$events` frames) and `reconnectIfNeeded()`. `ConnectionManager` only declares it.
+`IosConnectionLink` builds its client over `KtorRpcTransport` and the app's `DarwinClients`, which keeps one shared Darwin
+client and one per relay key for the probes and the live connection alike, and starts a fresh generation when the app
+comes back from the background (iOS suspends the process, and the socket with it). The session store moves to shared
+code over this port.
 
 A `ConnectFeatures` value tells the screen what its platform offers, and a section that could never work is
 hidden, never shown broken. On iOS today: **no "This phone"** (iOS does not allow the background processes
@@ -521,7 +576,8 @@ Each wall is a small interface or an `expect`/`actual` with its reasoning in KDo
 | System back (`PlatformBackHandler`) | the activity's back dispatcher | none: iOS has no system back |
 | Counts in text (`localizedCount`) | `String.format` in the configuration's locale, which is what `getString(id, int)` does, so Arabic, Bengali, Hindi and Urdu readers keep their digits | Western digits |
 | Clipboard, links | Compose's `LocalClipboardManager` and `LocalUriHandler`, which Compose Multiplatform implements on both; no wall needed | |
-| Icons (`DsIcons`) | ten Material icons written out as vectors from the androidx 1.7.6 sources, because Compose Multiplatform's icon artifact has the same classes as the `material-icons-extended` the app carries (a duplicate-class build failure) and would put thousands of icons in the iOS framework for ten | |
+| Icons (`DsIcons`) | the Material icons the shared screens draw, as vectors written by `tools/icons/generate.mjs` from the androidx 1.7.6 sources jars, because Compose Multiplatform's icon artifact has the same classes as the `material-icons-extended` the app carries (a duplicate-class build failure) and would put thousands of icons in the iOS framework for a few. `DsIconsMatchMaterialTest` in `:app` holds each one equal to the real icon, path node for path node | |
+| Dialog window (`DsWindow`) | `DsFullScreen.kt` in `sharedUi/androidMain`: the window covers the display and pads for the bars itself (see `WindowRulesTest`) | Compose's dialog at screen size, padded by the safe area and the keyboard |
 | Mascot and fonts as files | Android resources where something outside the shared UI needs them (the splash theme names the mascot) | Compose resources; `SharedResourcesTest` holds the two copies byte-identical |
 
 ### Strings
@@ -712,12 +768,19 @@ what the screen does. CI drives the app with them, and so can a person:
 | `-DshPairSubmit YES` | taps Pair |
 | `-DshPairPayload <hex of the QR text>` | hands the Pair controller the text a scan would have decoded, so it pairs at once; hex because launch arguments are parsed as property lists, which mangles JSON |
 | `-DshPairScanner YES` | opens the camera sheet |
+| `-DshReconnectOnce YES` | once the session list has been read, starts a fresh connection (what coming back from the background does) and keeps every `DSH_SESSIONS_RESULT` line instead of the last |
+| `-DshAnswer allow`, `deny`, or the options picked (`2`, `1+2/1`) | with `-DshPrompt` and `-DshSendPrompt`: answers the approval or question the prompt's turn puts to the reader, once the script has created `Documents/dsh-answer` (see "What CI proves") |
+| `-DshReconnect YES` | with `-DshAnswer`: starts a fresh connection while the request is open, as coming back from the background does, and answers over the new one |
+| `-DshAwaitBanner YES` | with `-DshSendPrompt`: waits for the chat's red connection strip instead of a reply |
+| `-DshFocusAddress YES` | moves focus into the Connect screen's address field, which brings the software keyboard up, and writes `DSH_KEYBOARD_RESULT …` to `Documents/dsh-keyboard-result.txt` |
 
 With auto-connect, report or a pairing argument on, the app writes one result line (`DSH_CONNECT_RESULT connected …` or
 `… failed kind=…`) to `Documents/dsh-connect-result.txt` in its container, and a pairing run also writes
 `DSH_PAIR_RESULT paired authority=… tls=… pinned=…` or `DSH_PAIR_RESULT failed kind=…` to
-`Documents/dsh-pair-result.txt` (its own file, so the connection a pairing starts does not overwrite it). A Release
-build ignores all of it.
+`Documents/dsh-pair-result.txt` (its own file, so the connection a pairing starts does not overwrite it). Once connected
+the session store (the Android app's `SessionStore`, shared since M3 of issue #141) reads the session list, and the app
+writes how many sessions the store holds, `DSH_SESSIONS_RESULT listed count=…` (or `… failed reason=…`), to
+`Documents/dsh-sessions-result.txt`, again after every reconnect. A Release build ignores all of it.
 
 ## ATS and the local network
 
@@ -823,6 +886,48 @@ the steps after the tests run even if the tests fail, so one push says everythin
   stored key), a scanned pairing with a key that is not the relay's (refused, nothing stored), and a typed pairing that
   learns the key. Each asserts a `DSH_PAIR_RESULT` line, and a pairing that works also asserts the `connected` line of the
   connection it starts. The fixtures are started with the TLS relay, whose certificate and pin are made fresh each run.
+- then the session list (issue #141, M4b), against the demo harness: `-DshOpenDrawer YES` opens it, the app writes
+  `DSH_DRAWER_RESULT shown docked=… sessions=…` once it is on screen with the demo's sessions, and a screenshot is taken
+  in light, dark, French and Arabic, on an iPhone (a drawer, `docked=false`) and on an iPad (a pane beside the chat,
+  `docked=true`). The eight screenshots are also their own artifact, `ios-session-list-screenshots`, and a step fails
+  when one is missing.
+- then an opened session (M5c): `-DshOpenSession first` (or a session id) opens it as a tap on its row does, and the app
+  writes `DSH_CHAT_RESULT opened rows=… session=… more=…` once its history is in and its transcript laid out (`more`
+  is the store's `hasMore`, true for the short rich session too: the store opens at the first prompt and counts the
+  `turn/start` before it as older history); `-DshChatScroll older` drags the transcript up to the oldest loaded message
+  as a finger does, so the transcript's own trigger pages in the one before it, and adds `DSH_CHAT_RESULT older …
+  asked=…` (how many pages the transcript asked for) once that page has landed. Screenshots: the rich session at its
+  newest message in light, dark and Arabic, the demo's
+  long session (92 messages, a page is 60) paged back to its start in light and dark, and on the iPad the list docked
+  beside the transcript. The same step fails when one of the six is missing.
+- then the composer under that transcript (M6a): once it has been laid out the app adds `DSH_CHAT_RESULT composer
+  chars=… lines=… send=…` (`send=on` when pressing send would send), and `-DshComposerDraft <hex>` puts a draft in it as
+  typing would; a two-line draft lifts the composer into its drawer (M6b). Screenshots: the iPhone with the composer
+  empty and with a two-line draft in light and dark, and the iPad with the list docked and the draft. The same step
+  fails when one of the five is missing.
+- then sending from it (M6b): `-DshPrompt <hex>` puts a prompt in the composer and `-DshSendPrompt YES` sends it as the
+  send button does; the app adds `DSH_CHAT_RESULT sent …`, `streaming chars=…` when the reply starts to stream and
+  `replied chars=201 state=idle` when it has settled (the demo streams a "Slowly" prompt over about 18 s, so the
+  mid-stream screenshot is not a race). With `-DshPressStop YES` a "Hold" prompt, which the demo streams half of and
+  holds, is stopped once the script has its mid-stream screenshot and creates `Documents/dsh-press-stop`: the app
+  presses Stop and adds `stopped state=idle turn=aborted chars=96` (the demo ends the turn as the harness does on a
+  cancel mid-stream, keeping what streamed). `-DshFocusComposer YES` moves focus into the composer, which brings the
+  software keyboard up, and adds `DSH_CHAT_RESULT keyboard ime=… composer=… window=… above=yes` once the column has
+  settled on it. Screenshots: the reply streaming and settled (light), the held reply and the stopped turn (dark), and
+  the keyboard up under a two-line draft (light). The same step fails when one of the five is missing.
+- then what a turn asks the reader (M7). The demo harness asks by a prompt's first word, in the harness's own wire shapes
+  (an `$events` waterfall, the approval audit pair, the tool's own result): "Install" a sandbox escalation, "Test" a command
+  worded as the built-in runtime's gate words it, "Ask" one question, "Choose" two with a multiple choice, "Plan" a plan
+  review, "Fail" a live `api-session/error`; an open request is handed again to a client that reconnects, as the gateway
+  does. With `-DshAnswer` the app writes `DSH_CHAT_RESULT request kind=… ` once the card is up, answers with the store
+  calls the card's buttons make once the script creates `Documents/dsh-answer`, and writes `answered … outcome=accepted`
+  and `settled state=idle tool=ok|error reply=<chars>` once the turn has ended. Scenarios: an approval allowed (light), a
+  command refused (dark), a question answered (light), a batch with a multiple choice answered (Arabic), a plan review
+  approved (dark), an approval left open across `-DshReconnect` and allowed over the new connection (`reconnected
+  generation=2 request=approval`, then the turn's end arrives on the new session follow), the red connection strip
+  (`banner shown=error`), and on the iPad an approval with the list docked. Each card is screenshotted before and after
+  its answer. Last, the software keyboard over the Connect screen's address field: `DSH_KEYBOARD_RESULT field=address
+  ime=… bottom=… window=… above=yes` (the screen pads itself for the keyboard; nothing else moves it).
 - `ios-compile` also compiles `:sharedUi` for the two iOS targets and checks that the klibs exist.
 
 **`ios-ipa`** (10 to 25 minutes depending on whether Gradle's cache has the Release link of Compose Multiplatform, which dominates it, so a separate job in parallel):
@@ -946,10 +1051,9 @@ Open items the port knows about and has deliberately not done, so they are not r
 - **The device name is "iPhone".** Since iOS 16 `UIDevice.name` is that for any app without the user-assigned-device-name
   entitlement, so the relay's device list says "iPhone" unless the person edits the field. Enough to tell kinds of device
   apart, not two iPhones.
-- **The iOS app builds a Darwin client per call, not one per relay.** The shared anonymous client serves the probes of
-  harnesses; each pairing call and each probe of a pinned relay builds its own (pinned or learning) client and closes it,
-  where the Android app keeps one `OkHttpClient` per pin. That is correct and a little wasteful (a new `NSURLSession` per probe
-  of a pinned relay); caching one per pin is the change if it ever shows.
+- **A pairing call builds its own Darwin client.** The probes and the live connection share `DarwinClients` (one client, plus
+  one per relay key, as Android keeps one `OkHttpClient` per pin); a pairing claim is made before there is a key to cache a
+  client under, so it builds its pinned or learning client for the one call and closes it.
 - **The permission text and display name are translated, but the app has no language setting of its own**:
   it follows the device (and iOS's per-app language setting, which `CFBundleLocalizations` enables).
 - **Compose Multiplatform 1.11.1 needs Kotlin 2.3** and moves with it, together with the Compose BOM (which must list
@@ -972,7 +1076,31 @@ Open items the port knows about and has deliberately not done, so they are not r
   probe, so a deployment whose picker answers an error is shown "Unreachable" and is not reconnected to by itself. That is
   how the Android app has always behaved and iOS inherited it; the mock harness answers the call now so the simulator job
   can show a reachable host.
-- **The Connected page on iOS is a placeholder.** It reports what the screen has to give and has nothing behind it.
+- **The Connected page on iOS is a placeholder.** It reports what the screen has to give (with the harness's session count
+  since M1 of the session list port) and is what the chat pane shows until a session is opened.
+- **The iOS composer has no `+` sheet, `@` picker, attachments, dictation or `/` menu.** It sends, stops and lifts
+  into its drawer as Android's does (the shared `ChatContent`, M6b). The model chip states the model without a picker,
+  and there are no history, details or tabs in the bar. Enter adds a line on iOS whatever the keyboard
+  (`hardwareKeyboardAttached()` is false there). A typed `/command` still goes through the command gateway (the send
+  path adjudicates it), but nothing opens a command's own picker.
+- **What a turn asks the reader is answered in the app, not announced.** iOS has no notifications yet, so an approval or a
+  question that arrives while the app is in the background waits unseen until the person opens it; the harness's wait
+  stays open meanwhile and the request is handed to the app again when it reconnects.
+- **Not drawn by any iOS scenario:** the timed questions (`ModernQuestions`: the demo harness asks untimed ones, and its
+  countdown and hold need the harness's `userQuestions` projection), the command card's "Show all" sheet (the fixture's
+  command is short), and the amber "Reconnecting" strip (it shows while the open session's journal has a hole, which the
+  demo never makes). The code is Android's, unchanged.
+- **On a device, M7 has to show:** an approval and a question answered with a finger (the CI scenarios answer through
+  the store calls the buttons make), the question card's text field with the software keyboard up (it lives in the
+  card above the composer, and `OnFocusBehavior.DoNothing` leaves it to the insets), the app coming back from the
+  background to an open approval, and the Connect and sign-in fields with the keyboard up on a small iPhone.
+- **The keyboard is left to the insets on iOS.** `MainViewController` sets `OnFocusBehavior.DoNothing`: every shared
+  screen pads itself with `safeDrawing`, which includes the keyboard, so the composer rests on it and the transcript
+  gets what is left, as Android's window resize does. The simulator scenario checks the composer ends above the
+  keyboard; how the keyboard's rise and fall feel (the inset follows the keyboard's animation frame by frame) has not
+  been seen on a device.
+- **The iOS transcript is read only and has dead file taps.** `LocalFileOpener` has no iOS provider yet, so "Open file"
+  in a tool call's hold menu and a tap on a changed file do nothing there; file previews come with a later milestone.
 - **`ios-ipa` and `ios-app` build Compose Multiplatform for iOS twice.** The shared module is bigger than the
   M3a one; if the cost of the pair matters, the Release link is the part to look at first.
 

@@ -26,6 +26,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,7 @@ import com.labteto.dshmobile.ui.adaptive.AdaptiveShell
 import com.labteto.dshmobile.ui.adaptive.planShell
 import com.labteto.dshmobile.ui.adaptive.rememberHinge
 import com.labteto.dshmobile.ui.adaptive.sessionListControl
+import com.labteto.dshmobile.ui.addons.UiAddonsChat
 import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
@@ -126,7 +128,7 @@ fun MainScreen(onOpenSettings: () -> Unit) {
     // A subagent the Details panel asked to show. The transcript is the chat screen's sheet, so the
     // request travels from the panel to the chat through here and is cleared once the chat has it.
     var subagentRequest by remember { mutableStateOf<String?>(null) }
-    val store = com.labteto.dshmobile.ui.rememberSessionStore()
+    val store = com.labteto.dshmobile.ui.LocalSessionStore.current
     val automationAvailable by store.automationAvailable.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { store.refreshSessionsIfStale() } }
@@ -248,6 +250,8 @@ fun MainScreen(onOpenSettings: () -> Unit) {
                     }
                     AppShortcut.FocusComposer -> if (!now.listDocked) scope.launch { drawerState.close() }
                     AppShortcut.OpenSettings -> currentOpenSettings.value()
+                    // The chat's composer owns this one; the shell has nothing to do for it.
+                    AppShortcut.ToggleDictation -> Unit
                 }
             }
         }
@@ -286,16 +290,35 @@ fun MainScreen(onOpenSettings: () -> Unit) {
         val detailsDocked = plan.detailsDockable
 
         val treeMinimum = if (canPinList) treeContentMinimumWidth() else 240.dp
+
+        // The plugin add-on layer draws over the chat and steps aside while the drawer slides over it,
+        // from the first pixel of a drag. Closed is the furthest out the sheet has been for this window
+        // size; the drawer's own value only changes once a drag is past its threshold.
+        val drawerClosedAt = remember(maxWidth, maxHeight) { floatArrayOf(Float.POSITIVE_INFINITY) }
+        val drawerOverChat by remember(drawerState, listDocked, drawerClosedAt) {
+            derivedStateOf {
+                if (listDocked) return@derivedStateOf false
+                val offset = drawerState.currentOffset
+                if (!offset.isNaN() && offset < drawerClosedAt[0]) drawerClosedAt[0] = offset
+                drawerState.currentValue != DrawerValue.Closed || drawerState.targetValue != DrawerValue.Closed ||
+                    (!offset.isNaN() && offset > drawerClosedAt[0] + 0.5f)
+            }
+        }
+
         AdaptiveShell(
             plan = plan,
             minimumListContentWidth = treeMinimum,
             allowListReveal = !detailsOpen,
+            resizeListEnabled = canPinList,
             drawerState = drawerState,
             listShown = listShown,
             detailsShown = detailsShown,
             overlayList = overlayList,
+            // The same measured minimum as the docked pane: the overlay draws the same drawer, so
+            // its controls must stay readable, and a width saved while docked (never below the
+            // minimum) shows unchanged. The overlay reserves no room for Details: it covers them.
             overlayListWidth = if (overlayList)
-                com.labteto.dshmobile.ui.adaptive.resolveListWidth(basePlan, maxWidth, preferredListWidthDp?.dp, false) else null,
+                com.labteto.dshmobile.ui.adaptive.resolveListWidth(basePlan, maxWidth, preferredListWidthDp?.dp, false, treeMinimum) else null,
             preferredListWidth = preferredListWidthDp?.dp,
             onListWidthChange = { width -> scope.launch { panePrefs.setListWidthDp(width.value) } },
             onListShownChange = { shown ->
@@ -333,6 +356,7 @@ fun MainScreen(onOpenSettings: () -> Unit) {
             chat = {
                 ChatWithDetailsOverlay(
                     overlayEnabled = !detailsDocked,
+                    drawerOverChat = drawerOverChat,
                     detailsOpen = detailsOpen,
                     reveal = reveal,
                     settleDetails = ::settleDetails,
@@ -381,6 +405,8 @@ fun MainScreen(onOpenSettings: () -> Unit) {
 @Composable
 private fun ChatWithDetailsOverlay(
     overlayEnabled: Boolean,
+    /** The chat list's drawer is over the chat (open, opening or closing). */
+    drawerOverChat: Boolean,
     detailsOpen: Boolean,
     reveal: Animatable<Float, AnimationVector1D>,
     settleDetails: (open: Boolean, velocity: Float) -> Unit,
@@ -389,12 +415,19 @@ private fun ChatWithDetailsOverlay(
     details: @Composable (Modifier) -> Unit,
 ) {
     if (!overlayEnabled) {
-        Box(Modifier.fillMaxSize()) {
-            chat()
-            DsToastHost(toast, Modifier.align(Alignment.TopCenter))
+        UiAddonsChat(covered = drawerOverChat) {
+            Box(Modifier.fillMaxSize()) {
+                chat()
+                DsToastHost(toast, Modifier.align(Alignment.TopCenter))
+            }
         }
         return
     }
+    // Desktop web plugin items (a pet, composer buttons) are drawn over this pane when the harness
+    // has the dsh-ui-sync companion; they step aside while Details or the drawer covers the chat.
+    // Derived, so this function recomposes when the panel starts or stops covering, not per frame.
+    val detailsOverChat by remember(reveal) { derivedStateOf { reveal.value > 0f } }
+    UiAddonsChat(covered = drawerOverChat || detailsOverChat || detailsOpen) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -509,6 +542,7 @@ private fun ChatWithDetailsOverlay(
             }
             DsToastHost(toast, Modifier.align(Alignment.TopCenter))
         }
+    }
     }
 }
 

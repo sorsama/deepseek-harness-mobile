@@ -44,7 +44,7 @@ import com.labteto.dshmobile.core.wire.dto.*
 import com.labteto.dshmobile.data.HarnessFeature
 import com.labteto.dshmobile.data.PluginOperationState
 import com.labteto.dshmobile.ui.components.*
-import com.labteto.dshmobile.ui.rememberSessionStore
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.theme.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit = onClose) {
-    val store = rememberSessionStore()
+    val store = LocalSessionStore.current
     val available by store.pluginManagementAvailable.collectAsStateWithLifecycle()
     val inventory by store.plugins.collectAsStateWithLifecycle()
     if (available == false) {
@@ -255,12 +255,12 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
             if (state.busy) {
                 FeatureProgress()
                 Text(stringResource(pluginPhase(state.phase)), style = DsType.small13, color = colors.labelSecondary)
-                FeatureAction(stringResource(R.string.common_cancel)) { if (host != null && state.requestId != null) store.pluginOperations.cancel(host, state.requestId) }
+                FeatureAction(stringResource(R.string.common_cancel)) { val id = state.requestId; if (host != null && id != null) store.pluginOperations.cancel(host, id) }
             }
             if (state.unknown) {
                 Text(stringResource(R.string.ux_a_unknown), style = DsType.small13, color = colors.warnText)
                 FeatureAction(stringResource(R.string.ux_a_check_status)) { if (host != null) store.pluginOperations.resume(host, state.requestId) }
-                FeatureAction(stringResource(R.string.harness_dismiss_unknown)) { if (host != null && state.requestId != null) store.pluginOperations.dismissUnknown(host, state.requestId) }
+                FeatureAction(stringResource(R.string.harness_dismiss_unknown)) { val id = state.requestId; if (host != null && id != null) store.pluginOperations.dismissUnknown(host, id) }
             }
             FeatureDiagnostics(listOfNotNull(state.requestId, state.phase, state.error, state.log.takeIf { it.isNotBlank() }).joinToString("\n"))
         } }
@@ -285,7 +285,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
                     color = if (result.application == "restart-required") colors.warnText else colors.labelSecondary,
                 )
             }
-            result.error?.let { Text(stringResource(pluginReason(it.code)), color = colors.error, style = DsType.small13) }
+            result.error?.let { Text(stringResource(pluginReason(it.code, it.diagnostic)), color = colors.error, style = DsType.small13) }
             state.approvalSubject()?.let { approval ->
                 FeatureAction(stringResource(R.string.ux_a_approve_retry), !busy, DsButtonVariant.Primary) { confirm = approval }
             }
@@ -513,7 +513,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
             Text(listOfNotNull(inspected.name, inspected.version).joinToString(" · ", transform = ::technicalDisplay), style = DsType.std14Strong, color = colors.labelPrimary)
             inspected.description?.let { Text(it, style = DsType.std14, color = colors.labelSecondary) }
             Text(stringResource(if (inspected.status == "accepted") R.string.ux_a_inspected else R.string.ux_a_inspect_notice), style = DsType.small13, color = colors.labelSecondary)
-            if (inspected.problem != null || inspected.reason != null) Text(stringResource(pluginReason(inspected.problem)), style = DsType.small13, color = colors.error)
+            if (inspected.problem != null || inspected.reason != null) Text(stringResource(pluginReason(inspected.problem, inspected.reason)), style = DsType.small13, color = colors.error)
             FeatureDiagnostics(listOfNotNull(inspected.status, inspected.problem, inspected.reason).joinToString("\n"))
         } }
         DsButton(

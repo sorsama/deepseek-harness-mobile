@@ -122,7 +122,7 @@ import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.formatDurationMs
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
-import com.labteto.dshmobile.ui.rememberSessionStore
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.theme.Ds
 import com.labteto.dshmobile.ui.theme.DsAnimations
 import com.labteto.dshmobile.ui.theme.DsShapes
@@ -132,6 +132,8 @@ import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.io.asSink
+import kotlinx.io.buffered
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -166,7 +168,7 @@ fun DetailsPanel(
     docked: Boolean = false,
 ) {
     // Back is handled by MainScreen, which drags the panel closed with the predictive back gesture.
-    val store = rememberSessionStore()
+    val store = LocalSessionStore.current
     val automationAvailable by store.automationAvailable.collectAsStateWithLifecycle()
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
@@ -240,7 +242,8 @@ fun DetailsPanel(
         scope.launch {
             try {
                 val outcome = try {
-                    context.contentResolver.openOutputStream(uri)?.use { sink ->
+                    // Closing the buffered sink flushes it, then closes the file.
+                    context.contentResolver.openOutputStream(uri)?.asSink()?.buffered()?.use { sink ->
                         store.exportSessionTo(sink, includeDescendants = true, report = false)
                     } ?: ActionOutcome.Failed()
                 } catch (cancelled: CancellationException) {
@@ -999,7 +1002,7 @@ private fun ModelPermissionCard(
         val effective = pendingPermission ?: select.currentValue
         val option = select.selectable.firstOrNull { it.value == effective }
         // The app's own words for the presets it owns, as in the permission sheet.
-        permissionPresetDescriptionRes(effective, option?.name)?.let { stringResource(it) }
+        permissionPresetDescription(effective, option?.name)
             ?: option?.description
             ?: panelPermissionDescription(effective)
     }
@@ -1279,7 +1282,7 @@ private fun ActivityRow(
 private fun GoalRow(goal: GoalSnapshot?, store: SessionStore, onFailed: (String?) -> Unit) {
     val colors = DsTheme.colors
     var expanded by remember(goal?.revision) { mutableStateOf(false) }
-    val phase = goal?.phase?.let { stringResource(goalPhaseLabelRes(it)) }
+    val phase = goal?.phase?.let { goalPhaseLabel(it) }
     val meta = goal?.let { snapshot ->
         buildList {
             add(phase.orEmpty())

@@ -60,6 +60,12 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
+    compilerOptions {
+        // `AttachmentUri` is an expect class with typealias actuals (`android.net.Uri`, `NSURL`); this silences the
+        // warning that expect/actual classes are Beta.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             // `import DshShared` in the Swift host. Static, so there is nothing to embed or sign
@@ -76,12 +82,20 @@ kotlin {
             api(project(":core"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+            // The session store's locks (`kotlinx.atomicfu.locks`). On the JVM `SynchronizedObject` is `Any` and
+            // `synchronized` is the monitor; on iOS they are real locks. `:core` already puts it on both classpaths.
+            implementation(libs.kotlinx.atomicfu)
             implementation(libs.cmp.runtime)
             implementation(libs.cmp.foundation)
             implementation(libs.cmp.material3)
             implementation(libs.cmp.ui)
             implementation(libs.cmp.components.resources)
             implementation(libs.cmp.ui.tooling.preview)
+            // `collectAsStateWithLifecycle` for the session list: stops collecting while the app is in the background, as
+            // it did in `:app`. Already on both classpaths through Compose UI; named so the code may use it.
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
+            // The window size classes `planShell` decides the adaptive shell by (phone, docked list, three panes).
+            implementation(libs.androidx.window.core.multiplatform)
         }
         iosMain.dependencies {
             // `HttpClient` appears in the iOS wiring's own signatures, and `:core` keeps Ktor on its

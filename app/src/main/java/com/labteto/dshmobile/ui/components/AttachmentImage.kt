@@ -40,10 +40,14 @@ import com.labteto.dshmobile.ui.media.AttachmentImageState
 import com.labteto.dshmobile.ui.media.aspectRatioOf
 import com.labteto.dshmobile.ui.media.rememberAttachmentCache
 import com.labteto.dshmobile.ui.media.rememberAttachmentImage
-import com.labteto.dshmobile.ui.rememberSessionStore
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.theme.DsShapes
 import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
+
+/** [AttachmentImage] as the shared tool cards ask for it ([LocalAttachmentImage]); AppRoot provides it. */
+val TranscriptAttachmentImage: @Composable (ImageAttachmentRef, String?) -> Unit =
+    { ref, contentDescription -> AttachmentImage(ref = ref, contentDescription = contentDescription) }
 
 /**
  * One raster attachment in the transcript: a placeholder holding the reference's own aspect ratio
@@ -60,7 +64,7 @@ fun AttachmentImage(
     contentDescription: String? = null,
 ) {
     val colors = DsTheme.colors
-    val store = rememberSessionStore()
+    val store = LocalSessionStore.current
     val cache = rememberAttachmentCache()
     val density = LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -66,6 +67,7 @@ class AdaptiveShellTest {
         var overlay by mutableStateOf(false)
         var contentMinimum = 240.dp
         var allowReveal = true
+        var resize = true
         val owner = object : androidx.lifecycle.LifecycleOwner {
             override val lifecycle = androidx.lifecycle.LifecycleRegistry.createUnsafe(this)
         }
@@ -404,6 +406,37 @@ class AdaptiveShellTest {
         compose.runOnIdle { assertTrue(!env.listShown) }
     }
 
+    /**
+     * A host that has not opted in (iOS today: no persisted pane width) gets the plain pane: where
+     * the plan sizes it, with no resize handle and no gesture that half-works and saves nothing.
+     */
+    @Test fun withoutTheResizeOptInNothingMoves() {
+        val env = show(DpSize(800.dp, 700.dp)) { resize = false; listShown = true; detailsShown = false }
+        compose.onNodeWithTag("list").assertIsDisplayed()
+        assertEquals("the pane stays where the plan sizes it", lastPlan!!.listWidth.value, bounds("list").width.value, 1.5f)
+        compose.onNodeWithTag("list-resize-handle").assertDoesNotExist()
+        compose.onNodeWithTag("chat").performTouchInput {
+            swipe(center, center + androidx.compose.ui.geometry.Offset(-280f, 0f))
+        }
+        compose.onNodeWithTag("list-open-hint").assertDoesNotExist()
+        compose.runOnIdle { assertTrue(env.listShown) }
+        assertEquals("a drag changes nothing without the opt-in", lastPlan!!.listWidth.value, bounds("list").width.value, 1.5f)
+    }
+
+    @Test fun withoutTheResizeOptInTheHiddenListStaysHidden() {
+        val env = show(DpSize(800.dp, 700.dp)) { resize = false; listShown = false; detailsShown = false }
+        compose.onNodeWithTag("list").assertDoesNotExist()
+        val distance = with(compose.density) { 280.dp.toPx() }
+        compose.onNodeWithTag("chat").performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(30f, 100f))
+            moveBy(androidx.compose.ui.geometry.Offset(distance, 0f), 700)
+        }
+        compose.onNodeWithTag("list-open-hint").assertDoesNotExist()
+        compose.onNodeWithTag("list").assertDoesNotExist()
+        compose.onNodeWithTag("chat").performTouchInput { up() }
+        compose.runOnIdle { assertTrue(!env.listShown) }
+    }
+
     private var lastPlan: ShellPlan? = null
 
     private fun show(size: DpSize, configure: Env.() -> Unit = {}): Env {
@@ -442,6 +475,7 @@ class AdaptiveShellTest {
                                 preferredListWidth = env.preferredWidth,
                                 minimumListContentWidth = env.contentMinimum,
                                 allowListReveal = env.allowReveal,
+                                resizeListEnabled = env.resize,
                                 onListWidthChange = { env.preferredWidth = it },
                                 onListShownChange = { env.listShown = it },
                                 list = { Counter("list") },

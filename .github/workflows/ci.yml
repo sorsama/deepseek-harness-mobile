@@ -187,6 +187,11 @@ jobs:
           echo "SIM_UDID=${picked%%|*}" >> "$GITHUB_ENV"
           echo "SIM_NAME=${picked#*|}" >> "$GITHUB_ENV"
           echo "Using simulator $picked"
+          # The session list is docked as a pane on an iPad, so its scenarios run on one too (simulator-check.sh).
+          ipad="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse | .[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPad"))][0] | "\(.udid)|\(.name)"')"
+          test -n "$ipad" && test "$ipad" != "null" || { echo "::error::no iPad simulator on this runner"; exit 1; }
+          echo "SIM_IPAD_UDID=${ipad%%|*}" >> "$GITHUB_ENV"
+          echo "Using iPad simulator $ipad"
       # Three harnesses and some test-only routes, as their own process: the simulator shares the
       # Mac's network, so the Kotlin/Native tests and the app reach them on 127.0.0.1.
       - name: Start the fixture harnesses
@@ -201,13 +206,14 @@ jobs:
           done
           cat "$SIM_REPORTS/fixtures.log"
           grep -q "ci fixtures listening" "$SIM_REPORTS/fixtures.log"
-          for port in 3181 3182 3183 3184 3186; do
+          for port in 3181 3182 3183 3184 3186 3190; do
             curl -sS -o /dev/null -w "port $port answers %{http_code}\n" "http://127.0.0.1:$port/ci/status/418"
           done
           # The TLS pairing relay has a self-signed certificate, so -k: the point here is only that it is up.
           # (The key it presents is pinned by the app, which is what the simulator scenarios exercise.)
           curl -sSk -o /dev/null -w "port 3187 answers %{http_code} over TLS\n" "https://127.0.0.1:3187/ci/status/418"
           grep "^ci pairing:" "$SIM_REPORTS/fixtures.log"
+          grep "^ci demo:" "$SIM_REPORTS/fixtures.log"
       # The first execution of the Darwin transport. `HarnessContractTest` is the same file that runs
       # on the JVM in the `build` job, against the same fixtures.
       - name: Kotlin/Native tests on the simulator
@@ -261,6 +267,67 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           iosApp/scripts/simulator-check.sh "$SIM_UDID" "build/ios-derived/Build/Products/Debug-iphonesimulator/DSH Mobile.app" build/ios-screenshots
+      # The session list's screenshots, iPhone and iPad, light, dark, French and Arabic, the Markdown and tool-card
+      # samples', an opened session's transcript, and its composer. The scenarios above already fail when the app does not report them
+      # on screen; this fails when a screenshot is missing.
+      - name: Check the session list, Markdown, tool card, transcript, composer, send and request screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          missing=0
+          for device in iphone ipad; do
+            for look in light dark fr ar; do
+              f="build/ios-screenshots/drawer/$device-$look.png"
+              if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+            done
+          done
+          # The chat's shared Markdown on its debug page (iOS M5a), top and foot, light and dark.
+          for look in light dark; do
+            for at in top end; do
+              f="build/ios-screenshots/markdown/iphone-$look-$at.png"
+              if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+            done
+          done
+          # The chat's shared tool cards on their debug page (iOS M5b), top and foot, light and dark.
+          for look in light dark; do
+            for at in top end; do
+              f="build/ios-screenshots/toolcards/iphone-$look-$at.png"
+              if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+            done
+          done
+          # An opened session's transcript (iOS M5c): the iPhone at the newest message in light, dark and Arabic, and
+          # paged back once in light and dark; the iPad with the list docked beside it.
+          for shot in iphone-light-tail iphone-dark-tail iphone-ar-tail iphone-light-older iphone-dark-older ipad-light-tail; do
+            f="build/ios-screenshots/chat/$shot.png"
+            if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+          done
+          # The shared top bar and composer under that transcript (iOS M6a): the iPhone empty and with a typed draft in
+          # light and dark, and the iPad with the list docked.
+          for shot in iphone-light-empty iphone-light-typed iphone-dark-empty iphone-dark-typed ipad-light-typed; do
+            f="build/ios-screenshots/composer/$shot.png"
+            if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+          done
+          # Sending from that composer (iOS M6b): a reply mid-stream and settled, a held reply mid-stream and stopped, and
+          # the software keyboard up under a typed draft.
+          for shot in send/iphone-light-reply-streaming send/iphone-light-reply-settled send/iphone-dark-stop-streaming \
+            send/iphone-dark-stop-stopped keyboard/iphone-light-typed; do
+            f="build/ios-screenshots/$shot.png"
+            if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+          done
+          # What a turn asks the reader, answered (iOS M7): each card before and after its answer, the iPhone in light, dark
+          # and Arabic and the iPad with the list docked; an approval across a reconnect; the red connection strip; and the
+          # software keyboard over the Connect screen's address field.
+          for shot in iphone-light-approval iphone-dark-command iphone-light-question iphone-ar-batch iphone-dark-plan \
+            iphone-light-reconnect ipad-light-approval; do
+            for at in pending answered; do
+              f="build/ios-screenshots/requests/$shot-$at.png"
+              if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+            done
+          done
+          for shot in requests/iphone-light-banner keyboard/iphone-light-connect; do
+            f="build/ios-screenshots/$shot.png"
+            if [ -s "$f" ]; then echo "$f: $(wc -c < "$f") bytes"; else echo "::error::missing $f"; missing=$((missing + 1)); fi
+          done
+          test "$missing" -eq 0
       - name: Stop the fixture harnesses
         if: always()
         run: kill "$(cat "$RUNNER_TEMP/fixtures.pid")" 2>/dev/null || true
@@ -271,6 +338,13 @@ jobs:
           name: ios-simulator-screenshots
           path: build/ios-screenshots
           if-no-files-found: warn
+      - name: Upload the session list screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-session-list-screenshots
+          path: build/ios-screenshots/drawer
+          if-no-files-found: error
       - name: Upload iOS reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -308,6 +382,21 @@ jobs:
           key: konan-${{ runner.os }}-kotlin-2.0.21
       - name: Install XcodeGen
         run: brew install xcodegen
+      # The Release link of the Kotlin framework runs in the Gradle daemon, and its whole-program
+      # optimisation ran out of the 4 GB heap gradle.properties gives it (PR #149, first attempt:
+      # OutOfMemoryError in DevirtualizationAnalysis). This job alone gets three quarters of the
+      # runner's memory, never less than 4 GB; the rest stays for xcodebuild, the native linker and
+      # the system. The user-home gradle.properties wins over the project's, so local builds and the
+      # other jobs keep their 4 GB.
+      - name: Give the Gradle daemon a larger heap for the Release link
+        run: |
+          mem_mb=$(( $(sysctl -n hw.memsize) / 1024 / 1024 ))
+          heap_mb=$(( mem_mb * 3 / 4 ))
+          if [ "$heap_mb" -lt 4096 ]; then heap_mb=4096; fi
+          props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+          mkdir -p "$(dirname "$props")"
+          echo "org.gradle.jvmargs=-Xmx${heap_mb}m -Dfile.encoding=UTF-8 -XX:+UseParallelGC" >> "$props"
+          echo "runner memory ${mem_mb} MB, Gradle daemon heap ${heap_mb} MB"
       - name: Build the unsigned device .ipa
         run: iosApp/scripts/build-unsigned-ipa.sh
       - name: Upload the unsigned .ipa

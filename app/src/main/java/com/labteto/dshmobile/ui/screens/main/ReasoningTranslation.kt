@@ -26,7 +26,7 @@ import com.labteto.dshmobile.translation.resolveTargetLanguage
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.media.LocalAttachmentScope
 import com.labteto.dshmobile.ui.rememberReasoningTranslationEngine
-import com.labteto.dshmobile.ui.rememberSessionStore
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.theme.DsShapes
 import com.labteto.dshmobile.ui.theme.DsSpacing
 import com.labteto.dshmobile.ui.theme.DsTheme
@@ -40,6 +40,10 @@ import kotlinx.coroutines.launch
  * themselves.
  */
 internal val LocalAutoTranslateReasoning = staticCompositionLocalOf { false }
+
+/** [ReasoningContent] as the shared transcript asks for it ([LocalReasoningContent]); AppRoot provides it. */
+val TranscriptReasoningContent: @Composable (String, Boolean, String) -> Unit =
+    { text, complete, blockId -> ReasoningContent(text, complete = complete, blockId = blockId) }
 
 /**
  * The body of an open reasoning block: the text, and the translation of it.
@@ -64,7 +68,7 @@ internal fun ReasoningContent(text: String, complete: Boolean, blockId: String) 
 
 @Composable
 private fun ReasoningContentState(text: String, complete: Boolean, blockId: String) {
-    val store = rememberSessionStore()
+    val store = LocalSessionStore.current
     val engine = rememberReasoningTranslationEngine()
     val owner = LocalAttachmentScope.current
     val auto = LocalAutoTranslateReasoning.current

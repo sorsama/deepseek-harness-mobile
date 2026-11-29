@@ -31,6 +31,11 @@ datastore = "1.1.1"
 workManager = "2.10.0"
 splashscreen = "1.0.1"
 appcompat = "1.7.0"
+# Two WebView profiles of their own, each apart from every other web view in the app: the plugin
+# add-on layer over the chat (`addDocumentStartJavaScript`, `addWebMessageListener`, `setProfile`)
+# and the workspace Browser tab's cookies and site storage (`ProfileStore`).
+# 1.12.1 builds against compileSdk 35.
+webkit = "1.12.1"
 ktor = "3.0.3"
 junit = "4.13.2"
 junitVersion = "1.2.1"
@@ -59,6 +64,14 @@ zstdJni = "1.5.7-12"
 # 1.11.1 Gradle plugin itself defaults to, built on androidx Material3 1.4.0, the one the BOM lists.
 composeMultiplatform = "1.11.1"
 composeMultiplatformMaterial3 = "1.9.0"
+# What `:sharedUi`'s common code needs beyond Compose, at the versions both apps already resolve, so naming them
+# changes no resolved artifact (checked with `:app:dependencies`, see the iOS M4b pull request):
+#  - JetBrains' lifecycle-runtime-compose (`collectAsStateWithLifecycle`) is what Compose Multiplatform 1.11.1's ui
+#    already depends on; on Android it redirects to androidx lifecycle-runtime-compose 2.9.4.
+#  - window-core 1.5.0 (the window size classes the adaptive shell plans by) has iOS targets (from 1.4), and is
+#    the version androidx Compose UI 1.11 already makes the app resolve over `androidxWindow` above.
+jetbrainsLifecycle = "2.9.6"
+androidxWindowCore = "1.5.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -81,12 +94,14 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 kotlinx-io-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-io-core", version.ref = "kotlinxIo" }
+kotlinx-atomicfu = { group = "org.jetbrains.kotlinx", name = "atomicfu", version.ref = "atomicfu" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
@@ -129,6 +144,8 @@ cmp-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "compo
 cmp-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "composeMultiplatform" }
 cmp-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
 cmp-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMultiplatformMaterial3" }
+jetbrains-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "jetbrainsLifecycle" }
+androidx-window-core-multiplatform = { group = "androidx.window", name = "window-core", version.ref = "androidxWindowCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

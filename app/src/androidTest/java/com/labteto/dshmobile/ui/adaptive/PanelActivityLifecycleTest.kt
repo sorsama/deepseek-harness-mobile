@@ -29,6 +29,7 @@ class PanelActivityLifecycleTest {
                         drawerState = rememberDrawerState(DrawerValue.Closed),
                         listShown = shown, detailsShown = false,
                         preferredListWidth = 300.dp, onListShownChange = { shown = it },
+                        resizeListEnabled = true,
                         list = { Box(Modifier.fillMaxSize()) },
                         details = {}, chat = {
                             Column(Modifier.fillMaxSize().testTag("chat")) {

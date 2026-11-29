@@ -53,6 +53,10 @@ import com.labteto.dshmobile.termux.HarnessControlFailure
 import com.labteto.dshmobile.termux.TermuxPaths
 import com.labteto.dshmobile.ui.components.AndroidHapticPlatform
 import com.labteto.dshmobile.ui.components.DsButton
+import com.labteto.dshmobile.ui.components.LocalAttachmentImage
+import com.labteto.dshmobile.ui.components.TranscriptAttachmentImage
+import com.labteto.dshmobile.ui.screens.main.LocalReasoningContent
+import com.labteto.dshmobile.ui.screens.main.TranscriptReasoningContent
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.DsToastHost
@@ -61,6 +65,8 @@ import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.screens.connect.ConnectScreen
 import com.labteto.dshmobile.ui.adaptive.FormPane
+import com.labteto.dshmobile.ui.addons.LocalUiAddonsHost
+import com.labteto.dshmobile.ui.addons.rememberUiAddonsHost
 import com.labteto.dshmobile.ui.screens.main.MainScreen
 import com.labteto.dshmobile.ui.screens.pair.PairScreen
 import com.labteto.dshmobile.ui.screens.settings.SettingsScreen
@@ -118,7 +124,19 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
     // whether enough time has passed to ask GitHub again.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkForUpdate(BuildConfig.VERSION_NAME) }
 
+    // The process's one SessionStore, for every screen below: they read LocalSessionStore.current,
+    // the shared ones included, instead of each asking Hilt for it.
+    val sessionStore = rememberProcessSessionStore()
+
     // `AndroidHapticPlatform` is the Android half of the shared haptic vocabulary (AndroidHaptics.kt).
+    // The shared tool cards draw an image a tool returned through LocalAttachmentImage; on Android that
+    // is AttachmentImage, which loads it through the store above. The shared transcript draws an open
+    // reasoning block's body through LocalReasoningContent: here, the one with translation.
+    CompositionLocalProvider(
+        LocalSessionStore provides sessionStore,
+        LocalAttachmentImage provides TranscriptAttachmentImage,
+        LocalReasoningContent provides TranscriptReasoningContent,
+    ) {
     DshTheme(
         customization = customization,
         hapticPlatform = AndroidHapticPlatform,
@@ -197,14 +215,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         // back to an empty address field would lose the one thing the user had already supplied.
         var showPair by rememberSaveable { mutableStateOf(false) }
         var pairUrl by rememberSaveable { mutableStateOf<String?>(null) }
-        val showMain = connection.phase == ConnectionPhase.CONNECTED ||
-            (connection.phase == ConnectionPhase.RECONNECTING && connection.hasConnected)
-        val route = when {
-            showSettings -> RootRoute.Settings
-            showPair -> RootRoute.Pair
-            showMain -> RootRoute.Main
-            else -> RootRoute.Connect
-        }
+        val route = rootRouteOf(connection.phase, connection.hasConnected, showSettings = showSettings, showPair = showPair)
 
         // The Ink launch moment: the system splash hands off to this frame, which then fades into
         // whatever route the saved session resolves to. Held just long enough to read the name —
@@ -215,7 +226,9 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             splashVisible = false
         }
 
-        CompositionLocalProvider(LocalUpdateUi provides updateUi) {
+        // Desktop web plugin items over the chat, when the harness has the dsh-ui-sync companion.
+        val uiAddons = rememberUiAddonsHost()
+        CompositionLocalProvider(LocalUpdateUi provides updateUi, LocalUiAddonsHost provides uiAddons) {
         Box(Modifier.fillMaxSize().background(DsTheme.colors.bgBase)) {
             // One motion for every top-level change: the new screen settles in from slightly
             // smaller while the old one gets out of the way. Connecting used to cut straight from
@@ -307,6 +320,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             UpdatedDialog(updated, onOpenUrl = updateUi.openUrl, onDismiss = viewModel::dismissJustUpdated)
         }
         }
+    }
     }
 }
 
@@ -409,6 +423,3 @@ private fun SplashProgress(progress: Float) {
         )
     }
 }
-
-/** The top-level screens [AppRoot] switches between. */
-private enum class RootRoute { Connect, Main, Settings, Pair }

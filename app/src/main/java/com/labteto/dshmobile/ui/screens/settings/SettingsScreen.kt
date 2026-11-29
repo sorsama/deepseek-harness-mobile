@@ -108,7 +108,7 @@ import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.ToggleRow
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
-import com.labteto.dshmobile.ui.rememberSessionStore
+import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.theme.AccentPalette
 import com.labteto.dshmobile.ui.theme.CUSTOM_ACCENT_KEY
 import com.labteto.dshmobile.ui.theme.DsShapes
@@ -139,7 +139,7 @@ import java.util.Locale
 fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val connectionState by viewModel.connectionState.collectAsStateWithLifecycle()
-    val store = rememberSessionStore()
+    val store = LocalSessionStore.current
     val plugins by store.plugins.collectAsStateWithLifecycle()
     val pluginManagementAvailable by store.pluginManagementAvailable.collectAsStateWithLifecycle()
     val harnessSettingsAvailable by store.harnessSettingsAvailable.collectAsStateWithLifecycle()
@@ -154,6 +154,9 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
     // is typed on its pages is not saved (a key entry comes back closed and empty), and the area closes
     // itself when the harness it was opened for is gone.
     var harnessSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    // Saveable for the same reason. Offered only while the harness has the dsh-ui-sync companion.
+    var addonsOpen by rememberSaveable { mutableStateOf(false) }
+    val uiAddonsAvailable by store.uiAddonsAvailable.collectAsStateWithLifecycle()
     // Settings and the archive are two different jobs: one is configuration, the other is a list to
     // search and restore from. A tab each keeps the settings reachable without scrolling past a
     // list that can be long, and the archive gets the whole height to be scrolled in.
@@ -246,6 +249,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
 
                 SettingsCard(stringResource(R.string.settings_general)) {
                     LanguageRow(settings) { tag -> viewModel.set { it.copy(localeOverride = tag) } }
+                    BalanceCurrencyRow(settings) { choice -> viewModel.set { it.copy(balanceCurrency = choice) } }
                 }
 
                 // The customizable theme: scheme, accent, OLED canvas, text size and touch feedback.
@@ -289,6 +293,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                     AutoTranslateReasoningRow(settings.autoTranslateReasoning) {
                         viewModel.set { it.copy(autoTranslateReasoning = !it.autoTranslateReasoning) }
                     }
+                    DictationSettingsRows(settings) { transform -> viewModel.set(transform) }
                 }
 
                 SettingsCard(stringResource(R.string.settings_connection)) {
@@ -427,6 +432,18 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                     )
                 }
 
+                // Desktop web plugin items drawn over the chat: this phone's own switch, and where
+                // each item shows (kept on the harness). Beside Plugins, which they come from.
+                if (uiAddonsAvailable == true) {
+                    SettingsCard(stringResource(R.string.ua_title)) {
+                        com.labteto.dshmobile.ui.screens.addons.UiAddonsSettingsCardContent(
+                            settings = settings,
+                            onToggle = { on -> viewModel.set { it.copy(showUiAddons = on) } },
+                            onOpen = { addonsOpen = true },
+                        )
+                    }
+                }
+
                 // Its own card rather than an addition to the harness one above: that card's
                 // read-only banner is scoped to the facts it shows, and plugins are a different
                 // subject managed through the pluginManager capability.
@@ -553,6 +570,10 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
 
     if (harnessSettingsOpen) {
         com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsScreen(onClose = { harnessSettingsOpen = false })
+    }
+
+    if (addonsOpen) {
+        com.labteto.dshmobile.ui.screens.addons.UiAddonsScreen(settings, onClose = { addonsOpen = false })
     }
 
     if (showDisconnectDialog) {

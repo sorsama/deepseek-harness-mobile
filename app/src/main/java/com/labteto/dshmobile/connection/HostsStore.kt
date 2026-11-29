@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.labteto.dshmobile.DshApplication
+import com.labteto.dshmobile.core.rates.BalanceCurrency
 import com.labteto.dshmobile.core.wire.WireJson
 import com.labteto.dshmobile.core.wire.dto.HostDescription
+import com.labteto.dshmobile.data.LastSessionStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -26,7 +28,7 @@ class HostsStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val credentials: RelayCredentialStore,
     @ApplicationContext private val context: Context,
-) {
+) : LastSessionStore {
     private object Keys {
         val HOSTS = stringPreferencesKey("hosts_json")
         val AUTO_LAST = booleanPreferencesKey("auto_last")
@@ -59,6 +61,11 @@ class HostsStore @Inject constructor(
         val FOLLOW_STREAMING = booleanPreferencesKey("follow_streaming")
         val DEFAULT_DELIVERY_MODE = stringPreferencesKey("default_delivery_mode")
         val AUTO_TRANSLATE_REASONING = booleanPreferencesKey("auto_translate_reasoning")
+        val SHOW_UI_ADDONS = booleanPreferencesKey("show_ui_addons")
+        val DICTATION_ENABLED = booleanPreferencesKey("dictation_enabled")
+        val DICTATION_LANGUAGE = stringPreferencesKey("dictation_language")
+        val DICTATION_NOTICE_SEEN = booleanPreferencesKey("dictation_notice_seen")
+        val BALANCE_CURRENCY = stringPreferencesKey("balance_currency")
     }
 
     private val hostsSerializer = ListSerializer(HostConfig.serializer())
@@ -105,6 +112,11 @@ class HostsStore @Inject constructor(
             defaultDeliveryMode = normalizeDeliveryMode(prefs[Keys.DEFAULT_DELIVERY_MODE] ?: DELIVERY_QUEUE),
             workStepDisplay = prefs.readWorkStepDisplay(),
             autoTranslateReasoning = prefs[Keys.AUTO_TRANSLATE_REASONING] ?: false,
+            showUiAddons = prefs[Keys.SHOW_UI_ADDONS],
+            dictationEnabled = prefs[Keys.DICTATION_ENABLED] ?: true,
+            dictationLanguage = prefs[Keys.DICTATION_LANGUAGE],
+            dictationNoticeSeen = prefs[Keys.DICTATION_NOTICE_SEEN] ?: false,
+            balanceCurrency = BalanceCurrency.normalize(prefs[Keys.BALANCE_CURRENCY]),
         )
     }
 
@@ -197,10 +209,10 @@ class HostsStore @Inject constructor(
      * The session last opened on the complete endpoint, falling back to its legacy host:port key
      * for saved data from before proxy roots and TLS became part of session history identity.
      */
-    suspend fun lastSessionId(host: HostConfig): String? = host.rememberedSession(lastSessions())
+    override suspend fun lastSessionId(host: HostConfig): String? = host.rememberedSession(lastSessions())
 
     /** Remember [sessionId] as the landing session for [hostKey], keeping the newest 8 hosts. */
-    suspend fun setLastSessionId(hostKey: String, sessionId: String) {
+    override suspend fun setLastSessionId(hostKey: String, sessionId: String) {
         val next = LinkedHashMap<String, String>()
         next[hostKey] = sessionId
         lastSessions().forEach { (key, value) -> if (key != hostKey) next[key] = value }
@@ -312,6 +324,12 @@ class HostsStore @Inject constructor(
             prefs[Keys.DEFAULT_DELIVERY_MODE] = normalizeDeliveryMode(next.defaultDeliveryMode)
             prefs.writeWorkStepDisplay(next.workStepDisplay)
             prefs[Keys.AUTO_TRANSLATE_REASONING] = next.autoTranslateReasoning
+            // Absent until someone sets it, so the memory-based default keeps applying until then.
+            next.showUiAddons?.let { prefs[Keys.SHOW_UI_ADDONS] = it } ?: prefs.remove(Keys.SHOW_UI_ADDONS)
+            prefs[Keys.DICTATION_ENABLED] = next.dictationEnabled
+            next.dictationLanguage?.let { prefs[Keys.DICTATION_LANGUAGE] = it } ?: prefs.remove(Keys.DICTATION_LANGUAGE)
+            prefs[Keys.DICTATION_NOTICE_SEEN] = next.dictationNoticeSeen
+            prefs[Keys.BALANCE_CURRENCY] = BalanceCurrency.normalize(next.balanceCurrency)
             next.localeOverride?.let { prefs[Keys.LOCALE] = it } ?: prefs.remove(Keys.LOCALE)
         }
     }

@@ -12,7 +12,191 @@ All notable changes to DSH Mobile are documented here. Format based on
   accessible resize actions, or hide it to give the chat the full window. The chosen width and pin
   state are remembered on this device, and the phone drawer keeps its existing behavior. (#135)
 
+### Changed
+
+- **The chat's top bar is one row, and its view tabs step aside while you read back.** The session
+  title now sits over the model name, and one tap on that pair opens the model picker (a subagent's
+  chat shows its model without the picker). It replaces the boxed model button on one row and the
+  title on the next. The run status, agent preset, team and subagent tags share one row under the
+  title, and that row is only there while one of them applies. Dragging back through older messages
+  folds Chat, Trajectory and Files away so the conversation gets the room; dragging toward the newest
+  message, or reaching it, brings them back. They stay put on the Trajectory and Files views and
+  while a sheet is open.
+- **A quieter session list.** The mascot now marks only the sessions worth a look: one that is
+  running, and one that is waiting for you. Every other row, and every archived one, has a small
+  dot in its place, so the titles still line up and the list stops looking like a wall of logos.
+  The open session is still shown by its highlight.
+- **Move a session without a handle on every row.** The six-dot grips are gone. To move a session,
+  hold it and choose **Move session**: the row lifts, and you drag it to its new place (tap it or
+  **Done** to put it down). To move a project in the By project order, hold its header and drag. The
+  order of the list works exactly as before, and TalkBack still offers **Move up** and **Move
+  down** on every row.
+
 ### Fixed
+
+- **A question's answer field is no longer cut off with nothing to show that the card scrolls.** When
+  the agent asked a question with a couple of options, the card stopped at about a third of the
+  screen, so the "Type your answer" field could end half hidden behind Skip and Submit and nothing
+  said there was more. The options and the field now scroll above Skip and Submit, which stay put
+  and whole; where there is more to scroll to, that edge fades into the card and ends on a thin
+  line. Tapping the field brings it fully into view, with the keyboard up too, and the second
+  question of a pair opens at its top. On a phone held sideways the card used to shrink to its title
+  with no way to answer it; it now folds to a strip with a button that opens the whole question in
+  a sheet.
+- **The "Sessions" title was cut to "Ses…" in a narrow list**, such as the list docked beside the
+  chat on a phone held sideways. It now steps down a size, and when that is still too wide the sort
+  order moves into the **More** menu (and, at the largest text sizes, the buttons go under the
+  title), so the name is always whole and no button is cut off.
+- **Add-ons: a plugin's name now reads like the other section labels** in Settings, in capitals and
+  in the same style, instead of in a style of its own.
+- **On a phone held sideways, the session list now gets the screen's height.** In the list docked
+  beside the chat, the title, the filters, the "Needs you" card and the "Start a task" bar used up
+  the height and left room for no session at all (and at the largest text sizes, not even for the
+  list's first heading). When the screen is that short, the title, the filters, the search field
+  and a waiting session scroll away with the list, so dragging up shows several sessions at once.
+  The "DSH" name, the harness and the settings gear stay in place at the top. A waiting session is
+  now one line with its name; tap it to open its card, with Review and Approve both in view (the
+  title and the command scroll if they do not fit), in place of the list, and tap its top line or
+  Back to close it. Moving a session works as before. A phone held upright looks as it did.
+- **The settings gear is no longer pushed out of a narrow session list at larger text sizes.** In
+  the list docked beside the chat on a phone held sideways, the "DSH" name and the harness button
+  took the whole top row and the gear slid past the edge. The gear now always keeps its place at the
+  end of the row: the "DSH" name steps aside first, and the harness button shortens its label to
+  fit.
+- **The session list no longer repeats a date heading.** In Manual order it could read "Today",
+  "Nov 26" and then "Today" again, because that order is yours (and each project's own) and does not
+  follow the dates, so a heading opened every time the day changed. Manual order now has no date
+  headings at all: the rows stay exactly where you put them and each one still shows how long ago it
+  changed. When you have pinned sessions, a **Sessions** heading marks where the rest of the list
+  begins. **Sort by last update** keeps its date headings, and there each day is named once. Group
+  by project is unchanged.
+
+## [0.25.0] - 2026-11-28
+
+![An iPhone and an iPad side by side: the iPhone shows a chat asking to allow a command, the iPad shows the session list beside a chat](docs/images/releases/0.25.0/devices/ios-beta-iphone-ipad.png)
+
+### iOS beta: DSH Mobile on iPhone and iPad
+
+DSH Mobile now runs on iPhone and iPad. The session list and the chat are the same screens as on
+Android, drawn by the same shared code, and an iPad shows the list and the chat side by side. This
+is a **beta**: every check so far ran in the iOS simulator in CI, and nobody has run this build on
+a real iPhone or iPad yet. If you have one, please try it and tell us what breaks.
+
+- **What works:** connecting to a harness on your computer over the local network, pairing with a
+  relay (typed or scanned code), the session list with search and filters, reading a chat with
+  Markdown and tool cards, writing and sending a message, stopping a reply, and answering what the
+  agent asks you: approvals, questions and plan reviews. The app reconnects by itself when you come
+  back to it.
+- **Not on iOS yet:** attachments, Settings, picking a model or an agent preset, slash commands,
+  subagents, the Trajectory and Files tabs, dictation and notifications. The built-in harness stays
+  Android only, so an iPhone needs a harness on a computer.
+- **How to install:** download `DSH-Mobile-0.25.0-unsigned.ipa` from the release and sideload it
+  with Sideloadly or AltStore and your Apple ID. It needs iOS 15 or newer. With a free Apple ID the
+  app stops opening after 7 days until it is signed again (AltStore can refresh it for you). Step
+  by step: [Installing on an iPhone](docs/IOS.md#installing-on-an-iphone).
+- **Tell us what happens:** open an [issue](https://github.com/sorsama/deepseek-harness-mobile/issues/new)
+  with your device, the iOS version and what you saw. A screenshot helps a lot. (#141)
+
+<p>
+  <img src="docs/images/releases/0.25.0/devices/ios-session-list-iphone.png" alt="iPhone: the session list in a drawer, grouped by day, with search and filters" width="200">
+  <img src="docs/images/releases/0.25.0/devices/ios-chat-iphone.png" alt="iPhone: a chat with a Kotlin code block, a build log and links" width="200">
+  <img src="docs/images/releases/0.25.0/devices/ios-tool-cards-iphone.png" alt="iPhone: tool cards for a task list, two searches and a file read" width="200">
+  <img src="docs/images/releases/0.25.0/devices/ios-question-iphone.png" alt="iPhone: the agent asks whether a refused upload should be retried, with two answers to pick" width="200">
+</p>
+<p>
+  <img src="docs/images/releases/0.25.0/devices/ios-two-pane-ipad.png" alt="iPad: the session list beside the open chat" width="400">
+  <img src="docs/images/releases/0.25.0/devices/ios-approval-ipad.png" alt="iPad: a command waiting for Allow once or Don't allow beside the session list" width="400">
+</p>
+
+### Added
+
+- **Desktop web plugin items on the phone, and where each one shows.** With the `dsh-ui-sync`
+  plugin on the harness (0.2.0), items that web UI plugins draw on the desktop, such as a pet over
+  the chat or a button next to the message box, now show over the app's chat too, with the dialogs
+  they open. Settings has a new **Add-ons** card: **Show plugin add-ons** turns the whole thing on
+  or off for this phone, and **Choose where each add-on shows** lists every item by plugin with
+  **Both**, **Phone**, **Desktop** or **Off**. Each plugin is headed by its own title, and each
+  item says where it sits in the harness (**Sidebar footer button**, **Over the chat**, and so on)
+  instead of a raw slot id. An item whose spot exists only on the desktop gets just **Show on
+  desktop** and **Off**, so nothing is offered that cannot happen. On a narrow phone, a large font
+  or a long translation the choices stack as a list instead of wrapping or being cut off. The
+  choice is kept on the harness, so the
+  desktop follows a change made on the phone at once, and the other way round. The items come from
+  the real web plugins, drawn by the harness's own web page in a see-through layer, so a plugin
+  that works on the desktop needs nothing extra. That page costs about 250 MB of memory, so the
+  switch starts on only on phones with 6 GB or more, and the page loads only while some item is set
+  to show on the phone. A text field in a plugin dialog takes the keyboard, Back closes a plugin
+  dialog before it does anything else, the system's Remove animations setting reaches the plugins,
+  and TalkBack can read the items. In a right-to-left language such as Arabic or Urdu the app tells
+  the page which way the chat runs (and again when you switch the language in the app), so the
+  pet's corner and the buttons next to the message box mirror with the chat and a tray no longer
+  sits over a reply or the composer's buttons; this needs `dsh-ui-sync` 0.2.1. When the connection
+  drops and comes back (Wi-Fi off and on, a lost signal), the add-on page is loaded again once the
+  link has held for a second, on the chat you had open, instead of being left as it was. Works on
+  this phone,
+  on the local network and through a relay (relay 0.5.0 or later).
+
+  <img src="docs/images/releases/0.25.0/devices/addons-pet-chat-phone.png" alt="A chat with a plugin pet sitting over it and the plugin's Give treat button next to the reply" width="260">
+  <img src="docs/images/releases/0.25.0/devices/addons-page-phone.png" alt="Settings, Add-ons: each plugin item with Both, Phone, Desktop or Off" width="260">
+
+- **Add-ons show up without opening the harness on the desktop first.** A harness lists its plugin
+  items only once its web page has been opened, so on a harness nobody opened in a browser since the
+  plugin went in, the phone had nothing to show and Settings > Add-ons stayed empty. Now the app
+  notices that the list is missing something next to the harness's plugin list and opens the page
+  itself for a few seconds, out of sight, once per set of plugins; the pet then simply appears. The
+  Add-ons page has a **Find add-ons** button for the same look by hand (it works with the switch off
+  too), shows its progress, and says **Nothing found** when no plugin adds anything. Works on this
+  phone, on the local network and through a relay.
+
+- **Dictate a message.** On a phone that has a speech recognition service, the message box has a
+  microphone button. Tap it to start listening and tap again to stop: what you said goes into the
+  draft at the caret as ordinary text, with a space only where one belongs (Thai, Chinese and
+  Japanese are joined without one), and nothing is sent. While you speak, an animated level and a
+  **Listening…** line show it is on, what has been heard so far appears in the box in italics and
+  underlined, and **Cancel** throws the take away. The draft is never touched by a cancel, an error
+  or an interruption. It uses the phone's own speech service and prefers its offline model; the
+  audio is not sent to the harness, and the first time you use it the app says so. The microphone
+  permission is asked for on the first tap only; if it is refused for good, the message offers
+  **Open settings**. Dictation stops when the app goes to the background, another window covers it,
+  you switch session, or the speech service reports it lost the microphone, as a call does. Hold the microphone, or use Settings, Chat,
+  **Dictation language**, to choose the language (the app's, the phone's, or any of the 11); Ctrl+M
+  starts and stops it from a keyboard. **Settings, Chat, Dictation button** turns it off, and says
+  why it is missing on a phone without a speech service.
+
+  <img src="docs/images/releases/0.25.0/devices/dictation-phone.png" alt="The message box while dictating: a stop button, an animated level, Listening and Cancel" width="260">
+
+- **A Browser tab in the Workspace.** Next to Files, Preview and Terminal, it shows web pages: an
+  address bar, back, forward, reload or stop, the page title, and **Open in browser**, **Copy link**
+  and **Clear site data for this tab**. Tapping a local link in the chat (`http://localhost:5173`, an
+  address on your network) opens it there, and the tab lists the local addresses the agent and its
+  commands printed in this chat. What it can reach depends on the connection: on the built-in
+  harness `localhost` is this phone and opens; over the local network or a relay the harness
+  computer's `localhost` can't be reached from the phone, so the tab says so and, where it can,
+  offers the computer's address instead. Pages get no access to the app, its sign-ins or other
+  apps' links without asking, and keep their cookies and storage to themselves; see
+  [docs/SECURITY.md](docs/SECURITY.md).
+
+  <img src="docs/images/releases/0.25.0/devices/browser-localhost-phone.png" alt="The Browser tab explaining that localhost is the harness computer, with Try on 10.0.2.2:5173" width="260">
+  <img src="docs/images/releases/0.25.0/devices/browser-tab-phone.png" alt="The Browser tab showing a local dev server page" width="260">
+
+- **Show your DeepSeek balance in a second currency.** Settings, General has a new **Also show balance
+  in** row. Pick **Off** (the default), **Match my region**, or one of 20 currencies (USD, CNY, EUR,
+  JPY, GBP, KRW, INR, HKD, SGD, TWD, AUD, CAD, CHF, RUB, BRL, MXN, THB, IDR, TRY, SAR), and the usage
+  card and the Account page add an approximate amount after your real balance, such as
+  `54.12$ · ≈ 361.59 CNY`. The real balance stays first and exactly as before. The estimate is cut,
+  never rounded, so it can never read higher than the money, and it is left out when you pick the
+  wallet's own currency. The rates come from the free ExchangeRate-API (open.er-api.com), with a
+  copy on jsDelivr as a fallback when it is down. The app fetches them at most once a day and only
+  while the setting is on, and the request carries nothing about you or your account. The last good
+  rates are kept on the phone and used when you are offline, and once they are more than 7 days old
+  the estimate disappears rather than guess. The Account page links to the rate source. Every
+  language has its own wording for the row. (#136)
+
+### Fixed
+
+- **Keep your place in the transcript when its width changes.** Resizing the chat now preserves the
+  visible reading paragraph and the first visible history row without changing follow-tail behavior.
+  A reply still streaming also keeps its own stable row key while its text and caret update.
 
 - **A paired relay no longer shows as Unreachable when you can connect to it.** The Connect screen
   decided a saved harness was reachable only if it could also read the host's home folder, and a
@@ -39,12 +223,37 @@ All notable changes to DSH Mobile are documented here. Format based on
   away halfway. Commands now wait for the harness to finish, the way plugin installs already did.
   (#139)
 
+- **A session you open just after connecting stays open.** Once connected, the app opens the
+  session you were last in, or the newest one. If you tapped a session in the list while the app
+  was still picking, its pick could take over a moment later: you were left in a session you had
+  not chosen, or in yours with no messages showing, and the next launch went back to the app's
+  pick. The session you open now always wins, and it is the one remembered for next time. (#141)
+
+- **Connecting no longer says Timeout because the network was slow to wake up.** Before it
+  connects, the app checks that a harness answers at the address and gives it a few seconds. The
+  first request after the phone wakes, or in a busy moment, can take longer than that by itself,
+  so a harness that was fine was reported as not answering and you were sent to check a firewall.
+  A check that times out is now asked once more before the app says so, and the same goes for
+  reconnecting to the last harness when the app opens. A refusal, a sign-in request or any other
+  answer is shown at once, as before; an address where nothing answers at all now takes twice as
+  long to report. (#141)
+
 ### Internal
 
 - The shared UI is on Compose Multiplatform 1.11.1 and Kotlin 2.3.21 (from 1.7.1 and 2.0.21), with
   the Compose BOM, Hilt, KSP and atomicfu moved to match, so the iOS screens to come get the common
   back handler and the newer iOS text input. Android draws the same screens as before; the checked
   shots are listed in the pull request.
+- iOS has a live connection behind the Connect screen: after connecting, the iPhone app reads the
+  harness's session list and shows how many sessions it has. The connection it reads through is one
+  port shared with Android (`HarnessConnection`), which the session list and chat build on next, and
+  `mock-harness --ci-fixtures` serves a demo harness with sessions, a transcript and a streamed reply
+  on port 3190 for those checks. (#141)
+- The session store no longer touches Android directly: its locks are atomicfu's, and the device's strings,
+  time zone, language, app version, preference files and log reach it through one small port
+  (`StorePlatform`), with the connection as `HarnessConnection` and the remembered last session as
+  `LastSessionStore`. Nothing the app does or shows changes; this is what lets the same store run on iOS
+  next. (#141)
 
 ## [0.24.0] - 2026-11-19
 

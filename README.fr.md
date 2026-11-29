@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
+  <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square">
@@ -40,6 +41,8 @@ Il s'agit d'une application non officielle, développée par la communauté.
 Le [site du projet](https://dshm.zyphite.com) présente l'application sur une seule page, et le
 [wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) contient le guide d'utilisation complet.
 
+Une question, un blocage, ou simplement envie de discuter ? Rejoignez le [Discord](https://discord.gg/KNQSuDfhYv).
+
 ## Captures d'écran
 
 | Se connecter | Discussion | Trajectoire | Détails |
@@ -49,8 +52,8 @@ Le [site du projet](https://dshm.zyphite.com) présente l'application sur une se
 
 | Sous-agents | Terminal | Sessions | Aperçu |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="La transcription d'un sous-agent avec ses conclusions et une zone pour un message de suivi"> | <img src="docs/images/terminal.png" width="200" alt="Un terminal sur l'ordinateur du harness, avec une série de tests qui passe"> | <img src="docs/images/sessions.png" width="200" alt="Le panneau des sessions regroupées par projet, avec une poignée de déplacement sur chaque ligne"> | <img src="docs/images/preview.png" width="200" alt="Un README en aperçu complet, affiché comme sur GitHub, avec des badges, un tableau et un bloc de code"> |
-| Voyez ce qu'un sous-agent a fait et envoyez-lui un message de suivi. | Un vrai shell sur l'ordinateur du harness. | Regroupez les sessions par projet et faites-les glisser dans l'ordre que vous voulez. | Un README affiché comme sur GitHub, sur son propre écran. |
+| <img src="docs/images/subagent.png" width="200" alt="La transcription d'un sous-agent avec ses conclusions et une zone pour un message de suivi"> | <img src="docs/images/terminal.png" width="200" alt="Un terminal sur l'ordinateur du harness, avec une série de tests qui passe"> | <img src="docs/images/sessions.png" width="200" alt="Le panneau des sessions trié par dernière activité, avec une carte pour la session qui a besoin de vous, une session en cours et des titres de date"> | <img src="docs/images/preview.png" width="200" alt="Un README en aperçu complet, affiché comme sur GitHub, avec des badges, un tableau et un bloc de code"> |
+| Voyez ce qu'un sous-agent a fait et envoyez-lui un message de suivi. | Un vrai shell sur l'ordinateur du harness. | Voyez d'un coup d'œil ce qui tourne et ce qui a besoin de vous. Triez par dernière activité, regroupez par projet ou choisissez votre propre ordre. | Un README affiché comme sur GitHub, sur son propre écran. |
 
 | Apparence | Sélecteur de couleur | Thème clair | Thème sombre |
 |:--:|:--:|:--:|:--:|
@@ -198,6 +201,12 @@ Choisissez une session dans la liste (balayez depuis le bord gauche) ou démarre
 Si une connexion échoue, l'application en donne la raison, et la
 [page de dépannage](https://github.com/sorsama/deepseek-harness-mobile/wiki/Troubleshooting) du wiki
 est organisée selon ces messages.
+
+## Communauté et aide
+
+- **Questions, aide et discussion :** le [serveur Discord](https://discord.gg/KNQSuDfhYv).
+- **Bugs et demandes de fonctionnalités :** [GitHub Issues](https://github.com/sorsama/deepseek-harness-mobile/issues).
+- **Failles de sécurité :** signalez-les en privé via la [politique de sécurité](https://github.com/sorsama/deepseek-harness-mobile/security/policy), pas sur Discord ni dans une issue publique.
 
 ## Sécurité
 

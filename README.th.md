@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
+  <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square">
@@ -38,6 +39,8 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 [เว็บไซต์ของโปรเจกต์](https://dshm.zyphite.com) สรุปภาพรวมไว้ในหน้าเดียว ส่วน
 [wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) มีคู่มือผู้ใช้ฉบับเต็ม
 
+มีคำถาม ติดปัญหา หรืออยากคุยเล่น มาที่ [Discord](https://discord.gg/KNQSuDfhYv) ได้เลย
+
 ## ภาพหน้าจอ
 
 | เชื่อมต่อ | แชท | เส้นทาง | รายละเอียด |
@@ -47,8 +50,8 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 | ซับเอเจนต์ | เทอร์มินัล | เซสชัน | ดูตัวอย่าง |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="บทสนทนาของซับเอเจนต์ พร้อมสิ่งที่มันค้นพบ และช่องสำหรับพิมพ์ข้อความถามต่อ"> | <img src="docs/images/terminal.png" width="200" alt="เทอร์มินัลบนคอมพิวเตอร์ที่รัน harness แสดงการรันเทสต์ที่ผ่าน"> | <img src="docs/images/sessions.png" width="200" alt="แผงเซสชันที่จัดกลุ่มตามโปรเจกต์ พร้อมที่จับสำหรับลากในทุกแถว"> | <img src="docs/images/preview.png" width="200" alt="README ในมุมมองเต็ม แสดงผลเหมือนบน GitHub มีป้ายกำกับ ตาราง และบล็อกโค้ด"> |
-| อ่านว่าซับเอเจนต์ทำอะไรไปบ้าง แล้วส่งข้อความถามต่อให้มัน | shell จริงบนคอมพิวเตอร์ที่รัน harness | จัดกลุ่มเซสชันตามโปรเจกต์ แล้วลากเรียงตามลำดับที่ต้องการ | README ที่แสดงผลเหมือนบน GitHub เต็มหน้าจอ |
+| <img src="docs/images/subagent.png" width="200" alt="บทสนทนาของซับเอเจนต์ พร้อมสิ่งที่มันค้นพบ และช่องสำหรับพิมพ์ข้อความถามต่อ"> | <img src="docs/images/terminal.png" width="200" alt="เทอร์มินัลบนคอมพิวเตอร์ที่รัน harness แสดงการรันเทสต์ที่ผ่าน"> | <img src="docs/images/sessions.png" width="200" alt="แผงเซสชันเรียงตามการอัปเดตล่าสุด มีการ์ดของเซสชันที่ต้องการให้คุณมาดู เซสชันที่กำลังทำงาน และหัวข้อวันที่"> | <img src="docs/images/preview.png" width="200" alt="README ในมุมมองเต็ม แสดงผลเหมือนบน GitHub มีป้ายกำกับ ตาราง และบล็อกโค้ด"> |
+| อ่านว่าซับเอเจนต์ทำอะไรไปบ้าง แล้วส่งข้อความถามต่อให้มัน | shell จริงบนคอมพิวเตอร์ที่รัน harness | เห็นได้ในพริบตาว่าอะไรกำลังทำงานและอะไรรอคุณอยู่ เรียงตามการอัปเดตล่าสุด จัดกลุ่มตามโปรเจกต์ หรือจัดลำดับเองก็ได้ | README ที่แสดงผลเหมือนบน GitHub เต็มหน้าจอ |
 
 | รูปลักษณ์ | ตัวเลือกสี | ธีมสว่าง | ธีมมืด |
 |:--:|:--:|:--:|:--:|
@@ -179,6 +182,12 @@ dsh web --host 192.168.1.20
 ถ้าเชื่อมต่อไม่สำเร็จ แอปจะบอกสาเหตุ และ
 [หน้าการแก้ปัญหา](https://github.com/sorsama/deepseek-harness-mobile/wiki/Troubleshooting) ใน wiki
 ก็จัดเรียงตามข้อความเหล่านั้น
+
+## ชุมชนและความช่วยเหลือ
+
+- **ถามคำถาม ขอความช่วยเหลือ และพูดคุย:** [เซิร์ฟเวอร์ Discord](https://discord.gg/KNQSuDfhYv)
+- **บั๊กและคำขอฟีเจอร์:** [GitHub Issues](https://github.com/sorsama/deepseek-harness-mobile/issues)
+- **ปัญหาด้านความปลอดภัย:** แจ้งแบบส่วนตัวผ่าน[นโยบายความปลอดภัย](https://github.com/sorsama/deepseek-harness-mobile/security/policy) ไม่ใช่ใน Discord หรือ issue สาธารณะ
 
 ## ความปลอดภัย
 

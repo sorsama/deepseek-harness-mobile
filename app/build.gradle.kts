@@ -15,7 +15,7 @@ plugins {
  * upgrade at all. The code is derived from the name so it rises with semver on its own; the
  * fallback is what a local `assembleRelease` builds.
  */
-val dshVersionName: String = System.getenv("DSH_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.24.0"
+val dshVersionName: String = System.getenv("DSH_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.25.0"
 
 val dshVersionCode: Int = dshVersionName
     .substringBefore('-')
@@ -167,6 +167,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.appcompat)
+    // WebView profiles of their own: the plugin add-on layer (phone-mode script, page bridge, cookies)
+    // and the workspace Browser tab (cookies, storage).
+    implementation(libs.androidx.webkit)
     // Folds, hinges and postures for the adaptive shell (see ui/adaptive).
     implementation(libs.androidx.window)
     implementation(libs.androidx.window.core)

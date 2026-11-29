@@ -25,9 +25,15 @@ class TreeContentWidthTest {
                 CompositionLocalProvider(LocalDensity provides Density(2f, 1.8f)) {
                     val width = treeContentMinimumWidth()
                     androidx.compose.foundation.layout.Box(Modifier.width(width - 32.dp)) {
-                        TreeDrawerHeader("Long connection address", ConnectionPhase.CONNECTED, {
-                            androidx.compose.material3.IconButton(onClick = {}, modifier = Modifier.testTag("pin")) {}
-                        }, {}, {})
+                        DrawerBrandRow(
+                            hostName = "Long connection address",
+                            phase = ConnectionPhase.CONNECTED,
+                            onPill = {},
+                            onSettings = {},
+                            pinControl = {
+                                androidx.compose.material3.IconButton(onClick = {}, modifier = Modifier.testTag("pin")) {}
+                            },
+                        )
                     }
                 }
             }
