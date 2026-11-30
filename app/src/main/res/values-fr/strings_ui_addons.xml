@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">Aucun résultat</string>
     <string name="ua_nothing">Aucun plugin de ce harness n\'ajoute d\'animal, de bouton ni rien d\'autre que le téléphone ou l\'ordinateur peut afficher.</string>
     <string name="ua_find_failed">Impossible d\'ouvrir la page du harness pour chercher. Vérifiez la connexion et réessayez.</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">Masquer les modules dans ce chat</string>
+    <string name="ua_hold_hide_detail">Réaffichez-les depuis les Détails de ce chat.</string>
+    <string name="ua_hold_settings">Réglages des modules</string>
+    <string name="ua_here_switch">Afficher les modules dans ce chat</string>
+    <string name="ua_here_hint">Désactivez-le si l\'un d\'eux cache quelque chose dont vous avez besoin.</string>
 </resources>

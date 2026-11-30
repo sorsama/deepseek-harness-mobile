@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">什么也没找到</string>
     <string name="ua_nothing">这个 harness 上的插件都没有添加宠物、按钮或其他能在手机或电脑上显示的东西。</string>
     <string name="ua_find_failed">无法打开 harness 网页进行查找。请检查连接后再试。</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">在此聊天中隐藏界面扩展</string>
+    <string name="ua_hold_hide_detail">可在此聊天的详情中重新显示。</string>
+    <string name="ua_hold_settings">界面扩展设置</string>
+    <string name="ua_here_switch">在此聊天中显示界面扩展</string>
+    <string name="ua_here_hint">如果某个扩展挡住了你要用的内容，可以把它关掉。</string>
 </resources>

@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">कुछ नहीं मिला</string>
     <string name="ua_nothing">इस harness का कोई भी प्लगइन पालतू, बटन या ऐसी कोई चीज़ नहीं जोड़ता जिसे फ़ोन या कंप्यूटर दिखा सके।</string>
     <string name="ua_find_failed">खोजने के लिए harness पेज नहीं खुल सका। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">इस चैट में ऐड-ऑन छिपाएँ</string>
+    <string name="ua_hold_hide_detail">इन्हें वापस लाने के लिए इस चैट का विवरण खोलें।</string>
+    <string name="ua_hold_settings">ऐड-ऑन सेटिंग्स</string>
+    <string name="ua_here_switch">इस चैट में ऐड-ऑन दिखाएँ</string>
+    <string name="ua_here_hint">अगर कोई ऐड-ऑन आपकी ज़रूरत की चीज़ को ढक रहा हो, तो इसे बंद करें।</string>
 </resources>

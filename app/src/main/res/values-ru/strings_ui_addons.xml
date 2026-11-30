@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">Ничего не найдено</string>
     <string name="ua_nothing">Плагины этого harness не добавляют ни питомца, ни кнопок, ничего, что могут показать телефон или компьютер.</string>
     <string name="ua_find_failed">Не удалось открыть страницу harness для поиска. Проверьте подключение и попробуйте ещё раз.</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">Скрыть дополнения в этом чате</string>
+    <string name="ua_hold_hide_detail">Вернуть их можно в сведениях этого чата.</string>
+    <string name="ua_hold_settings">Настройки дополнений</string>
+    <string name="ua_here_switch">Показывать дополнения в этом чате</string>
+    <string name="ua_here_hint">Выключите, если какое-то из них закрывает то, что вам нужно.</string>
 </resources>
