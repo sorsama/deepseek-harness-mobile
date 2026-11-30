@@ -384,40 +384,6 @@ internal fun UpdateBadge(onClick: () -> Unit) {
 }
 
 /**
- * A full-screen page's rise and fall: it rises once its window is on screen ([show]) and calls
- * [onClosed] when it has finished sinking away after [hide]. Before it has been shown, the
- * transition state already reads "hidden and idle", so closing waits for a page that was shown.
- */
-internal class PageVisibility(val state: androidx.compose.animation.core.MutableTransitionState<Boolean>) {
-    var shown by mutableStateOf(false)
-        private set
-    var hiding by mutableStateOf(false)
-        private set
-
-    fun show() {
-        shown = true
-        state.targetState = true
-    }
-
-    fun hide() {
-        hiding = true
-        state.targetState = false
-    }
-}
-
-@Composable
-internal fun rememberPageVisibility(onClosed: () -> Unit): PageVisibility {
-    val page = remember { PageVisibility(androidx.compose.animation.core.MutableTransitionState(false)) }
-    val closed = androidx.compose.runtime.rememberUpdatedState(onClosed)
-    val state = page.state
-    LaunchedEffect(page.hiding, page.shown, state.currentState, state.isIdle) {
-        // Dismissed before the window was ready: there is nothing to animate away.
-        if (page.hiding && (!page.shown || !state.currentState && state.isIdle)) closed.value()
-    }
-    return page
-}
-
-/**
  * "Beta" next to the built-in harness's name: on the Connect card, the set-up page and the harness
  * page. The kit's resting tag (not a control) in the accent wash, so it reads as a label.
  */

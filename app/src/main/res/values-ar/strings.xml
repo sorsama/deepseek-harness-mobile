@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">جارٍ بدء harness على هذا الهاتف</string>
     <string name="runtime_notif_running">harness يعمل على هذا الهاتف</string>
     <string name="runtime_notif_running_text">يستمع على المنفذ %1$d</string>
+    <string name="support_tip_row">اترك بقشيشًا</string>
+    <string name="support_tip_title">اترك بقشيشًا</string>
+    <string name="support_tip_note">البقشيش اختياري ولا يفتح لك أي شيء. هو فقط يساعد DSH Mobile على الاستمرار.</string>
+    <string name="support_tip_thanks">شكرًا لك! هذا يساعد فعلًا.</string>
+    <string name="support_tip_pending">شكرًا! سيصل بقشيشك بمجرد اكتمال الدفع.</string>
+    <string name="support_tip_unavailable">البقشيش غير متاح الآن.</string>
+    <string name="support_sponsor_row">ادعم على GitHub</string>
 </resources>

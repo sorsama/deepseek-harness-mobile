@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">กำลังเริ่ม harness บนเครื่องนี้</string>
     <string name="runtime_notif_running">harness ทำงานอยู่บนเครื่องนี้</string>
     <string name="runtime_notif_running_text">รอการเชื่อมต่อที่พอร์ต %1$d</string>
+    <string name="support_tip_row">ให้ทิป</string>
+    <string name="support_tip_title">ให้ทิป</string>
+    <string name="support_tip_note">การให้ทิปเป็นเรื่องไม่บังคับ และไม่ได้ปลดล็อกอะไรเพิ่ม เป็นเพียงการช่วยให้ DSH Mobile เดินต่อไปได้</string>
+    <string name="support_tip_thanks">ขอบคุณมาก! ช่วยได้จริง ๆ</string>
+    <string name="support_tip_pending">ขอบคุณ! ทิปของคุณจะส่งไปเมื่อการชำระเงินเสร็จสมบูรณ์</string>
+    <string name="support_tip_unavailable">ตอนนี้ยังให้ทิปไม่ได้</string>
+    <string name="support_sponsor_row">สนับสนุนบน GitHub</string>
 </resources>

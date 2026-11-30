@@ -23,17 +23,29 @@ jobs:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
       # :app was missing here, so nothing under app/src/test ever ran on CI.
-      - name: Unit tests
-        run: ./gradlew :core:jvmTest :mock-harness:test :sharedUi:testDebugUnitTest :app:testDebugUnitTest --stacktrace
-      - name: Lint
-        run: ./gradlew :app:lintDebug --stacktrace
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      #
+      # The app has two distributions (the `distribution` flavor dimension in app/build.gradle.kts):
+      # `github`, what GitHub Releases ship, and `play`, the Google Play build without the in-app
+      # updater and the built-in harness runtime. Both are built and tested on every push.
+      - name: Unit tests (both distributions)
+        run: ./gradlew :core:jvmTest :mock-harness:test :sharedUi:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest --stacktrace
+      - name: Lint (both distributions)
+        run: ./gradlew :app:lintGithubDebug :app:lintPlayDebug --stacktrace
+      - name: Assemble debug APKs
+        run: ./gradlew :app:assembleGithubDebug :app:assemblePlayDebug --stacktrace
+      # What Google Play's Device and Network Abuse policy forbids must not be in the Play build.
+      - name: Check the Play APK has no updater and no built-in harness runtime
+        run: tools/play/check-play-apk.sh app/build/outputs/apk/play/debug/app-play-debug.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: dsh-mobile-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/github/debug/*.apk
+      - name: Upload Play debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-mobile-play-debug
+          path: app/build/outputs/apk/play/debug/*.apk
 
   # The one place the iOS targets are really compiled.
   #

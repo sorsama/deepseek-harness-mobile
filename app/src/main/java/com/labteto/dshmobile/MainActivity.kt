@@ -1,7 +1,7 @@
 package com.labteto.dshmobile
 
 import android.content.Intent
-import com.labteto.dshmobile.ui.screens.runtime.OpenRuntimeControls
+import com.labteto.dshmobile.distribution.handleDistributionIntent
 
 import android.os.Build
 import android.os.Bundle
@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        OpenRuntimeControls.from(intent)
+        handleDistributionIntent(intent)
 
         setContent {
             CompositionLocalProvider(LocalShortcutRouter provides shortcuts) {
@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        OpenRuntimeControls.from(intent)
+        handleDistributionIntent(intent)
     }
 
     /**

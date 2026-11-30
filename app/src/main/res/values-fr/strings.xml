@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">Démarrage du harness sur ce téléphone</string>
     <string name="runtime_notif_running">Harness actif sur ce téléphone</string>
     <string name="runtime_notif_running_text">En écoute sur le port %1$d</string>
+    <string name="support_tip_row">Laisser un pourboire</string>
+    <string name="support_tip_title">Laisser un pourboire</string>
+    <string name="support_tip_note">Les pourboires sont facultatifs et ne débloquent rien. Ils aident simplement DSH Mobile à continuer.</string>
+    <string name="support_tip_thanks">Merci ! Ça aide vraiment.</string>
+    <string name="support_tip_pending">Merci ! Votre pourboire sera envoyé dès que le paiement sera validé.</string>
+    <string name="support_tip_unavailable">Les pourboires ne sont pas disponibles pour le moment.</string>
+    <string name="support_sponsor_row">Soutenir sur GitHub</string>
 </resources>

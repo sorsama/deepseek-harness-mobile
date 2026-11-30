@@ -85,11 +85,8 @@ import com.labteto.dshmobile.ui.theme.HapticStrength
 import com.labteto.dshmobile.ui.theme.ThemeCustomization
 import com.labteto.dshmobile.ui.theme.ThemePreference
 import com.labteto.dshmobile.ui.theme.resolveCustomAccent
-import com.labteto.dshmobile.ui.update.LocalUpdateUi
-import com.labteto.dshmobile.ui.update.UpdateDialog
-import com.labteto.dshmobile.ui.update.UpdateUiController
-import com.labteto.dshmobile.ui.update.UpdatedDialog
-import com.labteto.dshmobile.update.UpdaterState
+import com.labteto.dshmobile.distribution.BuiltInOverlays
+import com.labteto.dshmobile.distribution.UpdatesHost
 import kotlinx.coroutines.delay
 
 /** Application root: theme + locale-aware shell, connect vs. main routing. */
@@ -119,11 +116,6 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         )
     }
 
-    val update by viewModel.availableUpdate.collectAsStateWithLifecycle()
-    // On every return to the foreground, not just the first composition: the checker decides
-    // whether enough time has passed to ask GitHub again.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkForUpdate(BuildConfig.VERSION_NAME) }
-
     // The process's one SessionStore, for every screen below: they read LocalSessionStore.current,
     // the shared ones included, instead of each asking Hilt for it.
     val sessionStore = rememberProcessSessionStore()
@@ -146,68 +138,8 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
     ) {
         val toast = rememberDsToast()
         CaptionBarStyle(dark = isDsDark(customization), background = DsTheme.colors.bgBase)
-        // Hidden, not dismissed: an install that was handed to Termux should not also record
-        // the release as declined, or a failed download would never be offered again.
-        var updateHidden by rememberSaveable { mutableStateOf(false) }
-        val harnessControl by viewModel.harnessControl.collectAsStateWithLifecycle()
-        val installFailed = (harnessControl as? HarnessControl.Failed)?.reason as? HarnessControlFailure.InstallFailed
-        val installFailedText = installFailed?.let { stringResource(R.string.update_install_failed, it.detail) }
-        LaunchedEffect(installFailedText) {
-            if (installFailedText != null) {
-                toast.second(installFailedText)
-                viewModel.acknowledgeHarnessControl()
-                updateHidden = false
-            }
-        }
         var showSettings by rememberSaveable { mutableStateOf(false) }
 
-        // ---- In-app update: the launchers live here, above any dialog or card that starts them,
-        // because the system pages they open outlast both.
-        val updaterState by viewModel.updaterState.collectAsStateWithLifecycle()
-        val uriHandler = LocalUriHandler.current
-        val installPermissionLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.StartActivityForResult(),
-        ) { viewModel.installPermissionReturned() }
-        val installPromptLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.StartActivityForResult(),
-        ) { viewModel.installPromptReturned() }
-        val updateUi = remember(viewModel) {
-            UpdateUiController(
-                state = viewModel.updaterState,
-                latest = viewModel.latestUpdate,
-                download = viewModel::downloadUpdate,
-                cancel = viewModel::cancelUpdate,
-                installAnyway = viewModel::installUpdateAnyway,
-                install = viewModel::installUpdate,
-                requestPermission = {
-                    viewModel.installPermissionRequested()
-                    runCatching { installPermissionLauncher.launch(viewModel.installPermissionIntent()) }
-                        .onFailure { viewModel.installPermissionReturned() }
-                },
-                acknowledge = viewModel::acknowledgeUpdate,
-                openUrl = { url -> runCatching { uriHandler.openUri(url) } },
-            )
-        }
-        // The system's own "Do you want to install this update?" Collected only while the app is
-        // in front, so a prompt that arrives in the background waits until the person is back.
-        LaunchedEffect(updaterState) {
-            val installing = updaterState as? UpdaterState.Installing ?: return@LaunchedEffect
-            val prompt = installing.confirm ?: return@LaunchedEffect
-            if (installing.confirmShown) return@LaunchedEffect
-            viewModel.installPromptShown()
-            runCatching { installPromptLauncher.launch(prompt) }.onFailure { viewModel.installPromptReturned() }
-        }
-        // A step that needs the person (a question, a refusal, a failure) brings a hidden dialog
-        // back, unless Settings is open: its About card shows the same panel.
-        LaunchedEffect(updaterState::class) {
-            val needsPerson = updaterState is UpdaterState.ConfirmMetered ||
-                updaterState is UpdaterState.ConfirmUnverified ||
-                updaterState is UpdaterState.NeedsPermission ||
-                updaterState is UpdaterState.Rejected ||
-                updaterState is UpdaterState.InstallFailed ||
-                (updaterState as? UpdaterState.Paused)?.reason?.let { it != com.labteto.dshmobile.update.PauseReason.Interrupted } == true
-            if (needsPerson && !showSettings) updateHidden = false
-        }
         // Pairing is a detour off the connect screen rather than a mode of it: it owns the camera,
         // it can succeed against an address the connect screen never listed, and it ends by
         // connecting — at which point the routing below carries on as if the relay had always been
@@ -228,7 +160,9 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
 
         // Desktop web plugin items over the chat, when the harness has the dsh-ui-sync companion.
         val uiAddons = rememberUiAddonsHost()
-        CompositionLocalProvider(LocalUpdateUi provides updateUi, LocalUiAddonsHost provides uiAddons) {
+        CompositionLocalProvider(LocalUiAddonsHost provides uiAddons) {
+        // The updater, on the GitHub distribution; on Google Play this is just its content.
+        UpdatesHost(toast = toast.second, showSettings = showSettings) {
         Box(Modifier.fillMaxSize().background(DsTheme.colors.bgBase)) {
             // One motion for every top-level change: the new screen settles in from slightly
             // smaller while the old one gets out of the way. Connecting used to cut straight from
@@ -274,50 +208,12 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             DsToastHost(toast, modifier = Modifier.fillMaxWidth())
         }
 
-        // A harness update notification was tapped: its control page, over whatever is on screen.
-        val openRuntimeControls by com.labteto.dshmobile.ui.screens.runtime.OpenRuntimeControls.requested.collectAsStateWithLifecycle()
-        com.labteto.dshmobile.ui.screens.runtime.BuiltInControlsOverlay(
-            open = openRuntimeControls,
-            atLog = false,
-            onClose = com.labteto.dshmobile.ui.screens.runtime.OpenRuntimeControls::done,
-        )
+        // A harness update notification was tapped: the built-in harness's control page (GitHub distribution only).
+        BuiltInOverlays()
 
         // Models and API keys, over whatever is on screen and across a route change underneath it.
         com.labteto.dshmobile.ui.screens.models.ModelsScreenHost()
 
-        // Offered over whatever is on screen, and only once per release: "Later" records the
-        // version, so the next launch is quiet until there is a newer one. Closing the dialog
-        // while a download runs only hides it.
-        update?.takeIf { !updateHidden }?.let { available ->
-            val installStarted = stringResource(R.string.update_install_started)
-            val copied = stringResource(R.string.common_copied)
-            UpdateDialog(
-                update = available,
-                state = updaterState,
-                ui = updateUi,
-                installCommand = viewModel.installCommand(available),
-                onInstallViaTermux = if (viewModel.termuxInstalled && available.apk != null) {
-                    {
-                        viewModel.installViaTermux(available)
-                        toast.second(installStarted)
-                        updateHidden = true
-                    }
-                } else {
-                    null
-                },
-                hasTermuxPermission = viewModel::hasTermuxPermission,
-                onCopied = { toast.second(copied) },
-                onLater = { viewModel.dismissUpdate(available.version) },
-                onHide = {
-                    updateHidden = true
-                    viewModel.acknowledgeUpdate()
-                },
-            )
-        }
-
-        val justUpdated by viewModel.justUpdated.collectAsStateWithLifecycle()
-        justUpdated?.let { updated ->
-            UpdatedDialog(updated, onOpenUrl = updateUi.openUrl, onDismiss = viewModel::dismissJustUpdated)
         }
         }
     }

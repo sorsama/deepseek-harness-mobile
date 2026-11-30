@@ -101,8 +101,7 @@ internal fun PluginManagerScreen(onClose: () -> Unit, onDraftOpened: () -> Unit 
     // The Discover view (the optional plugin market). It exists only while the harness mounts the market;
     // without it this page is the Installed list alone. Each view keeps its own search text and scroll position.
     val marketAvailable by store.pluginMarketAvailable.collectAsStateWithLifecycle()
-    val onBuiltIn by androidx.hilt.navigation.compose.hiltViewModel<com.labteto.dshmobile.ui.screens.runtime.ProjectsViewModel>()
-        .operations.onBuiltInState.collectAsStateWithLifecycle()
+    val onBuiltIn = com.labteto.dshmobile.distribution.rememberOnBuiltInHarness()
     var viewChoice by remember(host) { mutableStateOf(PluginView.INSTALLED) }
     val view = if (marketAvailable == true) viewChoice else PluginView.INSTALLED
     var marketSearch by remember(host) { mutableStateOf("") }

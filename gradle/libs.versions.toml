@@ -56,6 +56,8 @@ commonmark = "0.24.0"
 # is the newest AAR that does not require compileSdk 37.
 eddsa = "0.3.0"
 zstdJni = "1.5.7-12"
+# Google Play Billing, for the optional tip jar in the `play` flavor only. 9.1.0 is the newest release; see app/build.gradle.kts.
+playBilling = "9.1.0"
 # Compose Multiplatform for the UI both apps share (`:sharedUi`). 1.11.1 is the newest release whose Android
 # side builds with compileSdk 35: it is built on androidx Compose 1.11.2 (minCompileSdk 35, AGP 8.6+), while
 # 1.12 is built on Compose 1.12, which needs compileSdk 37 and AGP 9.1. Its Kotlin/Native klibs need Kotlin 2.3
@@ -108,6 +110,7 @@ okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver",
 okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
 eddsa = { group = "net.i2p.crypto", name = "eddsa", version.ref = "eddsa" }
 zstd-jni = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstdJni" }
+play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref = "ktor" }

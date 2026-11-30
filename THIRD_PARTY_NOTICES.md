@@ -103,7 +103,7 @@ Gradle as a dependency of `commonmark-ext-autolink` and is not vendored.
 ## proot and talloc
 
 The built-in harness runtime ships `libproot.so` and `libproot-loader.so` for `arm64-v8a` and
-`x86_64` in `app/src/main/jniLibs/`. They are prebuilt by
+`x86_64` in `app/src/github/jniLibs/`. They are prebuilt by
 [`sorsama/dsh-mobile-runtime`](https://github.com/sorsama/dsh-mobile-runtime) (release
 `2026.11.14-1`) from proot and talloc sources, with talloc linked statically into proot. Provenance
 and hashes: `app/third_party/proot/`.

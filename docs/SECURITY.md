@@ -421,6 +421,10 @@ Cleartext HTTP is allowed in the tab as it is app-wide; the address field shows
 the scheme and, unless the page is on the phone's own loopback, a "Not secure"
 mark for it.
 
+## The Google Play build
+
+The app has two distributions. The one on Google Play has no in-app updater and no built-in harness: Google Play does not allow an app to update itself by any route but Google Play, or to download executable code from anywhere else. Its manifest has no `REQUEST_INSTALL_PACKAGES`, no `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, no runtime service, and the APK has no proot or zstd libraries. It reaches a harness on a computer (LAN, relay) or one run through Termux. `tools/play/check-play-apk.sh` checks all of that in CI. Everything below about the updater and the built-in harness describes the GitHub build.
+
 ## Updating inside the app
 
 The update dialog (and **Settings → About**) can download and install a new
@@ -474,7 +478,7 @@ release without a browser. Nothing is downloaded until you tap
   app only ever installs an APK of itself. The phone's own app verifier (Play
   Protect on most phones) still checks every install and can refuse it.
 - **Debug builds only:** a file in the app's private storage can point the
-  updater at a local test feed (see `app/src/debug/.../UpdateFeedOverride.kt`).
+  updater at a local test feed (see `app/src/githubDebug/.../UpdateFeedOverride.kt`).
   It accepts only loopback and the emulator's host alias, for the feed and for
   every download. Release builds compile a stub that always returns GitHub.
 

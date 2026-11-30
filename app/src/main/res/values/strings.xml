@@ -444,4 +444,11 @@
     <string name="runtime_notif_starting">Starting the harness on this phone</string>
     <string name="runtime_notif_running">Harness running on this phone</string>
     <string name="runtime_notif_running_text">Listening on port %1$d</string>
+    <string name="support_tip_row">Leave a tip</string>
+    <string name="support_tip_title">Leave a tip</string>
+    <string name="support_tip_note">Tips are optional and don’t unlock anything. They just help keep DSH Mobile going.</string>
+    <string name="support_tip_thanks">Thank you! That really helps.</string>
+    <string name="support_tip_pending">Thanks! Your tip will go through once the payment clears.</string>
+    <string name="support_tip_unavailable">Tips aren’t available right now.</string>
+    <string name="support_sponsor_row">Sponsor on GitHub</string>
 </resources>

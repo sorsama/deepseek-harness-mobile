@@ -10,7 +10,7 @@ import java.io.File
  * and nothing else sits next to them. Unit tests run with the module directory as working dir.
  */
 class ProotBinariesTest {
-    private val jniLibs = File("src/main/jniLibs")
+    private val jniLibs = File("src/github/jniLibs")
     private val sums = File("third_party/proot/SHA256SUMS")
 
     private val recorded: Map<String, String> = sums.readLines()

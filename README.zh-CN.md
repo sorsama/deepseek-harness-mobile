@@ -156,9 +156,10 @@ DSH Mobile 针对 **DeepSeek Harness 0.2.2-rc.1** 测试。最早到 0.1.6 的�
 ## 从源码构建
 
 ```sh
-./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # release APK, signed when the keystore environment is set
-./gradlew :core:jvmTest :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
+./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
+./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
+./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
 要用真实的 harness 检验应用，先构建一份 harness 源码，再运行一致性测试套件：

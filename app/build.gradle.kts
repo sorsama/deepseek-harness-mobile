@@ -13,7 +13,7 @@ plugins {
  * `DSH_VERSION_NAME` is the tag without its leading `v`. Hardcoding it here meant every tag after
  * the first shipped an APK still claiming to be the first — same `versionCode`, so Android saw no
  * upgrade at all. The code is derived from the name so it rises with semver on its own; the
- * fallback is what a local `assembleRelease` builds.
+ * fallback is what a local `assembleGithubRelease` (or `assemblePlayRelease`) builds.
  */
 val dshVersionName: String = System.getenv("DSH_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.25.0"
 
@@ -41,6 +41,30 @@ android {
         versionName = dshVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    // Two distributions of the same app (same applicationId, same signing, same version):
+    //
+    //  - `github`: what GitHub Releases ship. Everything, including the in-app updater and the
+    //    built-in harness runtime (proot plus a downloaded Debian and Node bundle, run on the phone).
+    //  - `play`: the Google Play build. Play's Device and Network Abuse policy forbids an app from
+    //    updating itself by any route but Google Play, and from downloading executable code (dex,
+    //    JAR, .so) from anywhere but Google Play, so this one has neither of those two features. It
+    //    still connects to a harness on a computer (LAN, relay) and to one run through Termux.
+    //
+    // The split is by source set, not by flag: the code of both features lives in src/github and is
+    // not compiled into `play` at all (src/play holds the small stand-ins `main` calls through, in the
+    // distribution package), and so are their manifest entries, their jniLibs and their tests.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"github\"")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"play\"")
+        }
     }
 
     buildTypes {
@@ -89,7 +113,8 @@ android {
         jniLibs {
             // The built-in harness runtime execs proot (`libproot.so`, `libproot-loader.so`) from
             // nativeLibraryDir: the one app-owned place a targetSdk 29+ app may execve() from. That needs
-            // the libraries extracted at install time, which is what legacy packaging does.
+            // the libraries extracted at install time, which is what legacy packaging does. Only the
+            // `github` flavor has the runtime; `play` turns it back off below (androidComponents).
             useLegacyPackaging = true
             // Vendored and already stripped; their bytes must stay the ones `app/third_party/proot`
             // records. The loader is a static executable that strip has no business touching.
@@ -112,6 +137,14 @@ android {
         // are worth fixing screen by screen, but the upgrade must not change what the app does, so they
         // warn for now instead of failing the build.
         warning += listOf("LocalContextGetResourceValueCall", "NonObservableLocale")
+    }
+}
+
+// The `play` flavor has no native library of its own to run from nativeLibraryDir, so it does not ask
+// for them to be extracted at install: its libraries stay in the APK, as Google Play prefers.
+androidComponents {
+    onVariants(selector().withFlavor("distribution" to "play")) { variant ->
+        variant.packaging.jniLibs.useLegacyPackaging.set(false)
     }
 }
 
@@ -152,12 +185,17 @@ dependencies {
         exclude(group = "io.ktor")
     }
     implementation("org.yaml:snakeyaml:2.5")
-    // The built-in harness runtime: manifest signature (Ed25519 below API 33) and layer decompression.
-    implementation(libs.eddsa)
-    implementation(libs.zstd.jni) {
+    // The built-in harness runtime (`github` flavor only, with the code that uses them): manifest
+    // signature (Ed25519 below API 33) and layer decompression.
+    "githubImplementation"(libs.eddsa)
+    "githubImplementation"(libs.zstd.jni) {
         // The AAR, not the desktop jar: that one carries native code for every desktop OS.
         artifact { type = "aar" }
     }
+
+    // Google Play Billing for the optional tip jar (three consumable products): `play` only, so the GitHub
+    // APK carries no billing code and no BILLING permission (the permission arrives with this library).
+    "playImplementation"(libs.play.billing.ktx)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
