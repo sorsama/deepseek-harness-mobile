@@ -1,7 +1,7 @@
 package com.labteto.dshmobile.ui.adaptive
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class SessionListControlTest {
     @Test fun closedOverlayOffersToShowTheList() {

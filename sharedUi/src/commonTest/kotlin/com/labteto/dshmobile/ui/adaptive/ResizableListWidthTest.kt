@@ -1,8 +1,8 @@
 package com.labteto.dshmobile.ui.adaptive
 
 import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class ResizableListWidthTest {
     private fun planShell(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, hinge: Hinge? = null) =
