@@ -436,4 +436,6 @@
     <string name="runtime_notif_starting">Iniciando el harness en este teléfono</string>
     <string name="runtime_notif_running">Harness en marcha en este teléfono</string>
     <string name="runtime_notif_running_text">Escuchando en el puerto %1$d</string>
+    <string name="chatlist_pin">Anclar lista de chats</string>
+    <string name="chatlist_unpin">Desanclar lista de chats</string>
 </resources>

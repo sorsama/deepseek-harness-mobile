@@ -284,7 +284,12 @@ fun DrawerTitleRow(
                 fitsAlone = { compact -> fits(compact, maxWidth) },
             )
         }
-        val titleStyle = if (layout.compact) DsType.large20 else DsType.display24
+        // A fixed line height is sized for Latin glyphs; an Arabic (or any fallback) font stands
+        // taller than that, and a title that is taller than its own line is clipped at the bottom.
+        // With no line height of its own the title takes whatever height its glyphs need, so every
+        // script shows whole — the two sizes keep their weight, size and tracking.
+        val titleStyle = (if (layout.compact) DsType.large20 else DsType.display24)
+            .copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
         val titleText: @Composable () -> Unit = {
             Text(
                 title,
@@ -293,6 +298,12 @@ fun DrawerTitleRow(
                 maxLines = if (layout.wraps) Int.MAX_VALUE else 1,
                 softWrap = layout.wraps,
                 overflow = TextOverflow.Clip,
+                // A single-line title occupies the room it is given. Without this, in RTL a
+                // paragraph that does not wrap lays itself out at the full constraint width
+                // while the text reports only its intrinsic width, and the right-aligned
+                // glyphs of a complex script (the Arabic title, at the pane's default width)
+                // draw past the reported size and read as cut.
+                modifier = if (layout.wraps) Modifier else Modifier.fillMaxWidth(),
             )
         }
         val subtitleText: @Composable (Modifier) -> Unit = { modifier ->

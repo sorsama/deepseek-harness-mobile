@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,7 +23,6 @@ import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.theme.DshTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +41,12 @@ class DrawerTitleRowTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private fun show(widthDp: Int, fontScale: Float = 1f, direction: LayoutDirection = LayoutDirection.Ltr) {
+    private fun show(
+        widthDp: Int,
+        fontScale: Float = 1f,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        title: String = "Sessions",
+    ) {
         compose.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(
@@ -50,7 +56,7 @@ class DrawerTitleRowTest {
                 DshTheme {
                     Box(Modifier.width(widthDp.dp).testTag("root")) {
                         DrawerTitleRow(
-                            title = "Sessions",
+                            title = title,
                             subtitle = "C:\\demo\\user-m4a\\website · DeepSeek-V4.1-Flash",
                             actionCount = 3,
                             foldedActionCount = 2,
@@ -65,24 +71,33 @@ class DrawerTitleRowTest {
         }
     }
 
-    private fun titleLayout(): TextLayoutResult {
+    private fun titleLayout(title: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        val node = compose.onNodeWithText("Sessions").fetchSemanticsNode()
+        val node = compose.onNodeWithText(title).fetchSemanticsNode()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return results.single()
     }
 
     /** The title keeps every letter, and every action that is drawn is inside the pane. */
-    private fun assertTitleWholeAndActionsInside(widthDp: Int, allowWrap: Boolean = false) {
-        val layout = titleLayout()
-        assertEquals("the title keeps every letter", "Sessions", layout.layoutInput.text.text)
+    private fun assertTitleWholeAndActionsInside(widthDp: Int, allowWrap: Boolean = false, title: String = "Sessions") {
+        val layout = titleLayout(title)
+        assertEquals("the title keeps every letter", title, layout.layoutInput.text.text)
         // Not `hasVisualOverflow`: with softWrap off Compose reports it for any text narrower than the room offered.
         // A cut title is one whose visible end is short of its text, or that is wider than the width it was given.
         val last = layout.lineCount - 1
-        assertEquals("the title is whole at ${widthDp}dp, not ellipsized or clipped", "Sessions".length, layout.getLineEnd(last, visibleEnd = true))
-        assertFalse("the title does not run past its own width at ${widthDp}dp", layout.didOverflowHeight)
+        assertEquals("the title is whole at ${widthDp}dp, not ellipsized or clipped", title.length, layout.getLineEnd(last, visibleEnd = true))
+        // The layout's own size is rounded to whole pixels while the line's bottom is a float, so a
+        // hair of difference is rounding, not a cut; a real clip is a visible fraction of a line.
+        assertTrue(
+            "the title's glyphs are not cut off the bottom at ${widthDp}dp (lineBottom=${layout.getLineBottom(last)} of height=${layout.size.height})",
+            layout.getLineBottom(last) <= layout.size.height + 1.5f,
+        )
         for (line in 0..last) {
-            assertTrue("line $line of the title fits the width it was laid out in at ${widthDp}dp", layout.getLineRight(line) <= layout.size.width + 1f)
+            assertTrue(
+                "line $line of the title fits the width it was laid out in at ${widthDp}dp " +
+                    "(lineLeft=${layout.getLineLeft(line)}, lineRight=${layout.getLineRight(line)} of ${layout.size.width})",
+                layout.getLineRight(line) <= layout.size.width + 1.5f,
+            )
         }
         if (!allowWrap) assertTrue("a one-line title is laid out at its natural width (${layout.size.width} of ${layout.multiParagraph.maxIntrinsicWidth}) at ${widthDp}dp", layout.size.width >= layout.multiParagraph.maxIntrinsicWidth - 1f)
         if (!allowWrap) assertEquals("the title stays on one line at ${widthDp}dp", 1, layout.lineCount)
@@ -92,6 +107,17 @@ class DrawerTitleRowTest {
             assertTrue("$description starts inside the pane at ${widthDp}dp (left ${bounds.left})", bounds.left >= root.left - 0.5.dp)
             assertTrue("$description ends inside the pane at ${widthDp}dp (right ${bounds.right} of ${root.right})", bounds.right <= root.right + 0.5.dp)
         }
+    }
+
+    @Test
+    fun theDefaultThreeHundredDpPaneKeepsTheWholeArabicTitle() {
+        val title = "الجلسات"
+        show(widthDp = 300, direction = LayoutDirection.Rtl, title = title)
+        val bitmap = compose.onNodeWithTag("root").captureToImage().asAndroidBitmap()
+        val output = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+            .getExternalFilesDir(null)!!.resolve("arabic-title.png")
+        java.io.FileOutputStream(output).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        assertTitleWholeAndActionsInside(300, title = title)
     }
 
     @Test

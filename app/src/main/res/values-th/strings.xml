@@ -436,4 +436,6 @@
     <string name="runtime_notif_starting">กำลังเริ่ม harness บนเครื่องนี้</string>
     <string name="runtime_notif_running">harness ทำงานอยู่บนเครื่องนี้</string>
     <string name="runtime_notif_running_text">รอการเชื่อมต่อที่พอร์ต %1$d</string>
+    <string name="chatlist_pin">ปักหมุดรายการแชต</string>
+    <string name="chatlist_unpin">เลิกปักหมุดรายการแชต</string>
 </resources>

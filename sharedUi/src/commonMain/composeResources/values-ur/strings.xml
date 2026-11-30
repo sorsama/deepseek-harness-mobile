@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">یہ کمانڈ لمبی ہے۔ منظوری سے پہلے پوری پڑھ لیں۔</string>
     <string name="chatlist_archived">آرکائیو شدہ</string>
     <string name="chatlist_archived_none">ابھی کچھ آرکائیو نہیں ہوا</string>
+    <string name="chatlist_drag_to_open">مزید کھینچیں یا تیزی سے سوائپ کر کے کھولیں</string>
     <string name="chatlist_empty">ابھی کوئی سیشن نہیں</string>
     <string name="chatlist_group_other">دیگر</string>
     <string name="chatlist_hide">چیٹس چھپائیں</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">%1$s کھولیں</string>
     <string name="chatlist_refresh">سیشنز تازہ کریں</string>
     <string name="chatlist_refresh_failed">سیشنز کی فہرست تازہ نہیں ہو سکی۔</string>
+    <string name="chatlist_release_to_open">کھولنے کے لیے چھوڑیں</string>
     <string name="chatlist_reorder_blocked">سیشن صرف اپنے پروجیکٹ کے اندر ہی منتقل ہو سکتا ہے</string>
     <string name="chatlist_reorder_done">ہو گیا</string>
     <string name="chatlist_reorder_failed">وہ سیشن منتقل نہیں ہو سکا۔ وہ اپنی جگہ واپس آ گیا ہے۔</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">ترتیب</string>
     <string name="chatlist_sort_updated">آخری تازہ کاری کے مطابق ترتیب دیں</string>
     <string name="chatlist_subagents">ذیلی ایجنٹ</string>
+    <string name="chatlist_width_decrease">سیشن فہرست کی چوڑائی کم کریں</string>
+    <string name="chatlist_width_increase">سیشن فہرست کی چوڑائی بڑھائیں</string>
     <string name="chatlist_workspace_delete">پروجیکٹ ہٹائیں</string>
     <string name="chatlist_workspace_delete_confirm">اس پروجیکٹ کو harness سے ہٹائیں؟ اس کا فولڈر اور سیشن لاگ جوں کے توں رہیں گے۔</string>
     <string name="chatlist_workspace_path">فولڈر کا راستہ</string>

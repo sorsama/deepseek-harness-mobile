@@ -1,5 +1,10 @@
 package com.labteto.dshmobile.ui.screens.main
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin
+
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -59,16 +64,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.ui.adaptive.AdaptiveShell
-import com.labteto.dshmobile.ui.adaptive.ListControl
 import com.labteto.dshmobile.ui.adaptive.planShell
 import com.labteto.dshmobile.ui.adaptive.rememberHinge
+import com.labteto.dshmobile.ui.adaptive.sessionListControl
 import com.labteto.dshmobile.ui.addons.UiAddonsChat
+import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.input.AppShortcut
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
 import com.labteto.dshmobile.ui.input.matchAppShortcut
+import com.labteto.dshmobile.ui.rememberChatPanePreferences
 import com.labteto.dshmobile.ui.theme.DsTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -144,6 +151,9 @@ fun MainScreen(onOpenSettings: () -> Unit) {
     var detailsShown by rememberSaveable { mutableStateOf(true) }
     // The docked chat list's switch. Only the reader sets it; the plan decides whether it applies.
     var listShown by rememberSaveable { mutableStateOf(true) }
+    val panePrefs = rememberChatPanePreferences()
+    val preferredListWidthDp by panePrefs.listWidthDp.collectAsStateWithLifecycle(initialValue = null)
+    val listPinned by panePrefs.listPinned.collectAsStateWithLifecycle(initialValue = true)
     val reveal = remember { Animatable(if (detailsOpen) 1f else 0f) }
     val haptics = rememberDsHaptics()
     fun settleDetails(open: Boolean, velocity: Float = 0f) {
@@ -185,13 +195,17 @@ fun MainScreen(onOpenSettings: () -> Unit) {
     ) {
         val hinge = com.labteto.dshmobile.ui.adaptive.rememberHinge()
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val plan = remember(maxWidth, maxHeight, hinge, rtl) { planShell(maxWidth, maxHeight, hinge, rtl) }
+        val basePlan = remember(maxWidth, maxHeight, hinge, rtl) { planShell(maxWidth, maxHeight, hinge, rtl) }
+        val canPinList = basePlan.listDocked && basePlan.listCanCollapse
+        val plan = basePlan
+        val overlayList = canPinList && !listPinned
+        val listDocked = plan.listDocked && !overlayList
         // Where the chat list is, it is on screen, and it has to be kept fresh. Sessions started,
         // renamed or archived on the computer reach this list by push, and a push is never replayed
         // after a gap, so the list also re-reads when it appears and when the app comes back to the
         // front, and now and then while it stays visible. The store spaces these reads out and runs
         // them quietly; see SessionStore.refreshSessionsIfStale.
-        val listVisible = if (plan.listDocked) {
+        val listVisible = if (listDocked) {
             listShown || !plan.listCanCollapse
         } else {
             drawerState.targetValue == DrawerValue.Open
@@ -207,7 +221,7 @@ fun MainScreen(onOpenSettings: () -> Unit) {
         }
         // A window that grew past the phone layout no longer has a drawer to leave open, and one that
         // grew into three panes no longer has an overlay: put each away rather than leave it stranded.
-        LaunchedEffect(plan.listDocked) { if (plan.listDocked) drawerState.snapTo(DrawerValue.Closed) }
+        LaunchedEffect(listDocked) { if (listDocked) drawerState.snapTo(DrawerValue.Closed) }
         LaunchedEffect(plan.detailsDockable) {
             if (plan.detailsDockable) {
                 detailsOpen = false
@@ -266,18 +280,20 @@ fun MainScreen(onOpenSettings: () -> Unit) {
             )
         }
 
-        val listControl = when {
-            !plan.listDocked -> ListControl.OpenDrawer
-            !plan.listCanCollapse -> ListControl.None
-            listShown -> ListControl.Collapse
-            else -> ListControl.Expand
-        }
+        val listControl = sessionListControl(
+            listDocked = listDocked,
+            overlayList = overlayList,
+            drawerOpen = drawerState.targetValue == DrawerValue.Open,
+            canCollapse = plan.listCanCollapse,
+            listShown = listShown,
+        )
         val detailsDocked = plan.detailsDockable
+
+        val treeMinimum = if (canPinList) treeContentMinimumWidth() else 240.dp
 
         // The plugin add-on layer draws over the chat and steps aside while the drawer slides over it,
         // from the first pixel of a drag. Closed is the furthest out the sheet has been for this window
         // size; the drawer's own value only changes once a drag is past its threshold.
-        val listDocked = plan.listDocked
         val drawerClosedAt = remember(maxWidth, maxHeight) { floatArrayOf(Float.POSITIVE_INFINITY) }
         val drawerOverChat by remember(drawerState, listDocked, drawerClosedAt) {
             derivedStateOf {
@@ -291,9 +307,24 @@ fun MainScreen(onOpenSettings: () -> Unit) {
 
         AdaptiveShell(
             plan = plan,
+            minimumListContentWidth = treeMinimum,
+            allowListReveal = !detailsOpen,
+            resizeListEnabled = canPinList,
             drawerState = drawerState,
             listShown = listShown,
             detailsShown = detailsShown,
+            overlayList = overlayList,
+            // The same measured minimum as the docked pane: the overlay draws the same drawer, so
+            // its controls must stay readable, and a width saved while docked (never below the
+            // minimum) shows unchanged. The overlay reserves no room for Details: it covers them.
+            overlayListWidth = if (overlayList)
+                com.labteto.dshmobile.ui.adaptive.resolveListWidth(basePlan, maxWidth, preferredListWidthDp?.dp, false, treeMinimum) else null,
+            preferredListWidth = preferredListWidthDp?.dp,
+            onListWidthChange = { width -> scope.launch { panePrefs.setListWidthDp(width.value) } },
+            onListShownChange = { shown ->
+                // An open Details overlay owns its dismissal; do not reveal the list behind it.
+                if (!shown || !detailsOpen) listShown = shown
+            },
             list = { docked ->
                 // Docked, the list stays put when a session is picked; the drawer closes itself.
                 val closeList: () -> Unit = if (docked) {
@@ -305,6 +336,20 @@ fun MainScreen(onOpenSettings: () -> Unit) {
                     onClose = closeList,
                     onOpenSettings = { currentOpenSettings.value() },
                     onOpenAutomations = { automationSession = null; automationsOpen = true; closeList() },
+                    pinControl = if (!canPinList) null else { {
+                        DsIconButton(
+                            icon = if (listPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = stringResource(if (listPinned) R.string.chatlist_unpin else R.string.chatlist_pin),
+                            onClick = {
+                                val pinned = !listPinned
+                                scope.launch { panePrefs.setListPinned(pinned) }
+                                listShown = true
+                                if (pinned) scope.launch { drawerState.open() }
+                            },
+                            modifier = Modifier.rotate(if (listPinned) 0f else 45f),
+                            selected = listPinned,
+                        )
+                    } },
                 )
             },
             details = { detailsContent(Modifier.fillMaxHeight(), true) },
@@ -328,7 +373,11 @@ fun MainScreen(onOpenSettings: () -> Unit) {
                             },
                             onOpenDrawer = {
                                 haptics.tap()
-                                if (plan.listDocked) listShown = !listShown else scope.launch { drawerState.open() }
+                                if (listDocked) {
+                                    listShown = !listShown
+                                } else {
+                                    scope.launch { if (drawerState.isOpen) drawerState.close() else drawerState.open() }
+                                }
                             },
                             detailsOpen = if (detailsDocked) detailsShown else detailsOpen,
                             subagentRequest = subagentRequest,

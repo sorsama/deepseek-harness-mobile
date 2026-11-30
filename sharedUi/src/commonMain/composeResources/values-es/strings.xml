@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">Comando largo. Léelo completo antes de aprobar.</string>
     <string name="chatlist_archived">Archivados</string>
     <string name="chatlist_archived_none">Aún no hay nada archivado</string>
+    <string name="chatlist_drag_to_open">Arrastra más o desliza rápidamente para abrir</string>
     <string name="chatlist_empty">Aún no hay sesiones</string>
     <string name="chatlist_group_other">Otras</string>
     <string name="chatlist_hide">Ocultar chats</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">Expandir %1$s</string>
     <string name="chatlist_refresh">Actualizar sesiones</string>
     <string name="chatlist_refresh_failed">No se pudo actualizar la lista de sesiones.</string>
+    <string name="chatlist_release_to_open">Suelta para abrir</string>
     <string name="chatlist_reorder_blocked">Una sesión solo puede moverse dentro de su proyecto</string>
     <string name="chatlist_reorder_done">Listo</string>
     <string name="chatlist_reorder_failed">No se pudo mover esa sesión. Volvió a su sitio.</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">Orden</string>
     <string name="chatlist_sort_updated">Ordenar por última actualización</string>
     <string name="chatlist_subagents">Subagentes</string>
+    <string name="chatlist_width_decrease">Reducir ancho de la lista de sesiones</string>
+    <string name="chatlist_width_increase">Aumentar ancho de la lista de sesiones</string>
     <string name="chatlist_workspace_delete">Quitar proyecto</string>
     <string name="chatlist_workspace_delete_confirm">¿Quitar este proyecto del harness? Su carpeta y los registros de sus sesiones se quedan como están.</string>
     <string name="chatlist_workspace_path">Ruta de la carpeta</string>

@@ -84,6 +84,10 @@ internal fun harnessPillLabel(name: String, phase: ConnectionPhase): String =
  *
  * [onPill] and [onSettings] are null where the platform has no Settings to open: the pill then only
  * reports, and there is no gear.
+ *
+ * [pinControl], where the host has a pinnable list, is drawn between the pill and the gear: the
+ * pane's own action for keeping the list docked. Its touch target is counted before the wordmark
+ * decision, so a pane that fit everything without it drops the wordmark rather than the pin.
  */
 @Composable
 fun DrawerBrandRow(
@@ -92,6 +96,7 @@ fun DrawerBrandRow(
     onPill: (() -> Unit)?,
     onSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    pinControl: (@Composable () -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val measurer = rememberTextMeasurer()
@@ -99,16 +104,18 @@ fun DrawerBrandRow(
     val label = harnessPillLabel(hostName, phase)
     val wordmarkStart = 2.dp
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val showWordmark = remember(maxWidth, label, onPill != null, onSettings != null, density.density, density.fontScale, measurer) {
+        val showWordmark = remember(maxWidth, label, onPill != null, onSettings != null, pinControl != null, density.density, density.fontScale, measurer) {
             fun widthOf(text: String, style: TextStyle): Dp = with(density) {
                 measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp()
             }
+            // The pin and the gear each take a touch target, with the row's gap around each.
+            val pinnedAction = if (pinControl != null) DsSpacing.xsmall + DsSizes.touchTarget else 0.dp
             brandShowsWordmark(
                 rowWidth = maxWidth,
                 wordmark = widthOf("DSH", DsType.large20) + wordmarkStart,
                 pill = harnessPillNaturalWidth(widthOf(label, DsType.small13Strong), hasCaret = onPill != null),
                 gap = DsSpacing.xsmall,
-                actionWidth = if (onSettings != null) DsSizes.touchTarget else 0.dp,
+                actionWidth = pinnedAction + (if (onSettings != null) DsSizes.touchTarget else 0.dp),
             )
         }
         Row(
@@ -136,6 +143,7 @@ fun DrawerBrandRow(
                     HarnessPill(name = hostName, phase = phase, onClick = onPill)
                 }
             }
+            pinControl?.invoke()
             if (onSettings != null) {
                 DsIconButton(
                     icon = DsIcons.SettingsOutlined,

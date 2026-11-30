@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">命令较长，请先看完再批准。</string>
     <string name="chatlist_archived">已归档</string>
     <string name="chatlist_archived_none">还没有归档的内容</string>
+    <string name="chatlist_drag_to_open">继续拖动或快速滑动以打开</string>
     <string name="chatlist_empty">暂无会话</string>
     <string name="chatlist_group_other">其他</string>
     <string name="chatlist_hide">隐藏会话列表</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">展开 %1$s</string>
     <string name="chatlist_refresh">刷新会话</string>
     <string name="chatlist_refresh_failed">无法刷新会话列表。</string>
+    <string name="chatlist_release_to_open">松开以打开</string>
     <string name="chatlist_reorder_blocked">会话只能在所属项目内移动</string>
     <string name="chatlist_reorder_done">完成</string>
     <string name="chatlist_reorder_failed">无法移动该会话，已恢复原位。</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">排序</string>
     <string name="chatlist_sort_updated">按最近更新排序</string>
     <string name="chatlist_subagents">子智能体</string>
+    <string name="chatlist_width_decrease">减少会话列表宽度</string>
+    <string name="chatlist_width_increase">增加会话列表宽度</string>
     <string name="chatlist_workspace_delete">移除项目</string>
     <string name="chatlist_workspace_delete_confirm">要从 harness 中移除这个项目吗？它的文件夹和会话日志都会保留。</string>
     <string name="chatlist_workspace_path">文件夹路径</string>

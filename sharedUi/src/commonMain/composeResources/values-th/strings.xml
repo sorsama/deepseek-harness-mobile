@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">คำสั่งยาว อ่านให้ครบก่อนอนุมัติ</string>
     <string name="chatlist_archived">เก็บถาวรแล้ว</string>
     <string name="chatlist_archived_none">ยังไม่มีอะไรในที่เก็บถาวร</string>
+    <string name="chatlist_drag_to_open">ลากให้ไกลขึ้นหรือปัดเร็วเพื่อเปิด</string>
     <string name="chatlist_empty">ยังไม่มีเซสชัน</string>
     <string name="chatlist_group_other">อื่น ๆ</string>
     <string name="chatlist_hide">ซ่อนรายการแชท</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">ขยาย %1$s</string>
     <string name="chatlist_refresh">รีเฟรชเซสชัน</string>
     <string name="chatlist_refresh_failed">รีเฟรชรายการเซสชันไม่สำเร็จ</string>
+    <string name="chatlist_release_to_open">ปล่อยเพื่อเปิด</string>
     <string name="chatlist_reorder_blocked">เซสชันย้ายได้เฉพาะภายในโปรเจกต์ของตัวเอง</string>
     <string name="chatlist_reorder_done">เสร็จสิ้น</string>
     <string name="chatlist_reorder_failed">ย้ายเซสชันนั้นไม่ได้ เซสชันกลับไปอยู่ที่เดิมแล้ว</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">เรียงตาม</string>
     <string name="chatlist_sort_updated">เรียงตามการอัปเดตล่าสุด</string>
     <string name="chatlist_subagents">ซับเอเจนต์</string>
+    <string name="chatlist_width_decrease">ลดความกว้างรายการเซสชัน</string>
+    <string name="chatlist_width_increase">เพิ่มความกว้างรายการเซสชัน</string>
     <string name="chatlist_workspace_delete">นำโปรเจกต์ออก</string>
     <string name="chatlist_workspace_delete_confirm">นำโปรเจกต์นี้ออกจาก harness หรือไม่ โฟลเดอร์และบันทึกเซสชันของโปรเจกต์ยังอยู่เหมือนเดิม</string>
     <string name="chatlist_workspace_path">พาธโฟลเดอร์</string>

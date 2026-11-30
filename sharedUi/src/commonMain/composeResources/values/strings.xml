@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">Long command. Read it all before approving.</string>
     <string name="chatlist_archived">Archived</string>
     <string name="chatlist_archived_none">Nothing archived yet</string>
+    <string name="chatlist_drag_to_open">Drag farther or fling to open</string>
     <string name="chatlist_empty">No sessions yet</string>
     <string name="chatlist_group_other">Other</string>
     <string name="chatlist_hide">Hide chats</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">Expand %1$s</string>
     <string name="chatlist_refresh">Refresh sessions</string>
     <string name="chatlist_refresh_failed">Couldn't refresh the session list.</string>
+    <string name="chatlist_release_to_open">Release to open</string>
     <string name="chatlist_reorder_blocked">A session can only move within its project</string>
     <string name="chatlist_reorder_done">Done</string>
     <string name="chatlist_reorder_failed">Couldn't move that session. It's back where it was.</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">Order</string>
     <string name="chatlist_sort_updated">Sort by last update</string>
     <string name="chatlist_subagents">Subagents</string>
+    <string name="chatlist_width_decrease">Decrease session list width</string>
+    <string name="chatlist_width_increase">Increase session list width</string>
     <string name="chatlist_workspace_delete">Remove project</string>
     <string name="chatlist_workspace_delete_confirm">Remove this project from the harness? Its folder and session logs stay as they are.</string>
     <string name="chatlist_workspace_path">Folder path</string>

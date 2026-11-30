@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">यह कमांड लंबा है। मंज़ूर करने से पहले पूरा पढ़ लें।</string>
     <string name="chatlist_archived">आर्काइव किए गए</string>
     <string name="chatlist_archived_none">अभी कुछ आर्काइव नहीं किया गया</string>
+    <string name="chatlist_drag_to_open">खोलने के लिए और खींचें या तेज़ स्वाइप करें</string>
     <string name="chatlist_empty">अभी कोई सेशन नहीं</string>
     <string name="chatlist_group_other">अन्य</string>
     <string name="chatlist_hide">चैट छिपाएँ</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">%1$s खोलें</string>
     <string name="chatlist_refresh">सेशन रीफ़्रेश करें</string>
     <string name="chatlist_refresh_failed">सेशन की सूची रीफ़्रेश नहीं हो सकी।</string>
+    <string name="chatlist_release_to_open">खोलने के लिए छोड़ें</string>
     <string name="chatlist_reorder_blocked">सेशन सिर्फ़ अपने प्रोजेक्ट के अंदर ही जा सकता है</string>
     <string name="chatlist_reorder_done">हो गया</string>
     <string name="chatlist_reorder_failed">वह सेशन खिसकाया नहीं जा सका। वह अपनी जगह पर लौट आया है।</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">क्रम</string>
     <string name="chatlist_sort_updated">आखिरी अपडेट के हिसाब से सॉर्ट करें</string>
     <string name="chatlist_subagents">सबएजेंट</string>
+    <string name="chatlist_width_decrease">सत्र सूची की चौड़ाई घटाएं</string>
+    <string name="chatlist_width_increase">सत्र सूची की चौड़ाई बढ़ाएं</string>
     <string name="chatlist_workspace_delete">प्रोजेक्ट हटाएँ</string>
     <string name="chatlist_workspace_delete_confirm">इस प्रोजेक्ट को harness से हटाएँ? उसका फ़ोल्डर और सेशन लॉग वैसे ही रहेंगे।</string>
     <string name="chatlist_workspace_path">फ़ोल्डर का पाथ</string>

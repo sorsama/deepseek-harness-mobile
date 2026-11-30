@@ -202,6 +202,7 @@ fun SessionDrawer(
     projects: DrawerProjects?,
     features: MainFeatures = MainFeatures.Android,
     onDisconnect: () -> Unit = {},
+    pinControl: (@Composable () -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
@@ -675,6 +676,7 @@ fun SessionDrawer(
                 phase = connection.phase,
                 onPill = if (features.settings) ({ hapticsTap(); onOpenSettings() }) else null,
                 onSettings = if (features.settings) onOpenSettings else null,
+                pinControl = pinControl,
                 // A drawer on its side has no height to spare: the gear is the row.
                 modifier = Modifier.padding(top = if (shortDrawer) 0.dp else DsSpacing.small),
             )

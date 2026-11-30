@@ -209,6 +209,7 @@
     <string name="chatlist_approve_long">Длинная команда. Прочитайте её целиком, прежде чем одобрять.</string>
     <string name="chatlist_archived">В архиве</string>
     <string name="chatlist_archived_none">В архиве пока пусто</string>
+    <string name="chatlist_drag_to_open">Потяните дальше или быстро смахните, чтобы открыть</string>
     <string name="chatlist_empty">Сеансов пока нет</string>
     <string name="chatlist_group_other">Другие</string>
     <string name="chatlist_hide">Скрыть чаты</string>
@@ -227,6 +228,7 @@
     <string name="chatlist_project_expand">Развернуть «%1$s»</string>
     <string name="chatlist_refresh">Обновить сеансы</string>
     <string name="chatlist_refresh_failed">Не удалось обновить список сеансов.</string>
+    <string name="chatlist_release_to_open">Отпустите, чтобы открыть</string>
     <string name="chatlist_reorder_blocked">Сеанс можно перемещать только внутри его проекта</string>
     <string name="chatlist_reorder_done">Готово</string>
     <string name="chatlist_reorder_failed">Не удалось переместить сеанс. Он вернулся на место.</string>
@@ -254,6 +256,8 @@
     <string name="chatlist_sort_title">Порядок</string>
     <string name="chatlist_sort_updated">Сортировать по дате обновления</string>
     <string name="chatlist_subagents">Субагенты</string>
+    <string name="chatlist_width_decrease">Уменьшить ширину списка сеансов</string>
+    <string name="chatlist_width_increase">Увеличить ширину списка сеансов</string>
     <string name="chatlist_workspace_delete">Убрать проект</string>
     <string name="chatlist_workspace_delete_confirm">Убрать этот проект из harness? Его папка и журналы сеансов останутся как есть.</string>
     <string name="chatlist_workspace_path">Путь к папке</string>
