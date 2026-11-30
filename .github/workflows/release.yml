@@ -44,8 +44,11 @@ jobs:
       - name: Derive version from tag
         run: echo "DSH_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
+      # The GitHub release ships the `github` distribution (the app with the in-app updater and the
+      # built-in harness). The `play` distribution is for Google Play and is not published here, but
+      # its tests run too, so a change that breaks it is caught at the tag as well as on every push.
       - name: Unit tests
-        run: ./gradlew :core:jvmTest :mock-harness:test :app:testReleaseUnitTest --stacktrace
+        run: ./gradlew :core:jvmTest :mock-harness:test :app:testGithubReleaseUnitTest :app:testPlayReleaseUnitTest --stacktrace
 
       - name: Build release APK
         env:
@@ -53,21 +56,30 @@ jobs:
           DSH_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           DSH_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           DSH_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleGithubRelease --stacktrace
 
       - name: Release lint
-        run: ./gradlew :app:lintRelease --stacktrace
+        run: ./gradlew :app:lintGithubRelease :app:lintPlayRelease --stacktrace
+
+      # The assets keep the names they have always had (`app-release.apk`, `SHA256SUMS.txt`): the
+      # in-app updater of every installed copy looks for `app-release.apk`, and SHA256SUMS.txt lists
+      # that name. Gradle names the flavored output `app-github-release.apk`, so it is staged under
+      # the old name in its own folder, which is also the only thing published.
+      - name: Stage release assets
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/github/release/app-github-release.apk release-assets/app-release.apk
 
       - name: Verify release signature
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
+          APK=release-assets/app-release.apk
           test -f "$APK"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --verbose "$APK"
 
       - name: Checksums
         run: |
-          cd app/build/outputs/apk/release
+          cd release-assets
           sha256sum *.apk > SHA256SUMS.txt
           ls -la
 
@@ -76,6 +88,6 @@ jobs:
         with:
           draft: true
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/SHA256SUMS.txt
+            release-assets/*.apk
+            release-assets/SHA256SUMS.txt
           generate_release_notes: true

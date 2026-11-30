@@ -211,9 +211,10 @@ DSH Mobile ทดสอบกับ **DeepSeek Harness 0.2.2-rc.1** ส่วน
 ## บิลด์จากซอร์สโค้ด
 
 ```sh
-./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # release APK, signed when the keystore environment is set
-./gradlew :core:jvmTest :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
+./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
+./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
+./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
 ถ้าจะตรวจแอปกับ harness ตัวจริง ให้บิลด์ harness จากซอร์สที่ checkout ไว้ แล้วรันชุดทดสอบ conformance:

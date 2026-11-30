@@ -1,6 +1,6 @@
 # proot for the built-in harness runtime
 
-`app/src/main/jniLibs/<abi>/libproot.so` and `libproot-loader.so` are not built in this
+`app/src/github/jniLibs/<abi>/libproot.so` and `libproot-loader.so` are not built in this
 repository. They are release assets of the runtime repository, copied here byte for byte:
 
 | | |
@@ -24,7 +24,7 @@ Only the two 64-bit ABIs the runtime is built for are shipped. Each binary has o
 
 1. Download the four `android-*` assets of the new release and check them with its
    `SHA256SUMS.txt`.
-2. Copy them over the files in `app/src/main/jniLibs/<abi>/` under their `installAs` names.
+2. Copy them over the files in `app/src/github/jniLibs/<abi>/` under their `installAs` names.
 3. Update `SHA256SUMS`, the release, commit and hashes above, and `THIRD_PARTY_NOTICES.md`.
 
 The layers (Debian, Node.js, the harness) are not in the APK; the app downloads them at run

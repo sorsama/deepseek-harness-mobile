@@ -6,7 +6,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.labteto.dshmobile.update.BackgroundUpdateCheck
+import com.labteto.dshmobile.distribution.BackgroundChecks
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -20,8 +20,9 @@ import java.util.concurrent.TimeUnit
  * 15 minutes (WorkManager minimum interval).
  *
  * It is also the only periodic job the app has, so the optional "a new version is out"
- * notification rides on it rather than scheduling a second one: [BackgroundUpdateCheck] does
- * nothing unless that setting is on, and asks GitHub at most once a day.
+ * notification rides on it rather than scheduling a second one ([BackgroundChecks]: on the GitHub
+ * distribution it does nothing unless that setting is on and asks GitHub at most once a day; the
+ * Google Play distribution has nothing to run).
  */
 class KeepAliveWorker(
     appContext: Context,
@@ -33,13 +34,13 @@ class KeepAliveWorker(
     interface WorkerEntryPoint {
         fun connectionManager(): ConnectionManager
         fun hostsStore(): HostsStore
-        fun backgroundUpdateCheck(): BackgroundUpdateCheck
+        fun backgroundChecks(): BackgroundChecks
     }
 
     override suspend fun doWork(): Result {
         val entry = EntryPointAccessors.fromApplication(applicationContext, WorkerEntryPoint::class.java)
         val settings = entry.hostsStore().settingsOnce()
-        runCatching { entry.backgroundUpdateCheck().runIfDue() }
+        runCatching { entry.backgroundChecks().runIfDue() }
         if (!settings.keepConnectedInBackground) return Result.success()
         val manager = entry.connectionManager()
         val state = manager.state.value

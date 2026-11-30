@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">正在本机上启动 harness</string>
     <string name="runtime_notif_running">harness 正在本机上运行</string>
     <string name="runtime_notif_running_text">正在监听端口 %1$d</string>
+    <string name="support_tip_row">打赏一下</string>
+    <string name="support_tip_title">打赏一下</string>
+    <string name="support_tip_note">打赏完全自愿，也不会解锁任何功能，只是帮 DSH Mobile 继续做下去。</string>
+    <string name="support_tip_thanks">谢谢！这真的帮了大忙。</string>
+    <string name="support_tip_pending">谢谢！付款完成后，你的打赏就会到账。</string>
+    <string name="support_tip_unavailable">暂时无法打赏。</string>
+    <string name="support_sponsor_row">在 GitHub 上赞助</string>
 </resources>

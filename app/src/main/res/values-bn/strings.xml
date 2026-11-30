@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">এই ফোনে harness চালু হচ্ছে</string>
     <string name="runtime_notif_running">এই ফোনে harness চলছে</string>
     <string name="runtime_notif_running_text">পোর্ট %1$d-এ শুনছে</string>
+    <string name="support_tip_row">টিপ দিন</string>
+    <string name="support_tip_title">টিপ দিন</string>
+    <string name="support_tip_note">টিপ দেওয়া ঐচ্ছিক, এতে কিছু আনলক হয় না। এটা শুধু DSH Mobile চালু রাখতে সাহায্য করে।</string>
+    <string name="support_tip_thanks">ধন্যবাদ! এতে সত্যিই অনেক সাহায্য হয়।</string>
+    <string name="support_tip_pending">ধন্যবাদ! পেমেন্ট সম্পন্ন হলেই আপনার টিপ পৌঁছে যাবে।</string>
+    <string name="support_tip_unavailable">এখন টিপ দেওয়া যাচ্ছে না।</string>
+    <string name="support_sponsor_row">GitHub-এ স্পনসর করুন</string>
 </resources>

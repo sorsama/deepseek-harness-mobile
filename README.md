@@ -255,9 +255,10 @@ DSH Mobile is tested against **DeepSeek Harness 0.2.2-rc.1**. Older harness vers
 ## Building from source
 
 ```sh
-./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # release APK, signed when the keystore environment is set
-./gradlew :core:jvmTest :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
+./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
+./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
+./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
 To check the app against a real harness, build a harness checkout and run the conformance suite:

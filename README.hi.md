@@ -216,9 +216,10 @@ DSH Mobile को **DeepSeek Harness 0.2.2-rc.1** पर टेस्ट कि�
 ## सोर्स से बिल्ड करना
 
 ```sh
-./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # release APK, signed when the keystore environment is set
-./gradlew :core:jvmTest :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
+./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
+./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
+./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
 ऐप को असली harness के साथ जाँचने के लिए, harness का एक checkout बिल्ड करें और कन्फ़ॉर्मेंस सूट चलाएँ:

@@ -436,4 +436,11 @@
     <string name="runtime_notif_starting">Iniciando o harness neste telefone</string>
     <string name="runtime_notif_running">Harness rodando neste telefone</string>
     <string name="runtime_notif_running_text">Escutando na porta %1$d</string>
+    <string name="support_tip_row">Deixar uma gorjeta</string>
+    <string name="support_tip_title">Deixar uma gorjeta</string>
+    <string name="support_tip_note">As gorjetas são opcionais e não liberam nada. Elas só ajudam o DSH Mobile a continuar.</string>
+    <string name="support_tip_thanks">Obrigado! Isso ajuda muito.</string>
+    <string name="support_tip_pending">Obrigado! Sua gorjeta será enviada assim que o pagamento for confirmado.</string>
+    <string name="support_tip_unavailable">As gorjetas não estão disponíveis agora.</string>
+    <string name="support_sponsor_row">Apoiar no GitHub</string>
 </resources>

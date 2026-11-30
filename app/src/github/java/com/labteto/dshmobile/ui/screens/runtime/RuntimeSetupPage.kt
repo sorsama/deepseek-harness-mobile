@@ -444,23 +444,3 @@ internal fun HintPlate(text: String) {
         Text(text, style = DsType.small13, color = colors.labelSecondary, modifier = Modifier.padding(DsSpacing.medium))
     }
 }
-
-/** A dialog's two buttons, end-aligned, the confirming one last. */
-@Composable
-internal fun DialogButtons(
-    dismiss: String,
-    confirm: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-    danger: Boolean = false,
-) {
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
-    ) {
-        DsConnectButton(text = dismiss, onClick = onDismiss, variant = ConnectButtonVariant.Ghost)
-        DsConnectButton(text = confirm, onClick = onConfirm, variant = if (danger) ConnectButtonVariant.Danger else ConnectButtonVariant.Primary)
-    }
-}
