@@ -19,6 +19,7 @@ import com.labteto.dshmobile.core.session.QueueItem
 import com.labteto.dshmobile.core.session.SessionEventEnvelope
 import com.labteto.dshmobile.core.account.withAccountCapability
 import com.labteto.dshmobile.core.wire.DshApiClient
+import com.labteto.dshmobile.core.wire.RemoteStreamException
 import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.decodeFromJsonElement
 import com.labteto.dshmobile.core.wire.dto.APPROVAL_REQUEST_EVENT
@@ -1753,6 +1754,20 @@ class SessionStore(
         if (_connectionError.value != null) _connectionError.value = null
     }
 
+    /**
+     * Report a live stream that ended with a failure.
+     *
+     * A stream whose socket died (a network switch, the phone going through a tunnel) is not an
+     * error to show: the connection itself is already reconnecting, says so, and reopens the stream
+     * with a fresh snapshot on the next generation. Showing the carrier's own text ("Software caused
+     * connection abort") for that made every Wi-Fi to mobile switch look like the harness had failed.
+     * A failure the host sent on a working socket is still shown.
+     */
+    private fun reportStreamFailure(failure: Throwable) {
+        if (failure is RemoteStreamException && failure.carrier) return
+        setConnectionError(failure.message)
+    }
+
     // ------------------------------------------------------------------ open-session fold
     /**
      * Fold one freshly-streamed event into the open session.
@@ -2155,7 +2170,7 @@ class SessionStore(
                 }.onFailure { failure ->
                     if (failure is kotlinx.coroutines.CancellationException) throw failure
                     log("session/follow ended for $sessionId", failure)
-                    setConnectionError(failure.message)
+                    reportStreamFailure(failure)
                 }
             }
         }

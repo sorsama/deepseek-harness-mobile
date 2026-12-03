@@ -93,7 +93,9 @@ class HarnessClientFactory @Inject constructor(
      * the unary client outlives both.
      */
     suspend fun muxFor(config: HostConfig): RemoteStreamMux {
-        val http = httpClient(config.relayFingerprint)
+        // The mux pings on its own, shorter interval so a link left half-open by a network switch is
+        // noticed in seconds rather than at the app-wide 20 s ping (see WsChannel.MUX_PING_INTERVAL_MS).
+        val http = WsChannel.livenessClient(httpClient(config.relayFingerprint))
         val authorization = authorizationFor(config)
         val base = config.baseUrl
         val cookie = cookieFor(config)

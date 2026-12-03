@@ -12,7 +12,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -149,6 +153,7 @@ private suspend fun defaultSleep(ms: Long) {
  * it, opened through [HostGeneration.mux].
  *
  * [start] and [stop] are idempotent. Sink exceptions are contained and never kill the loop.
+ * [reconnectNow] cuts a generation or a backoff short when the caller knows the network changed.
  *
  * [start] and [stop] are called from whatever thread the app's lifecycle happens to be on while
  * the loop itself runs on [dispatcher], so the two handles they share with it (`job` and
@@ -170,6 +175,13 @@ class ConnectionLoop(
     @Volatile
     private var current: RemoteStreamMux? = null
 
+    /** Set by [reconnectNow]; the loop consumes it to skip the backoff and start over at attempt 0. */
+    @Volatile
+    private var kicked = false
+
+    /** Wakes a backoff sleep early when [reconnectNow] is called. */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
     /** Begin the loop. Idempotent. */
     fun start() {
         if (job != null) return
@@ -185,11 +197,32 @@ class ConnectionLoop(
         closeGeneration()
     }
 
+    /**
+     * Start a fresh generation now: drop the current socket (open or still handshaking) and skip
+     * whatever backoff is left, starting over at attempt 0. A no-op when the loop is not running.
+     *
+     * For a caller that knows the link changed under the socket, such as the phone's default
+     * network moving from Wi-Fi to mobile data. The old socket is bound to the network it was opened
+     * on: it either dies at once when that network goes, or lingers until the system tears the old
+     * network down (about 30 s on Android) and dies then, mid-turn. Waiting for either is what made a
+     * quick switch look like the harness stopping. Repeated calls before the loop reacts collapse
+     * into one reconnect.
+     */
+    fun reconnectNow() {
+        if (job == null) return
+        kicked = true
+        wake.trySend(Unit)
+        closeGeneration()
+    }
+
     // ---------------------------------------------------------------- loop
 
     private suspend fun runLoop() {
         var attempt = 0
         while (currentCoroutineContext().isActive) {
+            // A kick that arrived while the last generation was ending has already been honoured by
+            // skipping the sleep below; its wake-up must not cut the next generation's backoff short.
+            wake.tryReceive()
             safeSink { sinks.onStateChange(ConnectionState.RECONNECTING) }
             when (val opened = openGeneration()) {
                 is Opened.Ok -> {
@@ -208,8 +241,31 @@ class ConnectionLoop(
                 }
             }
             if (!currentCoroutineContext().isActive) break
-            config.delay(nextBackoff(attempt))
+            if (kicked) {
+                kicked = false
+                attempt = 0
+                continue
+            }
+            if (sleepOrWake(nextBackoff(attempt))) {
+                kicked = false
+                attempt = 0
+            }
         }
+    }
+
+    /**
+     * Sleep [ms] through [LoopConfig.delay], or less if [reconnectNow] wakes it.
+     *
+     * @return true when the sleep was cut short by a wake-up.
+     */
+    private suspend fun sleepOrWake(ms: Long): Boolean = coroutineScope {
+        val sleeper = async { config.delay(ms) }
+        val woken = select {
+            sleeper.onAwait { false }
+            wake.onReceive { true }
+        }
+        sleeper.cancel()
+        woken
     }
 
     /** Outcome of one handshake attempt: the ready generation, or why it did not open. */
