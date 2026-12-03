@@ -44,7 +44,6 @@
     <string name="browser_other_app_title">Open another app?</string>
     <string name="browser_other_app_body">This page wants to open a link outside this tab:</string>
     <string name="browser_other_app_open">Open</string>
-    <string name="browser_download_notice">Downloads don\'t work in this tab. Open the page in your browser to get the file.</string>
     <string name="browser_file_notice">This tab can\'t pick files. Open the page in your browser to upload.</string>
     <string name="browser_dismiss_notice">Dismiss</string>
 </resources>

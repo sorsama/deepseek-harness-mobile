@@ -33,7 +33,7 @@ class BrowserTabState {
     /** A link the page tried to hand to another app, waiting for the reader to allow it. */
     var otherApp by mutableStateOf<String?>(null)
 
-    /** A short note under the toolbar: a download or a file picker the tab does not handle. */
+    /** A short note under the toolbar: a file picker the tab does not handle. */
     var notice by mutableStateOf<BrowserNotice?>(null)
 
     /** An address to open as soon as the tab is on screen: a link tapped in the chat. */
@@ -91,4 +91,4 @@ sealed interface BrowserProblem {
     data object Crashed : BrowserProblem
 }
 
-enum class BrowserNotice { Download, FileChooser }
+enum class BrowserNotice { FileChooser }

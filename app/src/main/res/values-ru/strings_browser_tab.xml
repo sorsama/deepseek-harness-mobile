@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">Открыть другое приложение?</string>
     <string name="browser_other_app_body">Эта страница хочет открыть ссылку вне этой вкладки:</string>
     <string name="browser_other_app_open">Открыть</string>
-    <string name="browser_download_notice">Скачивание в этой вкладке не работает. Откройте страницу в браузере, чтобы получить файл.</string>
     <string name="browser_file_notice">Эта вкладка не умеет выбирать файлы. Откройте страницу в браузере, чтобы загрузить их.</string>
     <string name="browser_dismiss_notice">Скрыть</string>
 </resources>

@@ -73,6 +73,7 @@ import com.labteto.dshmobile.core.uisync.UiSyncProtocol
 import com.labteto.dshmobile.core.uisync.UiSyncState
 import com.labteto.dshmobile.core.uisync.uiSyncAutoDiscoveryAllowed
 import com.labteto.dshmobile.core.wire.RelayTls
+import com.labteto.dshmobile.ui.web.WebDownloads
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -218,6 +219,13 @@ internal class UiAddonsHost(
 ) : DefaultLifecycleObserver, ComponentCallbacks2 {
     private val main = Handler(Looper.getMainLooper())
     private var page: Page? = null
+
+    /** Saves what an add-on page downloads (an export, say) where the reader picks; only from the page's own origin. */
+    private val downloads = WebDownloads(
+        activity = { activity },
+        cookies = { cookieManager(page?.isolated ?: false) },
+        allowed = { url -> url.toHttpUrlOrNull()?.let { originOf(it) } == page?.target?.origin },
+    )
     private var binding = UiAddonsBinding(target = null, available = null, enabled = false, phoneItems = null)
     private var presence: UiAddonsPresence? = null
     private var started = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -604,6 +612,7 @@ internal class UiAddonsHost(
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        downloads.close()
         // A discovery in progress is not ended here: the next activity (a rotation) picks it up.
         discoveryJob?.cancel()
         hiddenJob?.cancel()
@@ -1154,7 +1163,9 @@ internal class UiAddonsHost(
         // The page fills the chat pane and gets its chrome as `host/insets`. Window insets reaching the
         // view as well would shrink the page under the keyboard and count the composer twice.
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, _ -> WindowInsetsCompat.CONSUMED }
-        view.setDownloadListener { _, _, _, _, _ -> }
+        view.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            downloads.onDownload(view, url, userAgent, contentDisposition, mimeType)
+        }
     }
 
     private fun onMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri, isMainFrame: Boolean, reply: JavaScriptReplyProxy) {

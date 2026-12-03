@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">Ouvrir une autre app ?</string>
     <string name="browser_other_app_body">Cette page veut ouvrir un lien en dehors de cet onglet :</string>
     <string name="browser_other_app_open">Ouvrir</string>
-    <string name="browser_download_notice">Les téléchargements ne fonctionnent pas dans cet onglet. Ouvrez la page dans votre navigateur pour récupérer le fichier.</string>
     <string name="browser_file_notice">Cet onglet ne peut pas choisir de fichiers. Ouvrez la page dans votre navigateur pour les envoyer.</string>
     <string name="browser_dismiss_notice">Fermer</string>
 </resources>

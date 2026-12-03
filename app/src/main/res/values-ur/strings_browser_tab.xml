@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">کوئی اور ایپ کھولیں؟</string>
     <string name="browser_other_app_body">یہ صفحہ اس ٹیب سے باہر ایک لنک کھولنا چاہتا ہے:</string>
     <string name="browser_other_app_open">کھولیں</string>
-    <string name="browser_download_notice">اس ٹیب میں ڈاؤن لوڈ کام نہیں کرتے۔ فائل لینے کے لیے صفحہ اپنے براؤزر میں کھولیں۔</string>
     <string name="browser_file_notice">یہ ٹیب فائلیں نہیں چن سکتا۔ اپ لوڈ کرنے کے لیے صفحہ اپنے براؤزر میں کھولیں۔</string>
     <string name="browser_dismiss_notice">ہٹائیں</string>
 </resources>

@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">कोई दूसरा ऐप खोलें?</string>
     <string name="browser_other_app_body">यह पेज इस टैब के बाहर एक लिंक खोलना चाहता है:</string>
     <string name="browser_other_app_open">खोलें</string>
-    <string name="browser_download_notice">इस टैब में डाउनलोड काम नहीं करते। फ़ाइल पाने के लिए पेज अपने ब्राउज़र में खोलें।</string>
     <string name="browser_file_notice">यह टैब फ़ाइलें नहीं चुन सकता। अपलोड करने के लिए पेज अपने ब्राउज़र में खोलें।</string>
     <string name="browser_dismiss_notice">हटाएँ</string>
 </resources>
