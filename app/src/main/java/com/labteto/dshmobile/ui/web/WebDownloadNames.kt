@@ -1,6 +1,7 @@
 package com.labteto.dshmobile.ui.web
 
 import android.webkit.URLUtil
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 
@@ -44,6 +45,19 @@ internal object WebDownloadNames {
         val dot = clean.lastIndexOf('.')
         val ext = if (dot > 0 && clean.length - dot <= 12) clean.substring(dot) else ""
         return clean.substring(0, MAX_NAME - ext.length) + ext
+    }
+
+    /**
+     * Where a redirect from [current] points: [location] resolved against it, or null when it is
+     * missing, malformed or not `http(s)`. A move from https to http is refused, so a redirect cannot
+     * downgrade the connection.
+     */
+    fun redirectTarget(current: String, location: String?): String? {
+        if (location.isNullOrBlank()) return null
+        val from = current.toHttpUrlOrNull() ?: return null
+        val to = from.resolve(location.trim()) ?: return null
+        if (from.isHttps && !to.isHttps) return null
+        return to.toString()
     }
 
     /** Null when [url] is not a well-formed `data:` URL. */

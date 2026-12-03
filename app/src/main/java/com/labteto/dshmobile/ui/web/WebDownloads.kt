@@ -136,11 +136,9 @@ internal class WebDownloads(
             deleteQuietly(resolver, uri)
             return
         }
-        // Read on the main thread: the cookie jar belongs there.
-        val cookie = (source as? Source.Network)?.let { runCatching { cookies().getCookie(it.url) }.getOrNull() }
         scope.launch {
             val ok = try {
-                withContext(Dispatchers.IO) { write(resolver, source, uri, cookie) }
+                withContext(Dispatchers.IO) { write(resolver, source, uri) }
             } catch (e: CancellationException) {
                 withContext(NonCancellable) { deleteQuietly(resolver, uri) }
                 throw e
@@ -152,7 +150,7 @@ internal class WebDownloads(
         }
     }
 
-    private suspend fun write(resolver: ContentResolver, source: Source, uri: Uri, cookie: String?): Boolean {
+    private suspend fun write(resolver: ContentResolver, source: Source, uri: Uri): Boolean {
         val out = resolver.openOutputStream(uri, "wt") ?: return false
         return out.use { stream ->
             when (source) {
@@ -160,30 +158,48 @@ internal class WebDownloads(
                     stream.write(source.data.bytes)
                     true
                 }
-                is Source.Network -> fetch(source, cookie, stream)
+                is Source.Network -> fetch(source, stream)
                 is Source.Blob -> source.copy.pullInto(source.view, stream)
             }
         }
     }
 
-    private suspend fun fetch(source: Source.Network, cookie: String?, out: OutputStream): Boolean {
-        val request = Request.Builder().url(source.url).apply {
-            if (!source.userAgent.isNullOrBlank()) header("User-Agent", source.userAgent)
-            if (!cookie.isNullOrBlank()) header("Cookie", cookie)
-        }.build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return false
-            val body = response.body ?: return false
-            val sink = out.sink().buffer()
-            val src = body.source()
-            val chunk = okio.Buffer()
-            while (src.read(chunk, 64L * 1024) != -1L) {
-                currentCoroutineContext().ensureActive()
-                sink.write(chunk, chunk.size)
+    /**
+     * Follows redirects by hand: every hop is checked against [allowed] again and gets only the cookies
+     * stored for its own URL, so a redirect can neither leave the allowed site nor carry its cookies away.
+     * Both are read on the main thread (the page's state and the cookie jar belong there).
+     */
+    private suspend fun fetch(source: Source.Network, out: OutputStream): Boolean {
+        var url = source.url
+        repeat(MAX_HOPS + 1) {
+            val cookie: String = withContext<String>(Dispatchers.Main) {
+                if (!allowed(url)) return@withContext REFUSED
+                runCatching { cookies().getCookie(url) }.getOrNull().orEmpty()
             }
-            sink.flush()
+            if (cookie === REFUSED) return false
+            val request = Request.Builder().url(url).apply {
+                if (!source.userAgent.isNullOrBlank()) header("User-Agent", source.userAgent)
+                if (cookie.isNotBlank()) header("Cookie", cookie)
+            }.build()
+            client.newCall(request).execute().use { response ->
+                if (response.isRedirect) {
+                    url = WebDownloadNames.redirectTarget(url, response.header("Location")) ?: return false
+                    return@repeat
+                }
+                if (!response.isSuccessful) return false
+                val body = response.body ?: return false
+                val sink = out.sink().buffer()
+                val src = body.source()
+                val chunk = okio.Buffer()
+                while (src.read(chunk, 64L * 1024) != -1L) {
+                    currentCoroutineContext().ensureActive()
+                    sink.write(chunk, chunk.size)
+                }
+                sink.flush()
+                return true
+            }
         }
-        return true
+        return false
     }
 
     private fun report(context: Context, ok: Boolean) {
@@ -202,7 +218,13 @@ internal class WebDownloads(
     }
 
     private companion object {
+        const val MAX_HOPS = 5
+        /** Marks a hop [allowed] refused (compared by identity). */
+        val REFUSED = String()
+
         val DEFAULT_CLIENT: OkHttpClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()

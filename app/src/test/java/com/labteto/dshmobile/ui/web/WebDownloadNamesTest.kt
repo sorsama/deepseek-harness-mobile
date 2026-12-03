@@ -84,6 +84,21 @@ class WebDownloadNamesTest {
         assertArrayEquals("hi".toByteArray(), d.bytes)
     }
 
+    @Test fun `redirects resolve against the current url`() {
+        assertEquals("https://a.test/x/y", WebDownloadNames.redirectTarget("https://a.test/p/q", "/x/y"))
+        assertEquals("https://a.test/p/z", WebDownloadNames.redirectTarget("https://a.test/p/q", "z"))
+        assertEquals("https://b.test/f", WebDownloadNames.redirectTarget("https://a.test/p", "https://b.test/f"))
+        assertEquals("http://b.test/f", WebDownloadNames.redirectTarget("http://a.test/p", "//b.test/f"))
+    }
+
+    @Test fun `redirects that are missing, odd or downgrading are refused`() {
+        assertNull(WebDownloadNames.redirectTarget("https://a.test/", null))
+        assertNull(WebDownloadNames.redirectTarget("https://a.test/", " "))
+        assertNull(WebDownloadNames.redirectTarget("https://a.test/", "file:///etc/passwd"))
+        assertNull(WebDownloadNames.redirectTarget("https://a.test/", "intent://x"))
+        assertNull(WebDownloadNames.redirectTarget("https://a.test/", "http://a.test/f"))
+    }
+
     @Test fun `bad data urls are refused`() {
         assertNull(WebDownloadNames.decodeDataUrl("https://example.com/"))
         assertNull(WebDownloadNames.decodeDataUrl("data:text/plain;base64"))
