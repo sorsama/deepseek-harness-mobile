@@ -106,8 +106,10 @@ open class WsChannel(
          * deadline. When a network switch leaves the socket half-open (no reset ever arrives), the
          * app's general 20 s interval meant 20 to 40 s of a frozen transcript before the reconnect.
          * A ping every 5 s costs a few bytes on a link the harness already pings twice as often.
+         *
+         * The value is shared with the iOS socket: it is [com.labteto.dshmobile.core.wire.MUX_PING_INTERVAL_MS].
          */
-        const val MUX_PING_INTERVAL_MS = 5_000L
+        const val MUX_PING_INTERVAL_MS = com.labteto.dshmobile.core.wire.MUX_PING_INTERVAL_MS
 
         /** [client] with the mux's own ping interval; shares its connection pool and dispatcher. */
         fun livenessClient(client: OkHttpClient, pingIntervalMs: Long = MUX_PING_INTERVAL_MS): OkHttpClient =
