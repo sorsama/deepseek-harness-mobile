@@ -12,6 +12,7 @@ import com.labteto.dshmobile.connection.harnessBaseUrl
 import com.labteto.dshmobile.connection.probeOutcomeOf
 import com.labteto.dshmobile.core.wire.ConnectionLoop
 import com.labteto.dshmobile.core.wire.ConnectionState
+import com.labteto.dshmobile.core.wire.DefaultNetworkWatch
 import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.GenerationFailure
 import com.labteto.dshmobile.core.wire.HandshakeStep
@@ -32,6 +33,7 @@ import com.labteto.dshmobile.core.wire.dto.REMOTE_STREAM_MUX_PATH
 import com.labteto.dshmobile.core.wire.dto.RemoteEventFrame
 import com.labteto.dshmobile.core.wire.platformMuxSocketFactory
 import com.labteto.dshmobile.data.SessionStore
+import com.labteto.dshmobile.models.isLoopbackHost
 import com.labteto.dshmobile.ui.screens.connect.ConnectController
 import com.labteto.dshmobile.ui.screens.connect.ConnectFailure
 import com.labteto.dshmobile.ui.screens.connect.ConnectFeatures
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import platform.Foundation.NSProcessInfo
 
 /*
  * The iOS halves of the ports `ConnectController` asks for (ConnectPorts.kt in commonMain): the
@@ -250,6 +253,7 @@ internal class IosConnectionLink(
         }
 
         override fun onConnected(generation: HostGeneration) {
+            connectedAt = openingSince
             this@IosConnectionLink.generation = generation
             val host = activeHost
             if (host != null) {
@@ -289,6 +293,7 @@ internal class IosConnectionLink(
         }
 
         override fun onHandshakeStep(step: HandshakeStep) {
+            if (step == HandshakeStep.OPENING_MUX) openingSince = uptimeMs()
             val stage = when (step) {
                 HandshakeStep.OPENING_MUX -> ConnectStage.OpeningStreams
                 HandshakeStep.AWAITING_READY -> ConnectStage.Verifying
@@ -328,6 +333,7 @@ internal class IosConnectionLink(
 
     /** Stop the loop but keep the failure on screen: pairing again is the fix, and the screen has to say so. */
     private fun stopRetrying() {
+        unwatchDefaultNetwork()
         loop?.stop()
         loop = null
         _state.value = _state.value.copy(phase = ConnectionPhase.DISCONNECTED, stage = ConnectStage.Idle, attempts = 0)
@@ -380,7 +386,58 @@ internal class IosConnectionLink(
         val next = ConnectionLoop(muxFactory = { RemoteStreamMux(socketFactory) }, sinks = sinks, config = LoopConfig())
         loop = next
         next.start()
+        watchDefaultNetwork(config)
     }
+
+    /** The path monitor and the debouncer behind it, while a connection to a host reached over a network is wanted. */
+    private var networkMonitor: IosDefaultNetwork? = null
+
+    /**
+     * [uptimeMs] when the current generation started opening its socket ([openingSince]), and the same
+     * reading carried over to the generation that connected ([connectedAt]). A socket opened after the
+     * default network changed is bound to the new network; one opened before it is not, even if its
+     * handshake finished later.
+     */
+    @Volatile
+    private var openingSince = 0L
+
+    @Volatile
+    private var connectedAt = 0L
+
+    /**
+     * Reconnect as soon as the phone's default network changes (Wi-Fi to mobile data and back), as the
+     * Android `ConnectionManager` does with `registerDefaultNetworkCallback`.
+     *
+     * Without this a quick switch cost two drops: the socket died with the old network, the loop
+     * reconnected after its backoff over whatever network was the default at that instant, and when the
+     * preferred network came back the old one was torn down under the socket a second time, mid-turn.
+     * Reconnecting on the change itself moves the socket to the new network once, with the backoff reset.
+     *
+     * Skipped for a harness on this device (the simulator's 127.0.0.1, a port forward on localhost): a
+     * loopback socket does not ride any network.
+     */
+    private fun watchDefaultNetwork(host: HostConfig) {
+        unwatchDefaultNetwork()
+        if (host.isLoopback || isLoopbackHost(host.host)) return
+        val watch = DefaultNetworkWatch(scope, clock = this::uptimeMs) { changedAt ->
+            // A generation whose socket was opened after the change rides the new default network already
+            // (the loop often gets there first when the old network died outright), so dropping it would
+            // only cost a second reconnect.
+            if (_state.value.phase == ConnectionPhase.CONNECTED && connectedAt >= changedAt) return@DefaultNetworkWatch
+            loop?.reconnectNow()
+        }
+        val monitor = IosDefaultNetwork(watch)
+        networkMonitor = monitor
+        monitor.start()
+    }
+
+    private fun unwatchDefaultNetwork() {
+        networkMonitor?.stop()
+        networkMonitor = null
+    }
+
+    /** Milliseconds since the device started, not counting sleep and unaffected by clock changes. */
+    private fun uptimeMs(): Long = (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
 
     /**
      * Start a fresh generation for the active host. The DshApp calls it when the app comes back from the background,
@@ -402,6 +459,7 @@ internal class IosConnectionLink(
     }
 
     override fun disconnect() {
+        unwatchDefaultNetwork()
         loop?.stop()
         loop = null
         activeHost = null

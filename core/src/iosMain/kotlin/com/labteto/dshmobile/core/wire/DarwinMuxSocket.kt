@@ -83,9 +83,16 @@ import platform.darwin.NSObject
  * creates one.
  *
  * **Keep-alive.** The harness sends RFC 6455 pings and the peer must answer. `NSURLSessionWebSocketTask`
- * answers them below the API (there is no way to see one: its only ping call, `sendPingWithPongReceiveHandler`,
- * is the client's own), so there is no application-level heartbeat here either. `HarnessContractTest`
- * proves it on a simulator against a server that disconnects a client that does not pong.
+ * answers them below the API (there is no way to see one), and `HarnessContractTest` proves it on a
+ * simulator against a server that disconnects a client that does not pong. That covers the host's side
+ * only: a link that died without a reset (the phone switched from Wi-Fi to mobile data and no RST ever
+ * came) stays silent, and `NSURLSession` would notice only when TCP gave up, minutes later. So the
+ * socket also pings the host itself, every [pingIntervalMs] (5 s by default, the OkHttp carrier's
+ * interval), with the task's own `sendPingWithPongReceiveHandler`. A ping still unanswered when the
+ * next one is due ends the socket with a timeout, so a dead link is replaced in 5 to 10 s. The decision
+ * is [MuxLiveness], which holds no clock and is unit tested; this class only starts the timer, hops each
+ * tick and each answer onto the delegate queue so they are ordered with the delegate's own events, and
+ * reports. Zero or less turns the pings off.
  *
  * **Pinning.** [pinnedSpkiSha256] and [observedKey] are the relay's trust decision, applied by the same
  * challenge handlers `darwinHttpClient` gives its unary calls ([pinnedChallengeHandler],
@@ -107,6 +114,7 @@ class DarwinMuxSocket(
     private val connectTimeoutMs: Long = 30_000,
     pinnedSpkiSha256: String? = null,
     observedKey: ObservedKey? = null,
+    private val pingIntervalMs: Long = MUX_PING_INTERVAL_MS,
 ) : MuxSocket {
 
     private val target = resolveDarwinMuxTarget(url, pinnedSpkiSha256, observedKey)
@@ -141,6 +149,9 @@ class DarwinMuxSocket(
 
     /** Bytes accepted by [send] and not yet written, against the 16 MiB cap. */
     private val queuedBytes = atomic(0L)
+
+    /** The ping bookkeeping of the open socket; only touched on the delegate queue. */
+    private val liveness = MuxLiveness()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -222,6 +233,10 @@ class DarwinMuxSocket(
         if (state.value != RUNNING || !opened.compareAndSet(false, true)) return
         guarded("onOpen") { sink.onOpen() }
         if (state.value == RUNNING) receiveNext(task)
+        val current = live.value
+        if (state.value == RUNNING && current != null && pingIntervalMs > 0) {
+            scope.launch { pingLoop(current) }
+        }
     }
 
     internal fun delegateClosed(code: NSURLSessionWebSocketCloseCode) {
@@ -387,6 +402,51 @@ class DarwinMuxSocket(
             DarwinSocketException(TransportFailure.TIMEOUT, "the WebSocket handshake did not complete within $connectTimeoutMs ms"),
             "handshake deadline",
         )
+    }
+
+    // ---------------------------------------------------------------- the liveness clock
+
+    /**
+     * Pings the host every [pingIntervalMs] once the socket is open. Each tick hops onto the delegate
+     * queue before it decides anything, as the handshake clock does. The loop ends when [teardown]
+     * cancels [scope], which every way of ending the socket does.
+     */
+    private suspend fun pingLoop(current: Live) {
+        while (true) {
+            delay(pingIntervalMs)
+            current.queue.addOperationWithBlock { pingTick(current) }
+        }
+    }
+
+    private fun pingTick(current: Live) {
+        if (state.value != RUNNING || !opened.value) return
+        when (val verdict = liveness.tick()) {
+            is MuxLiveness.Verdict.Ping -> {
+                trace("ping ${verdict.seq} sent")
+                current.task.sendPingWithPongReceiveHandler { error ->
+                    // The result arrives on a queue of the system's choosing; order it with the rest.
+                    current.queue.addOperationWithBlock { pongArrived(verdict.seq, error) }
+                }
+            }
+            MuxLiveness.Verdict.Dead -> {
+                trace("ping missed, no pong within $pingIntervalMs ms")
+                finish(
+                    DarwinSocketException(TransportFailure.TIMEOUT, "no pong from the host within $pingIntervalMs ms"),
+                    "liveness",
+                )
+            }
+        }
+    }
+
+    private fun pongArrived(seq: Long, error: NSError?) {
+        if (error != null) {
+            // A failed ping has failed the connection, and the receive loop and the task's own completion
+            // say so; a missed answer is the next tick's business.
+            trace("ping $seq failed: ${describe(error)}")
+            return
+        }
+        trace("pong $seq")
+        liveness.pongReceived(seq)
     }
 
     /** The HTTP status the task's response carries, or null while it has none. */

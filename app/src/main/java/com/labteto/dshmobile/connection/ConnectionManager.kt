@@ -2,9 +2,13 @@ package com.labteto.dshmobile.connection
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.labteto.dshmobile.core.wire.ConnectionLoop
 import com.labteto.dshmobile.core.wire.ConnectionState
+import com.labteto.dshmobile.core.wire.DefaultNetworkWatch
 import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.dto.HostDescription
 import com.labteto.dshmobile.core.wire.LoopConfig
@@ -79,6 +83,7 @@ class ConnectionManager @Inject constructor(
         }
 
         override fun onConnected(generation: HostGeneration) {
+            connectedAt = openingSince
             this@ConnectionManager.generation = generation
             val host = activeHost
             if (host != null) scope.launch { hostsStore.touchHost(host.id) }
@@ -114,6 +119,7 @@ class ConnectionManager @Inject constructor(
         }
 
         override fun onHandshakeStep(step: HandshakeStep) {
+            if (step == HandshakeStep.OPENING_MUX) openingSince = SystemClock.elapsedRealtime()
             val stage = when (step) {
                 HandshakeStep.OPENING_MUX -> ConnectStage.OpeningStreams
                 HandshakeStep.AWAITING_READY -> ConnectStage.Verifying
@@ -154,10 +160,12 @@ class ConnectionManager @Inject constructor(
         val loop = ConnectionLoop(muxFactory(config), sinks, LoopConfig())
         this.loop = loop
         loop.start()
+        watchDefaultNetwork(config)
         hostsStore.upsertHost(config)
     }
 
     override fun disconnect() {
+        unwatchDefaultNetwork()
         loop?.stop()
         loop = null
         api = null
@@ -177,8 +185,81 @@ class ConnectionManager @Inject constructor(
             // when that is most likely to have happened.
             api = clientFactory.clientFor(host)
             loop = ConnectionLoop(muxFactory(host), sinks, LoopConfig()).also { it.start() }
+            watchDefaultNetwork(host)
         }
     }
+
+    /** The registered default-network callback, while a connection to a non-loopback host is wanted. */
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var networkWatch: DefaultNetworkWatch? = null
+
+    /**
+     * `elapsedRealtime` when the current generation started opening its socket. A socket opened after
+     * the default network changed is bound to the new network; one opened before it is not, even if
+     * its handshake finished later.
+     */
+    @Volatile
+    private var connectedAt = 0L
+
+    @Volatile
+    private var openingSince = 0L
+
+    /**
+     * Reconnect as soon as the phone's default network changes (Wi-Fi to mobile data and back).
+     *
+     * Without this a quick switch cost two drops: the socket died with the old network, the loop
+     * reconnected after its backoff over whatever network was default at that instant, and when the
+     * preferred network came back the system kept the other one lingering for 30 s and then killed
+     * the socket on it a second time, mid-turn. Reconnecting on the change itself moves the socket to
+     * the new network once, with the backoff reset.
+     *
+     * Skipped for a harness on this phone: a loopback socket does not ride any network.
+     */
+    private fun watchDefaultNetwork(host: HostConfig) {
+        unwatchDefaultNetwork()
+        if (isOnThisPhone(host)) return
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
+        val watch = DefaultNetworkWatch(scope, clock = SystemClock::elapsedRealtime) { changedAt ->
+            // A generation whose socket was opened after the change rides the new default network
+            // already (the loop often gets there first when the old network died outright), so
+            // dropping it would only cost a second reconnect.
+            if (_state.value.phase == ConnectionPhase.CONNECTED && connectedAt >= changedAt) {
+                android.util.Log.i(TAG, "default network changed; the connection already uses it")
+            } else {
+                android.util.Log.i(TAG, "default network changed; reconnecting now")
+                loop?.reconnectNow()
+            }
+        }
+        // Default-network callbacks arrive one at a time on the system's connectivity thread, which is
+        // what DefaultNetworkWatch needs. Capability and link-property updates are not overridden: a
+        // network gaining or losing "validated" is not a reason to drop a working socket.
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = watch.onAvailable(network.toString())
+
+            override fun onLost(network: Network) = watch.onLost(network.toString())
+        }
+        try {
+            connectivity.registerDefaultNetworkCallback(callback)
+        } catch (e: RuntimeException) {
+            // Android caps callbacks per app (TooManyRequestsException) and a refused registration must
+            // not stop the connection; the loop still reconnects on its own, only later.
+            android.util.Log.w(TAG, "default network callback refused: ${e.javaClass.simpleName}")
+            return
+        }
+        networkCallback = callback
+        networkWatch = watch
+    }
+
+    private fun unwatchDefaultNetwork() {
+        networkWatch?.cancel()
+        networkWatch = null
+        val callback = networkCallback ?: return
+        networkCallback = null
+        runCatching { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback) }
+    }
+
+    private fun isOnThisPhone(host: HostConfig): Boolean =
+        host.isLoopback || host.host.trim('[', ']').lowercase() in LOOPBACK_NAMES
 
     /**
      * A per-generation mux builder for [host].
@@ -223,6 +304,7 @@ class ConnectionManager @Inject constructor(
      * the user needs in order to know that pairing again is the fix.
      */
     private fun stopRetrying() {
+        unwatchDefaultNetwork()
         loop?.stop()
         loop = null
         _state.value = _state.value.copy(
@@ -289,4 +371,11 @@ class ConnectionManager @Inject constructor(
 
     private fun <T> runBlockingRead(block: suspend () -> T): T =
         kotlinx.coroutines.runBlocking { block() }
+
+    private companion object {
+        const val TAG = "ConnectionManager"
+
+        /** Host names that reach this phone itself, so no network change can affect them. */
+        val LOOPBACK_NAMES = setOf("127.0.0.1", "localhost", "::1")
+    }
 }
