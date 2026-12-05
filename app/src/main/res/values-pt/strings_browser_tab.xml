@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">Abrir outro app?</string>
     <string name="browser_other_app_body">Esta página quer abrir um link fora desta aba:</string>
     <string name="browser_other_app_open">Abrir</string>
-    <string name="browser_download_notice">Downloads não funcionam nesta aba. Abra a página no seu navegador para baixar o arquivo.</string>
     <string name="browser_file_notice">Esta aba não consegue escolher arquivos. Abra a página no seu navegador para enviar.</string>
     <string name="browser_dismiss_notice">Dispensar</string>
 </resources>

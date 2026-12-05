@@ -26,6 +26,7 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.labteto.dshmobile.ui.web.BlobCopy
+import com.labteto.dshmobile.ui.web.WebDownloads
 
 /**
  * The workspace Browser tab's web view, owned by the open panel.
@@ -54,8 +57,8 @@ import androidx.webkit.WebViewFeature
  * does not get:
  *  - no JavaScript interface: nothing in the app is callable from the page;
  *  - no file or content access, no file-URL universal access, no mixed content, no geolocation, no
- *    camera or microphone (every permission request is denied), no file chooser, no downloads, no
- *    second window;
+ *    camera or microphone (every permission request is denied), no file chooser, no second window;
+ *    a download is saved only where the reader picks ([WebDownloads]), with no bridge into the page;
  *  - nothing of the app's: the harness, relay and pairing credentials live in OkHttp and the Android
  *    Keystore, never in a web view, and this view keeps its cookies and storage in a WebView profile
  *    of its own ([BrowserProfile]);
@@ -84,6 +87,13 @@ internal class BrowserViewHolder(private val context: Context, private val state
 
     /** The URL of the main-frame load in progress, to tell a page's certificate error from a resource's. */
     private var mainUrl: String? = null
+
+    /** Saves what the page downloads, to a place the reader picks; cancelled with the panel. */
+    private val downloads = WebDownloads(
+        activity = { context.findActivity() as? ComponentActivity },
+        cookies = { BrowserProfile.cookieManager(isolated) },
+        allowed = { gate(it) == null },
+    )
 
     /**
      * The panel's web view. Null before the first page, after its renderer died and once the panel
@@ -166,6 +176,7 @@ internal class BrowserViewHolder(private val context: Context, private val state
      * view, once, and forgets the page ([BrowserTabState.closePage]). Safe to call again.
      */
     fun destroy() {
+        downloads.close()
         slot.close()
         gate = { null }
         mainUrl = null
@@ -216,7 +227,13 @@ internal class BrowserViewHolder(private val context: Context, private val state
             safeBrowsingEnabled = true
         }
         if (!isolated) CookieManager.getInstance().setAcceptThirdPartyCookies(v, false)
-        v.setDownloadListener { _, _, _, _, _ -> state.notice = BrowserNotice.Download }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            // Lets a blob download still be read when the page revoked its URL right after the click.
+            runCatching { WebViewCompat.addDocumentStartJavaScript(v, BlobCopy.PAGE_SHIM, setOf("*")) }
+        }
+        v.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            downloads.onDownload(v, url, userAgent, contentDisposition, mimeType)
+        }
         v.webViewClient = Client()
         v.webChromeClient = Chrome()
     }
@@ -250,6 +267,10 @@ internal class BrowserViewHolder(private val context: Context, private val state
             state.loading = true
             state.problem = null
             state.title = null
+            // A WebView too old for document-start scripts gets the blob shim as the page starts instead.
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                view?.evaluateJavascript(BlobCopy.PAGE_SHIM, null)
+            }
             url?.let { state.url = it; mainUrl = it }
             syncHistory(view)
         }
@@ -398,6 +419,11 @@ internal object BrowserProfile {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return false
         return runCatching { WebViewCompat.setProfile(view, NAME); true }.getOrDefault(false)
     }
+
+    /** The cookie jar the tab's pages use: its own profile's, or the default one on a WebView without profiles. */
+    @SuppressLint("RequiresFeature")
+    fun cookieManager(isolated: Boolean): CookieManager =
+        if (isolated) ProfileStore.getInstance().getOrCreateProfile(NAME).cookieManager else CookieManager.getInstance()
 
     fun clear(isolated: Boolean) {
         if (isolated && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {

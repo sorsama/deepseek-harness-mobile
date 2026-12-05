@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">要打开其他应用吗？</string>
     <string name="browser_other_app_body">此页面想在这个标签页之外打开一个链接：</string>
     <string name="browser_other_app_open">打开</string>
-    <string name="browser_download_notice">此标签页不支持下载。请在浏览器中打开页面来获取文件。</string>
     <string name="browser_file_notice">此标签页无法选择文件。请在浏览器中打开页面来上传。</string>
     <string name="browser_dismiss_notice">知道了</string>
 </resources>
