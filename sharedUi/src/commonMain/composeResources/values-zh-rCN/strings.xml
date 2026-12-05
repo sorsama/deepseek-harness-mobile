@@ -44,6 +44,7 @@
     <string name="chat_context_tools">工具</string>
     <string name="chat_context_used">已使用 %1$d%% 上下文</string>
     <string name="chat_copy_message">复制消息</string>
+    <string name="chat_quote_message">引用消息</string>
     <string name="chat_details_title">详情</string>
     <string name="chat_empty_hint">发送一条消息即可开始新回合。</string>
     <string name="chat_empty_title">开始使用你的 harness</string>

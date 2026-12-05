@@ -103,6 +103,7 @@ import com.labteto.dshmobile.shared.resources.chat_feedback_down
 import com.labteto.dshmobile.shared.resources.chat_feedback_up
 import com.labteto.dshmobile.shared.resources.chat_max_tokens
 import com.labteto.dshmobile.shared.resources.chat_output_placeholder
+import com.labteto.dshmobile.shared.resources.chat_quote_message
 import com.labteto.dshmobile.shared.resources.chat_retry_scheduled
 import com.labteto.dshmobile.shared.resources.chat_retrying
 import com.labteto.dshmobile.shared.resources.chat_stopped
@@ -149,6 +150,12 @@ data class ChatNodeContext(
     val onRewindTo: ((Long, String) -> Unit)? = null,
     /** Adds an `@` mention of a workspace path to the composer; null where there is no composer. */
     val onMention: ((path: String, folder: Boolean) -> Unit)? = null,
+    /**
+     * Quotes a message into the composer as a Markdown blockquote; null where there is no composer.
+     * A quotation is how a reader answers one passage instead of the whole reply, and how the web
+     * GUI has always worked: the quoted words travel with the question that follows them.
+     */
+    val onQuote: ((String) -> Unit)? = null,
     /**
      * Where assistant messages keep their open/closed state so it survives a reply settling. Null
      * falls back to state local to the row, which is right where the rows are short-lived.
@@ -388,6 +395,9 @@ private fun UserMessageBubble(node: UserMessageNode, text: String, context: Chat
         val actions = buildList {
             add(HoldAction(stringResource(Res.string.common_copy), DsIcons.ContentCopy) { copy(text) })
             add(HoldAction(stringResource(Res.string.hold_select_text), DsIcons.TextFields) { selecting = true })
+            context.onQuote?.let { quote ->
+                add(HoldAction(stringResource(Res.string.chat_quote_message), DsIcons.FormatQuote) { quote(text) })
+            }
             context.onEditPrompt?.let { edit ->
                 add(
                     HoldAction(
@@ -536,6 +546,11 @@ private fun MessageActionsRow(node: AssistantMessageNode, context: ChatNodeConte
     ) {
         ActionIcon(DsIcons.ContentCopyFilled, stringResource(Res.string.chat_copy_message)) {
             copy(node.plainText)
+        }
+        context.onQuote?.let { quote ->
+            ActionIcon(DsIcons.FormatQuote, stringResource(Res.string.chat_quote_message)) {
+                quote(node.plainText)
+            }
         }
         context.onBranchFrom?.let { branch ->
             ActionIcon(DsIcons.CallSplit, stringResource(Res.string.chat_branch_message)) {
