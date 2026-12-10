@@ -134,6 +134,14 @@ fun resetOps(view: SettingsNamespaceView?, keys: Collection<String>): List<Setti
  * settings and `web-deepseek-api` the Search API's; the page edits the endpoint and the limit of
  * whichever is selected. The key is neither: it goes through the credentials domain, under the
  * reference the selected section names.
+ *
+ * Harness 0.2.2-rc.2 changed the Search API's section. It no longer has an endpoint or a key of its
+ * own to edit here (`baseURL`, `apiKeyEnv` and the inline `apiKey` are gone): `searchBilling` and
+ * `fetchBilling` choose which DeepSeek credential each call is sent with, the signed-in account or
+ * the DeepSeek API key the Models screen already manages. So on such a harness the page offers
+ * those two choices and no key. Its `web.searchProvider` may also be unset, which there means the
+ * harness picks by the model in use; the switch reads that as off and still writes both providers
+ * outright when it is used. Which shape a harness has is read from the section's own schema.
  */
 object WebSearchRules {
     const val SEARCH_API = "deepseek-search-api"
@@ -143,6 +151,8 @@ object WebSearchRules {
 
     private const val SEARCH = "searchProvider"
     private const val FETCH = "fetchProvider"
+    private const val SEARCH_BILLING = "searchBilling"
+    private const val FETCH_BILLING = "fetchBilling"
 
     /** The switch exists only while the harness serves the selection and the Search API's section. */
     fun switchAvailable(served: Map<String, SettingsNamespaceView>): Boolean =
@@ -155,6 +165,20 @@ object WebSearchRules {
     /** The namespace holding the selected API's endpoint. */
     fun sectionNamespace(searchApi: Boolean): String =
         if (searchApi) SettingsNamespaces.WEB_API else SettingsNamespaces.WEB_SEARCH
+
+    /**
+     * The section's fields this page offers, in the order it draws them. A field the harness's
+     * schema does not have is simply not drawn, which is how both shapes of the Search API's
+     * section share one list.
+     */
+    fun sectionFieldKeys(searchApi: Boolean): List<String> =
+        if (searchApi) listOf("baseURL", "count", SEARCH_BILLING, FETCH_BILLING) else listOf("baseURL", "maxUses")
+
+    /**
+     * Whether the Search API's section, given its field names, chooses its credential by billing
+     * (harness 0.2.2-rc.2) instead of naming a key. The page then has no key of its own to store.
+     */
+    fun billsByChoice(sectionFields: Set<String>): Boolean = SEARCH_BILLING in sectionFields
 
     /** The credential reference the section names, or the providers' default. */
     fun keyRef(section: SettingsNamespaceView?): String =

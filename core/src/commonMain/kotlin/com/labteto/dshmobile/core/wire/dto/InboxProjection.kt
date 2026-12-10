@@ -1,5 +1,6 @@
 package com.labteto.dshmobile.core.wire.dto
 
+import com.labteto.dshmobile.core.session.RETRY_SOURCE_KIND
 import com.labteto.dshmobile.core.wire.WireJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -67,6 +68,9 @@ object InboxProjection {
             val decoded = runCatching {
                 WireJson.decodeFromJsonElement(MessageData.serializer(), message)
             }.getOrNull() ?: return@mapNotNull null
+            // A request to continue a failed turn (harness 0.2.2-rc.2) waits here as a message
+            // with no content. It is not something a person wrote to edit, reorder or withdraw.
+            if (decoded.content.isEmpty() && sourceKind(message) == RETRY_SOURCE_KIND) return@mapNotNull null
             QueuedInboxItem(id = decoded.id, placement = placement(message), message = decoded)
         }
     }
@@ -79,8 +83,9 @@ object InboxProjection {
      * kind. Anything unrecognised reads as context, which is the conservative half: presenting a
      * plugin's injected note as if the person had typed it is the worse mistake.
      */
-    private fun stepPlacement(message: JsonObject): String {
-        val kind = (message["source"] as? JsonObject)?.get("kind")?.jsonPrimitive?.contentOrNull
-        return if (kind == "user") STEERING else CONTEXT
-    }
+    private fun stepPlacement(message: JsonObject): String =
+        if (sourceKind(message) == "user") STEERING else CONTEXT
+
+    private fun sourceKind(message: JsonObject): String? =
+        (message["source"] as? JsonObject)?.get("kind")?.jsonPrimitive?.contentOrNull
 }

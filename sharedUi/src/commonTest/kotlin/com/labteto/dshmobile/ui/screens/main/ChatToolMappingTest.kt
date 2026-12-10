@@ -242,6 +242,16 @@ class ChatToolMappingTest {
     }
 
     @Test
+    fun `a subagent receipt that names its child keeps the name for the catalog to resolve`() {
+        // tool-subagent/src/index.ts at 0.2.2-rc.5: `started subagent ${value.name}`, where the name
+        // is one segment for a child of the root session and a slash path deeper in the tree.
+        assertEquals("agent-1", (card("subagent", subagentArgs, result("started subagent agent-1")) as SubagentCard).childId)
+        val nested = card("subagent", subagentArgs, result("started subagent reviewer/checker")) as SubagentCard
+        assertEquals(SubagentPhase.Started, nested.phase)
+        assertEquals("reviewer/checker", nested.childId)
+    }
+
+    @Test
     fun `a subagent call is starting until its result and failed on an error`() {
         assertEquals(SubagentPhase.Starting, (card("subagent", subagentArgs) as SubagentCard).phase)
         val failed = card("subagent", subagentArgs, result("Error: subagent tool requires a calling agent", isError = true)) as SubagentCard

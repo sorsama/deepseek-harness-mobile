@@ -37,6 +37,14 @@ class ChatNodeVisibilityTest {
             argumentsJson = "{\"path\":\"src/ทดสอบ")),
     )
 
+    @Test fun `a request to continue a failed turn draws no row of its own`() {
+        // Harness 0.2.2-rc.2 records the request as a user message with no content, `source.kind`
+        // `retry`. The turn it starts is what shows; an empty row would only be a gap.
+        val retry = UserMessageNode(seq = 9, messageId = "m-retry", blocks = emptyList(), sourceKind = "retry")
+        assertFalse(retry.rendersContent())
+        assertEquals(emptyList(), renderableChatNodes(listOf(retry), running = false))
+    }
+
     @Test fun `tool-only streaming node reaches the transcript before execution`() {
         val node = streamingTool()
         assertEquals(listOf(node), renderableChatNodes(listOf(node), running = true))

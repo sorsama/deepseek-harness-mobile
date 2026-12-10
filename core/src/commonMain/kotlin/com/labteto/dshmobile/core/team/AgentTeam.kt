@@ -1,5 +1,8 @@
 package com.labteto.dshmobile.core.team
 
+import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
+import com.labteto.dshmobile.core.wire.dto.subagentEntryId
+import com.labteto.dshmobile.core.wire.dto.subagentEntryName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -12,10 +15,16 @@ import kotlinx.serialization.json.longOrNull
  * The experimental Agent Teams view, read from the Lead session's `agentTeam` projection.
  *
  * Ported from `packages/experimental/agent-team/src/projection.ts` (`teamProjectionSchema`, the
- * wire view) and `src/types.ts` in harness 0.2.1-rc.2. The projection is the feature's whole
- * client-facing protocol: the host registers no Team RPC, and the official web panel is
- * read-only. A host without the Agent Teams bundle switched on publishes no such key, which is
- * what [parseAgentTeam] answers null for.
+ * wire view) and `src/types.ts` in harness 0.2.1-rc.2. The projection is what this client reads of
+ * the feature, and the official web panel is read-only. A host without the Agent Teams bundle
+ * switched on publishes no such key, which is what [parseAgentTeam] answers null for.
+ *
+ * Harness 0.2.2-rc.2 (`packages/team/agent-team`) reshaped it. Teams became a mode of every
+ * session, so the key is always published and says whether the mode is on:
+ * `{enabled, tasks, failure?}`. The roster left the projection: a team's members are the session's
+ * subagents, which the `subagentCatalog` projection already lists by name, and a task names its
+ * owner by session id (`ownerId`) with the agent path as `ownerName`. Both shapes are read; the
+ * `enabled` key tells them apart, and [withCatalogRoster] supplies the newer one's members.
  */
 const val AGENT_TEAM_PROJECTION: String = "agentTeam"
 
@@ -46,8 +55,14 @@ data class TeamTask(
     val status: TeamTaskStatus,
     val blockedBy: List<String> = emptyList(),
     val writeScopes: List<String> = emptyList(),
-    /** The owner's roster name (`lead` for the Lead); absent while nobody has claimed the task. */
+    /**
+     * The owner's roster name (`lead` for the Lead) through harness 0.2.2-rc.1. From rc.2 it is the
+     * owner's agent path (`reviewer`, `reviewer/checker`), which the Lead itself does not have.
+     * Absent while nobody has claimed the task.
+     */
     val ownerName: String? = null,
+    /** The owner's session id (harness 0.2.2-rc.2); the older projection names owners only. */
+    val ownerId: String? = null,
     /** Pending with every blocker completed: the host's own readiness, not recomputed here. */
     val ready: Boolean = false,
     /** Advisory overlap notes in the host's own words (English), e.g. `write scopes overlap with task-1`. */
@@ -59,6 +74,11 @@ data class AgentTeam(
     val members: List<TeamMember>,
     val tasks: List<TeamTask>,
     val failure: String? = null,
+    /**
+     * Whether the projection carries its own roster, which only a harness before 0.2.2-rc.2 does.
+     * False means the members are the session's subagents; see [withCatalogRoster].
+     */
+    val ownRoster: Boolean = true,
 ) {
     val teammates: List<TeamMember> get() = members.filter { it.role != TeamRole.LEAD }
 
@@ -67,15 +87,43 @@ data class AgentTeam(
 }
 
 /**
- * Decode an `agentTeam` projection value. Null when the value is absent or not an object, which
- * is how a host without Agent Teams looks. Rows without an id are dropped, as are deleted tasks;
- * unknown enum words decode as `UNKNOWN` rather than failing the whole view.
+ * Decode an `agentTeam` projection value. Null when there is no team to show: the value is absent
+ * or not an object, which is how a host without Agent Teams looks, or it is the newer shape with
+ * the mode switched off (`enabled: false`), which is how every ordinary session looks from harness
+ * 0.2.2-rc.2. Rows without an id are dropped, as are deleted tasks; unknown enum words decode as
+ * `UNKNOWN` rather than failing the whole view.
  */
 fun parseAgentTeam(value: JsonElement?): AgentTeam? {
     val root = value as? JsonObject ?: return null
+    // Only the newer shape has the key, and there it is the whole answer to "is there a team".
+    val enabled = (root["enabled"] as? JsonPrimitive)?.booleanOrNull
+    if (enabled == false) return null
     val members = (root["members"] as? JsonArray).orEmpty().mapNotNull { parseMember(it) }
     val tasks = (root["tasks"] as? JsonArray).orEmpty().mapNotNull { parseTask(it) }
-    return AgentTeam(members = members, tasks = tasks, failure = root.string("failure"))
+    return AgentTeam(members = members, tasks = tasks, failure = root.string("failure"), ownRoster = enabled == null)
+}
+
+/** The Lead's roster name, as the older projection writes it and as this client names it itself. */
+const val TEAM_LEAD_NAME: String = "lead"
+
+/**
+ * The team with its members, for the Lead session [leadId] and its subagent [children].
+ *
+ * A projection that carries its own roster is returned as it is. The newer one does not, so the
+ * roster is built the way the official panel shows it: the Lead, then the session's subagents the
+ * harness gave a name to, which is every child its agents can address. A one-shot child has no
+ * name and is not a teammate. The catalog says nothing of a child's lifecycle, so each reads as
+ * active and its session's own activity decides between running and idle.
+ */
+fun AgentTeam.withCatalogRoster(leadId: String?, children: List<SubagentListEntry>): AgentTeam {
+    if (ownRoster) return this
+    val lead = leadId?.let { TeamMember(it, TEAM_LEAD_NAME, TeamRole.LEAD, TeamMemberPhase.ACTIVE) }
+    val teammates = children.mapNotNull { child ->
+        val id = subagentEntryId(child) ?: return@mapNotNull null
+        val name = subagentEntryName(child)?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        TeamMember(id, name, TeamRole.TEAMMATE, TeamMemberPhase.ACTIVE)
+    }
+    return copy(members = listOfNotNull(lead) + teammates)
 }
 
 private fun parseMember(element: JsonElement): TeamMember? {
@@ -118,6 +166,7 @@ private fun parseTask(element: JsonElement): TeamTask? {
         blockedBy = obj.strings("blockedBy"),
         writeScopes = obj.strings("writeScopes"),
         ownerName = obj.string("ownerName")?.takeIf { it.isNotEmpty() },
+        ownerId = obj.string("ownerId")?.takeIf { it.isNotEmpty() },
         ready = (obj["ready"] as? JsonPrimitive)?.booleanOrNull ?: false,
         writeScopeWarnings = obj.strings("writeScopeWarnings"),
     )
@@ -188,13 +237,26 @@ fun teamMemberRows(
             member.role == TeamRole.TEAMMATE &&
             member.phase == TeamMemberPhase.ACTIVE &&
             member.id in continuableLabels,
-        openTasks = team.tasks.count { it.ownerName == member.name && it.status != TeamTaskStatus.COMPLETED },
+        openTasks = team.tasks.count { teamMemberOwns(member, it) && it.status != TeamTaskStatus.COMPLETED },
     )
 }
 
-/** The roster member that owns [task], matched by name as the host derives `ownerName`. */
-fun teamTaskOwner(team: AgentTeam, task: TeamTask): TeamMember? =
-    task.ownerName?.let { owner -> team.members.firstOrNull { it.name == owner } }
+/**
+ * Whether [member] is the owner [task] names. By session id where the task has one (harness
+ * 0.2.2-rc.2), and otherwise by name as the older host derives `ownerName`. A newer owner name is
+ * an agent path, of which a direct teammate's roster name is the last segment.
+ */
+fun teamMemberOwns(member: TeamMember, task: TeamTask): Boolean {
+    task.ownerId?.let { return it == member.id }
+    val owner = task.ownerName ?: return false
+    return owner == member.name || owner.substringAfterLast('/') == member.name
+}
+
+/** The roster member that owns [task], or null for an unclaimed task or an owner not on the roster. */
+fun teamTaskOwner(team: AgentTeam, task: TeamTask): TeamMember? = team.members.firstOrNull { teamMemberOwns(it, task) }
+
+/** What to call a task's owner when the roster does not list it: its path, or failing that its id. */
+fun teamTaskOwnerFallback(task: TeamTask): String? = task.ownerName ?: task.ownerId
 
 // ---------------------------------------------------------------------------------------------
 // Task board

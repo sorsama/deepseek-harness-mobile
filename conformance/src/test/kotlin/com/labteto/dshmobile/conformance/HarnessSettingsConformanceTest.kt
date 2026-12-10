@@ -4,6 +4,7 @@ import com.labteto.dshmobile.core.settings.FieldKind
 import com.labteto.dshmobile.core.settings.SettingsFailure
 import com.labteto.dshmobile.core.settings.SettingsNamespaces
 import com.labteto.dshmobile.core.settings.SettingsPage
+import com.labteto.dshmobile.core.settings.WebSearchRules
 import com.labteto.dshmobile.core.settings.settingsFields
 import com.labteto.dshmobile.core.settings.settingsPages
 import com.labteto.dshmobile.core.settings.toSettingsFailure
@@ -11,6 +12,7 @@ import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,6 +96,20 @@ class HarnessSettingsConformanceTest {
         kindOf(SettingsNamespaces.WEB_API, "count")?.let { assertTrue(it is FieldKind.Number) }
         // The web search key is a slot the wire never fills: the page writes it through credentials.
         kindOf(SettingsNamespaces.WEB_SEARCH, "apiKey")?.let { assertEquals(FieldKind.Secret, it) }
+        // From 0.2.2-rc.2 the Search API names no key of its own: each call is billed to one of
+        // three credentials, and the page draws that as a choice in place of its key control.
+        val apiFields = rows[SettingsNamespaces.WEB_API]?.let { row -> settingsFields(row).map { it.key }.toSet() }.orEmpty()
+        if (WebSearchRules.billsByChoice(apiFields)) {
+            assertFalse("a section billed by choice names no key", "apiKeyEnv" in apiFields)
+            listOf("searchBilling", "fetchBilling").forEach { key ->
+                val kind = kindOf(SettingsNamespaces.WEB_API, key)
+                assertTrue("$key is a choice, was $kind", kind is FieldKind.Choice)
+                assertEquals(
+                    setOf("auto", "account", "api-key"),
+                    (kind as FieldKind.Choice).options.mapNotNull { it.value.contentOrNull }.toSet(),
+                )
+            }
+        }
     }
 
     @Test

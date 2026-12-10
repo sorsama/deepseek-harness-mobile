@@ -99,6 +99,9 @@ object EventClassification {
         // already carry both facts; as rows they were raw JSON after every background command.
         "job/registered",
         "job/settled",
+        // Harness 0.2.2-rc.2: Agent Teams being switched on or off for a session. The `agentTeam`
+        // projection carries the result, and that is what the Team entry reads.
+        "team/mode",
     )
 
     /**

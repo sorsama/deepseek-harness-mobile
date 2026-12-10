@@ -63,6 +63,9 @@ import com.labteto.dshmobile.core.team.TeamTask
 import com.labteto.dshmobile.core.team.TeamTaskGroup
 import com.labteto.dshmobile.core.team.groupTeamTasks
 import com.labteto.dshmobile.core.team.parseAgentTeam
+import com.labteto.dshmobile.core.team.teamMemberOwns
+import com.labteto.dshmobile.core.team.teamTaskOwnerFallback
+import com.labteto.dshmobile.core.team.withCatalogRoster
 import com.labteto.dshmobile.core.team.teamMemberRows
 import com.labteto.dshmobile.core.team.teamTaskBlockers
 import com.labteto.dshmobile.core.team.teamTaskGroup
@@ -90,25 +93,37 @@ import com.labteto.dshmobile.ui.theme.DsType
 
 /*
  * Agent Teams (experimental), the phone version of the official web panel
- * (`packages/experimental/client-ui-agent-team`, harness 0.2.1-rc.2).
+ * (`packages/experimental/client-ui-agent-team` in harness 0.2.1-rc.2, `packages/client/ui-agent-team`
+ * from 0.2.2-rc.2).
  *
- * The harness's whole client protocol for teams is the Lead session's `agentTeam` projection; there
- * is no Team RPC, and the web panel is read-only too. So this is an observer: the roster, the shared
- * task board, and a way into each teammate's conversation. A teammate is a continuable child of the
- * Lead, listed in its `subagentCatalog`, so its conversation opens in the Subagents sheet exactly as
- * any other child does, follow-up composer and Stop included.
+ * What this reads is the Lead session's `agentTeam` projection, and the web panel is read-only too.
+ * So this is an observer: the roster, the shared task board, and a way into each teammate's
+ * conversation. A teammate is a continuable child of the Lead, listed in its `subagentCatalog`, so
+ * its conversation opens in the Subagents sheet exactly as any other child does, follow-up composer
+ * and Stop included. From harness 0.2.2-rc.2 that catalog is the roster itself.
  */
 
 /**
  * The open session's team, or null when there is none to show: the host has no Agent Teams (no
- * `agentTeam` key), or the open session is itself a child. A teammate's own projection describes a
- * team it leads, which is empty and would be misleading; the web panel reads the Lead's instead,
- * which this app does not hold while a child is open.
+ * `agentTeam` key), the session's team mode is off (harness 0.2.2-rc.2), or the open session is
+ * itself a child. A teammate's own projection describes a team it leads, which is empty and would
+ * be misleading; the web panel reads the Lead's instead, which this app does not hold while a
+ * child is open.
+ *
+ * [leadId] is the open session and [subagents] its children, which a newer harness's roster is
+ * read from.
  */
 @Composable
-internal fun rememberAgentTeam(conversation: ConversationSnapshot?, isChild: Boolean): AgentTeam? {
+internal fun rememberAgentTeam(
+    conversation: ConversationSnapshot?,
+    isChild: Boolean,
+    leadId: String?,
+    subagents: List<SubagentListEntry>,
+): AgentTeam? {
     val raw = conversation?.projections?.get(AGENT_TEAM_PROJECTION)
-    return remember(raw, isChild) { if (isChild) null else parseAgentTeam(raw) }
+    return remember(raw, isChild, leadId, subagents) {
+        if (isChild) null else parseAgentTeam(raw)?.withCatalogRoster(leadId, subagents)
+    }
 }
 
 /** Roster rows for the Lead [leadId], with activity and job descriptions from its subagent catalog. */
@@ -444,8 +459,8 @@ private fun TaskCard(
 ) {
     val colors = DsTheme.colors
     val group = teamTaskGroup(task)
-    val owner = task.ownerName?.let { name -> rows.firstOrNull { it.member.name == name } }
-    val ownerLabel = owner?.let { memberName(it) } ?: task.ownerName?.let { technicalDisplay(it) }
+    val owner = rows.firstOrNull { teamMemberOwns(it.member, task) }
+    val ownerLabel = owner?.let { memberName(it) } ?: teamTaskOwnerFallback(task)?.let { technicalDisplay(it) }
     val waitingOn = teamTaskWaitingOn(task, team.tasks)
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, DsAnimations.chevron, label = "teamTaskChevron")
     val stateWord = stringResource(if (expanded) R.string.ux_b_expanded else R.string.ux_b_collapsed)

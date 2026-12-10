@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.StringResource
@@ -57,6 +59,7 @@ import com.labteto.dshmobile.shared.resources.chat_tool_title_terminal_send
 import com.labteto.dshmobile.shared.resources.chat_tool_title_terminal_signal
 import com.labteto.dshmobile.shared.resources.chat_tool_title_todo
 import com.labteto.dshmobile.shared.resources.chat_turn_error_code_label
+import com.labteto.dshmobile.shared.resources.common_retry
 import com.labteto.dshmobile.shared.resources.chat_turn_failed_account_quota
 import com.labteto.dshmobile.shared.resources.chat_turn_failed_bad_key
 import com.labteto.dshmobile.shared.resources.chat_turn_failed_context
@@ -80,6 +83,7 @@ import com.labteto.dshmobile.core.session.ToolCallNode
 import com.labteto.dshmobile.core.session.ToolResultNode
 import com.labteto.dshmobile.ui.components.DisclosureRow
 import com.labteto.dshmobile.ui.components.DsButton
+import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.FeatherIcons
@@ -153,11 +157,21 @@ fun ToolFailureLine(failure: ToolFailure) {
     }
 }
 
-/** Why a turn failed, in plain words; the provider's own message and the code stay under Details. */
+/**
+ * Why a turn failed, in plain words; the provider's own message and the code stay under Details.
+ *
+ * [onRetry] is set for a failed turn the harness can pick up again as it is (0.2.2-rc.2); the row
+ * then ends in a Retry button, which asks the model to continue rather than resending anything.
+ * It answers whether the harness took the request.
+ */
 @Composable
-fun TurnFailureRow(code: String?, message: String?) {
+fun TurnFailureRow(code: String?, message: String?, onRetry: (suspend () -> Boolean)? = null) {
     val colors = DsTheme.colors
     var open by remember(code, message) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // One tap is one request. An accepted one starts a turn, which takes the button away; a
+    // request that did not go through (the connection dropped) gives the button back.
+    var asked by remember(onRetry != null) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StateDot(StateDotState.Error, size = 8.dp)
@@ -187,6 +201,20 @@ fun TurnFailureRow(code: String?, message: String?) {
                     }
                 }
             }
+        }
+        if (onRetry != null) {
+            DsButton(
+                text = stringResource(Res.string.common_retry),
+                onClick = {
+                    asked = true
+                    scope.launch { if (!onRetry()) asked = false }
+                },
+                enabled = !asked,
+                variant = DsButtonVariant.Outline,
+                size = DsButtonSize.Small,
+                icon = FeatherIcons.RefreshCw,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

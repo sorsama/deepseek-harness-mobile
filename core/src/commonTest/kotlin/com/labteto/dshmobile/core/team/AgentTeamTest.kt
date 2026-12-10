@@ -1,5 +1,6 @@
 package com.labteto.dshmobile.core.team
 
+import com.labteto.dshmobile.core.wire.dto.SubagentListEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -217,5 +218,102 @@ class AgentTeamTest {
         assertNull(teamTaskOwner(team, team.tasks[1]))
         val leadOwned = team.tasks[0].copy(ownerName = "lead")
         assertEquals(TeamRole.LEAD, teamTaskOwner(team, leadOwned)?.role)
+    }
+
+    // ---- harness 0.2.2-rc.2 and later: `{enabled, tasks, failure?}`, roster from the catalog ----
+
+    /**
+     * `teamProjectionView` as `packages/team/agent-team/tests/projection-events.spec.ts` asserts it
+     * at 0.2.2-rc.5: every session publishes the key, off until the mode is switched on.
+     */
+    private val modeOff = """{"enabled":false,"tasks":[]}"""
+
+    /** The same view with the mode on: a task the Lead owns, one a teammate owns, one unclaimed. */
+    private val modeOn = """
+        {"enabled":true,"tasks":[
+          {"id":"task-1","revision":2,"subject":"plan","description":"d","status":"in_progress",
+           "blockedBy":[],"writeScopes":[],"ownerId":"root","ready":false,"writeScopeWarnings":[]},
+          {"id":"task-2","revision":2,"subject":"review","description":"d","status":"in_progress",
+           "blockedBy":[],"writeScopes":["src"],"ownerId":"sess-reviewer","ownerName":"reviewer","ready":false,"writeScopeWarnings":[]},
+          {"id":"task-3","revision":1,"subject":"ship","description":"d","status":"pending",
+           "blockedBy":["task-2"],"writeScopes":[],"ready":false,"writeScopeWarnings":[]}
+        ]}
+    """.trimIndent()
+
+    private val catalogChildren = listOf(
+        SubagentListEntry.ChildContinuable(id = "sess-reviewer", activity = "running", hasChildren = false, label = "Review the diff", name = "reviewer"),
+        SubagentListEntry.ChildExternal(id = "sess-external", activity = "inactive", label = "External work", name = "agent-1"),
+        // Neither has a name: a one-shot child never does, and a row written before names has none.
+        SubagentListEntry.ChildOneShot(id = "sess-once", activity = "inactive", hasChildren = false, label = "Count the files"),
+        SubagentListEntry.ChildContinuable(id = "sess-old", activity = "inactive", hasChildren = false, label = "Before names"),
+    )
+
+    @Test
+    fun aSessionWithTeamModeOffHasNoTeam() {
+        // Before rc.2 an ordinary session had no key at all; now it has this, and it means the same.
+        assertNull(parseAgentTeam(Json.parseToJsonElement(modeOff)))
+        // A failure kept from before the mode was switched off does not bring the entry back.
+        assertNull(parseAgentTeam(Json.parseToJsonElement("""{"enabled":false,"tasks":[],"failure":"x"}""")))
+    }
+
+    @Test
+    fun teamModeOnIsATeamWhoseRosterComesFromTheCatalog() {
+        val bare = parse(modeOn)
+        assertFalse(bare.ownRoster)
+        assertTrue(bare.members.isEmpty())
+        assertEquals(listOf("root", "sess-reviewer", null), bare.tasks.map { it.ownerId })
+        assertEquals(listOf(null, "reviewer", null), bare.tasks.map { it.ownerName })
+
+        val team = bare.withCatalogRoster("root", catalogChildren)
+        assertEquals(listOf("root", "sess-reviewer", "sess-external"), team.members.map { it.id })
+        assertEquals(listOf(TEAM_LEAD_NAME, "reviewer", "agent-1"), team.members.map { it.name })
+        assertEquals(TeamRole.LEAD, team.members[0].role)
+        assertTrue(team.teammates.all { it.role == TeamRole.TEAMMATE && it.phase == TeamMemberPhase.ACTIVE })
+        assertEquals(bare.tasks, team.tasks)
+    }
+
+    @Test
+    fun anOlderProjectionKeepsItsOwnRoster() {
+        val team = parse(boardView)
+        assertTrue(team.ownRoster)
+        assertEquals(team, team.withCatalogRoster("root", catalogChildren))
+    }
+
+    @Test
+    fun ownersAreFoundBySessionIdAndTheLeadHasNoPath() {
+        val team = parse(modeOn).withCatalogRoster("root", catalogChildren)
+        assertEquals(TeamRole.LEAD, teamTaskOwner(team, team.tasks[0])?.role)
+        assertEquals("sess-reviewer", teamTaskOwner(team, team.tasks[1])?.id)
+        assertNull(teamTaskOwner(team, team.tasks[2]))
+        // An id is the whole answer where there is one: a name that matches someone else does not win.
+        val mismatched = team.tasks[1].copy(ownerId = "gone", ownerName = "agent-1")
+        assertNull(teamTaskOwner(team, mismatched))
+        assertEquals("agent-1", teamTaskOwnerFallback(mismatched))
+        assertEquals("gone", teamTaskOwnerFallback(mismatched.copy(ownerName = null)))
+        assertNull(teamTaskOwnerFallback(team.tasks[2]))
+    }
+
+    @Test
+    fun anOwnerPathNamesADirectTeammateByItsLastSegment() {
+        val member = TeamMember("c", "checker", TeamRole.TEAMMATE, TeamMemberPhase.ACTIVE)
+        val task = TeamTask("t", 1, "s", "d", TeamTaskStatus.IN_PROGRESS, ownerName = "reviewer/checker")
+        assertTrue(teamMemberOwns(member, task))
+        assertFalse(teamMemberOwns(member.copy(name = "reviewer"), task))
+    }
+
+    @Test
+    fun catalogRosterRowsCountTasksAndOpenThroughTheCatalog() {
+        val team = parse(modeOn).withCatalogRoster("root", catalogChildren)
+        val rows = teamMemberRows(
+            team,
+            currentSessionId = "root",
+            running = { it == "sess-reviewer" },
+            continuableLabels = mapOf("sess-reviewer" to "Review the diff", "sess-old" to "Before names"),
+        )
+        assertEquals(listOf(1, 1, 0), rows.map { it.openTasks })
+        assertEquals(listOf(TeamMemberStatus.INACTIVE, TeamMemberStatus.RUNNING, TeamMemberStatus.INACTIVE), rows.map { it.status })
+        assertEquals(listOf(false, true, false), rows.map { it.openable })
+        assertEquals("Review the diff", rows[1].description)
+        assertTrue(rows[0].isCurrent)
     }
 }

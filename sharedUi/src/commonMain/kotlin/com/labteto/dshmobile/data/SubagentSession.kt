@@ -45,6 +45,16 @@ internal const val SUBAGENT_CONTINUABLE_MODE: String = "continuable"
  */
 internal const val SUBAGENT_PARENT_UNAVAILABLE: String = "subagent/parent-unavailable"
 
+/**
+ * The same refusal on a harness from 0.2.2-rc.2, which delivers through the child's tree root
+ * rather than its direct parent and so names the delivery, not the parent.
+ */
+internal const val SUBAGENT_DELIVERY_UNAVAILABLE: String = "subagent/delivery-unavailable"
+
+/** A child prompt the host could not deliver because of the child's own tree, on either harness. */
+internal fun isSubagentDeliveryRefusal(code: String): Boolean =
+    code == SUBAGENT_PARENT_UNAVAILABLE || code == SUBAGENT_DELIVERY_UNAVAILABLE
+
 /** An attachment on a child prompt was refused (bad media type, model without image input). */
 internal const val SUBAGENT_ATTACHMENT_INVALID: String = "subagent/attachment-invalid"
 

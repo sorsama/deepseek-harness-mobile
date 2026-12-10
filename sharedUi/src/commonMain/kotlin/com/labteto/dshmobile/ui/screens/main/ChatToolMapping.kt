@@ -257,7 +257,8 @@ internal fun subagentCard(args: JsonObject, result: ToolResultNode?): SubagentCa
     val text = singleResultText(result) ?: return base.copy(phase = SubagentPhase.Started)
     SUBAGENT_STARTED.find(text.trim())?.let { match ->
         // Only a session-backed child is something the Subagents sheet can open; a background job id
-        // names a job, not a child.
+        // names a job, not a child. What follows `subagent` is the child's session id up to harness
+        // 0.2.2-rc.1 and its name (`agent-1`, `reviewer/checker`) from rc.2; the catalog tells which.
         val child = if (match.groupValues[1] == "subagent") match.groupValues[2] else null
         return base.copy(phase = SubagentPhase.Started, childId = child)
     }

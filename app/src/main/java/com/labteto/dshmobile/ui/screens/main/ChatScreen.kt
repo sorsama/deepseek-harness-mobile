@@ -63,7 +63,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 import com.labteto.dshmobile.core.session.readImageBounded
+import com.labteto.dshmobile.core.session.continuableFailureSeq
 import com.labteto.dshmobile.core.wire.dto.ImageRejection
+import com.labteto.dshmobile.core.wire.dto.subagentEntryName
 
 /**
  * The chat surface on Android: the shared [ChatContent] (transcript, docks, composer and the send path, the same code
@@ -127,8 +129,9 @@ fun ChatScreen(
     // Null for an ordinary session, non-null while a subagent child is open. A child is the
     // harness's to drive, not the reader's: which controls still mean anything depends on it.
     val currentSubagent by store.currentSubagent.collectAsStateWithLifecycle()
-    // Experimental Agent Teams: null unless the host publishes this session's `agentTeam` projection.
-    val agentTeam = rememberAgentTeam(conversation, isChild = currentSubagent != null)
+    // Experimental Agent Teams: null unless the host publishes this session's `agentTeam` projection
+    // and, on a harness where teams are a mode of every session, the mode is on.
+    val agentTeam = rememberAgentTeam(conversation, isChild = currentSubagent != null, currentSessionId, subagents)
     val connectionError by store.connectionError.collectAsStateWithLifecycle()
     val loadingOlder by store.loadingOlder.collectAsStateWithLifecycle()
     val loadOlderFailed by store.loadOlderFailed.collectAsStateWithLifecycle()
@@ -489,8 +492,20 @@ fun ChatScreen(
         // transcript.
         jobStates = remember(jobs.map { it.id to it.status }) { jobs.associate { it.id to it.status } },
         onOpenJob = { id -> openJobId = id },
+        // A failed turn the harness can pick up again gets a Retry button on its failure row.
+        continuableFailureSeq = remember(conversation?.projections, conversation?.running, conversation?.queue, currentSubagent) {
+            conversation?.let {
+                continuableFailureSeq(it.projections, it.running, isChild = currentSubagent != null, queued = it.queue.size)
+            }
+        },
+        onContinueGeneration = { seq -> store.continueGeneration(seq) },
+        // By session id and, on a harness whose `subagent` receipt names the child instead
+        // (0.2.2-rc.2), by that name too: the card looks its child up by whichever it was given.
         subagentRunning = remember(subagents) {
-            subagents.mapNotNull { entry -> subagentId(entry)?.let { it to subagentRunning(entry) } }.toMap()
+            subagents.flatMap { entry ->
+                val running = subagentRunning(entry)
+                listOfNotNull(subagentId(entry), subagentEntryName(entry)).map { it to running }
+            }.toMap()
         },
     )
 

@@ -4,19 +4,19 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.PersistableBundle
-import com.labteto.dshmobile.core.wire.dto.AccountBonus
+import com.labteto.dshmobile.core.account.AccountNotice
 import java.time.Instant
 import java.time.OffsetDateTime
 
 /**
- * The bonus notices still worth showing at [now]. The server's expiry is checked again when the notice
- * is drawn, as the harness's own client does: a notice whose award has run out is not shown, and one
+ * The notices still worth showing at [now]. The server's expiry is checked again when the notice
+ * is drawn, as the harness's own client does: a notice that has run out is not shown, and one
  * whose timestamp cannot be read is not taken for expired. An empty expiry never expires.
  */
-internal fun liveBonuses(bonuses: List<AccountBonus>, now: Instant): List<AccountBonus> =
-    bonuses.filter { bonus ->
-        val expires = parseInstant(bonus.expiresAt)
-        bonus.expiresAt.isEmpty() || expires == null || expires.isAfter(now)
+internal fun liveNotices(notices: List<AccountNotice>, now: Instant): List<AccountNotice> =
+    notices.filter { notice ->
+        val expires = parseInstant(notice.expiresAt)
+        notice.expiresAt.isEmpty() || expires == null || expires.isAfter(now)
     }
 
 private fun parseInstant(text: String): Instant? {

@@ -63,6 +63,8 @@ sealed class SubagentListEntry {
         @SerialName("hasChildren") val hasChildren: Boolean = false,
         @SerialName("mode") val mode: String = "external",
         @SerialName("label") val label: String? = null,
+        /** The name the parent knows this child by (harness 0.2.2-rc.2); absent on older entries. */
+        @SerialName("name") val name: String? = null,
     ) : SubagentListEntry() {
         override val kind: String get() = "child"
     }
@@ -75,6 +77,8 @@ sealed class SubagentListEntry {
         @SerialName("hasChildren") val hasChildren: Boolean,
         @SerialName("mode") val mode: String = "continuable",
         @SerialName("label") val label: String,
+        /** The name the parent knows this child by (harness 0.2.2-rc.2); absent on older entries. */
+        @SerialName("name") val name: String? = null,
     ) : SubagentListEntry() {
         override val kind: String get() = "child"
     }
@@ -162,6 +166,11 @@ data class SubagentCatalogEntry(
     /** `one-shot`, `continuable`, `external`, or `unknown`. External runs have no local transcript. */
     @SerialName("mode") val mode: String = "unknown",
     @SerialName("label") val label: String? = null,
+    /**
+     * The name the parent's agents address this child by, unique among the parent's children
+     * (harness 0.2.2-rc.2). A one-shot child has none, and neither does a row written before names.
+     */
+    @SerialName("name") val name: String? = null,
 )
 
 /**
@@ -182,14 +191,49 @@ fun subagentEntriesFromCatalog(value: JsonElement?, running: (String) -> Boolean
         when (entry.mode) {
             "continuable" -> SubagentListEntry.ChildContinuable(
                 id = entry.id, activity = activity, hasChildren = false, label = entry.label ?: entry.id,
+                name = entry.name,
             )
-            "external" -> SubagentListEntry.ChildExternal(id = entry.id, activity = activity, label = entry.label)
+            "external" -> SubagentListEntry.ChildExternal(
+                id = entry.id, activity = activity, label = entry.label, name = entry.name,
+            )
             "one-shot" -> SubagentListEntry.ChildOneShot(
                 id = entry.id, activity = activity, hasChildren = false, label = entry.label,
             )
             else -> SubagentListEntry.Diagnostic(id = entry.id, reason = entry.label ?: entry.mode)
         }
     }
+}
+
+/** The session id of a catalog row, or null for a row of a kind this client does not know. */
+fun subagentEntryId(entry: SubagentListEntry): String? = when (entry) {
+    is SubagentListEntry.ChildExternal -> entry.id
+    is SubagentListEntry.ChildOneShot -> entry.id
+    is SubagentListEntry.ChildContinuable -> entry.id
+    is SubagentListEntry.Diagnostic -> entry.id
+    is UnknownSubagentListEntry -> null
+}
+
+/** The name the parent addresses a catalog row by, when the harness records one. */
+fun subagentEntryName(entry: SubagentListEntry): String? = when (entry) {
+    is SubagentListEntry.ChildExternal -> entry.name
+    is SubagentListEntry.ChildContinuable -> entry.name
+    else -> null
+}
+
+/**
+ * The child a `subagent` call's receipt refers to, among the calling session's [entries].
+ *
+ * Until harness 0.2.2-rc.1 the receipt (`started subagent <id>`) carried the child's session id.
+ * From rc.2 it carries the child's name instead: one segment for a child of the root session
+ * (`agent-1`), a slash path for one started deeper in the tree (`reviewer/checker`). Either way
+ * the child is a direct child of the session whose transcript holds the receipt, and the catalog
+ * names its children by the last segment. An id is matched first, so an older harness reads as it
+ * always did; null when nothing in the catalog answers to [reference].
+ */
+fun resolveSubagentReference(entries: List<SubagentListEntry>, reference: String): SubagentListEntry? {
+    entries.firstOrNull { subagentEntryId(it) == reference }?.let { return it }
+    val name = reference.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: return null
+    return entries.firstOrNull { subagentEntryName(it) == name }
 }
 
 /** Complete direct-child catalog plus the delivery-time parent availability hint. */

@@ -4,6 +4,7 @@ import com.labteto.dshmobile.core.wire.RpcError
 import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.dto.AccountBonusBatch
 import com.labteto.dshmobile.core.wire.dto.AccountLinks
+import com.labteto.dshmobile.core.wire.dto.AccountNotificationBatch
 import com.labteto.dshmobile.core.wire.dto.AccountProfileOutcome
 import com.labteto.dshmobile.core.wire.dto.AccountView
 import com.labteto.dshmobile.core.wire.dto.AccountWallet
@@ -32,10 +33,14 @@ class AccountControllerTest {
         val starts = mutableListOf<String>()
         val cancels = mutableListOf<String>()
         val acks = mutableListOf<Pair<String, String>>()
+        val reports = mutableListOf<Pair<String, String>>()
 
         var onState: suspend () -> RpcResult<AccountView> = { ok(AccountFixtures.STATE_SIGNED_OUT) }
         var onProfile: suspend () -> RpcResult<AccountProfileOutcome?> = { RpcResult.Ok(profileOf(AccountFixtures.PROFILE_READY)) }
         var onBalance: suspend () -> RpcResult<AccountWallet?> = { RpcResult.Ok(balanceOf(AccountFixtures.BALANCE_READY)) }
+        /** By default a harness up to 0.2.2-rc.1: it has no notification list, and a call that is not there answers 404. */
+        var onNotifications: suspend () -> RpcResult<AccountNotificationBatch?> = { RpcResult.Err(RpcError("capability-unavailable", "not found")) }
+        var onReport: suspend (String, String) -> RpcResult<Boolean> = { _, _ -> RpcResult.Ok(true) }
         var onBonuses: suspend () -> RpcResult<AccountBonusBatch?> = { RpcResult.Ok(bonusesOf(AccountFixtures.BONUSES_NONE)) }
         var onAck: suspend (String, String) -> RpcResult<Boolean> = { _, _ -> RpcResult.Ok(true) }
         var onStart: suspend (String) -> RpcResult<AccountView> = { ok(AccountFixtures.STATE_STARTING) }
@@ -46,6 +51,11 @@ class AccountControllerTest {
         override suspend fun state(): RpcResult<AccountView> { calls += "state"; return onState() }
         override suspend fun profile(): RpcResult<AccountProfileOutcome?> { calls += "profile"; return onProfile() }
         override suspend fun balance(): RpcResult<AccountWallet?> { calls += "balance"; return onBalance() }
+        override suspend fun notifications(): RpcResult<AccountNotificationBatch?> { calls += "notifications"; return onNotifications() }
+        override suspend fun reportNotification(id: String, event: String): RpcResult<Boolean> {
+            reports += id to event
+            return onReport(id, event)
+        }
         override suspend fun bonuses(): RpcResult<AccountBonusBatch?> { calls += "bonuses"; return onBonuses() }
         override suspend fun ackBonus(accountId: String, orderId: String): RpcResult<Boolean> {
             acks += accountId to orderId
@@ -89,7 +99,7 @@ class AccountControllerTest {
         val balance = (s.balance as Loadable.Ready).value
         assertEquals(listOf("CNY", "USD"), balance.value.map { it.currency })
         assertEquals(listOf("10.00"), balance.bonusWallets.map { it.balance })
-        assertTrue(s.bonuses.isEmpty())
+        assertTrue(s.notices.isEmpty())
     }
 
     @Test
@@ -99,23 +109,111 @@ class AccountControllerTest {
     }
 
     @Test
-    fun `a notice shows the words of the server and is acknowledged only when closed`() = runTest {
+    fun `on an older harness a notice shows the words of the server and is acknowledged only when closed`() = runTest {
         val port = FakePort().apply {
             onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
             onBonuses = { RpcResult.Ok(bonusesOf(AccountFixtures.BONUSES_TWO)) }
         }
         val h = loaded(port)
-        val shown = h.controller.state.value.bonuses
-        assertEquals(listOf("order-1", "order-2"), shown.map { it.orderId })
+        // The notification list is asked first; only its "not there" sends the read to the bonus call.
+        assertTrue(port.calls.indexOf("notifications") in 0 until port.calls.indexOf("bonuses"))
+        val shown = h.controller.state.value.notices
+        assertEquals(listOf("order-1", "order-2"), shown.map { it.id })
         assertEquals("Welcome bonus", shown[0].title)
         assertNull(shown[1].title)
         assertEquals("", shown[1].expiresAt)
-        assertTrue(port.acks.isEmpty())
 
-        h.controller.dismissBonus("order-1")
+        // Drawing a bonus says nothing: that harness records it as seen for every device.
+        h.controller.noticeShown("order-1")
         advanceUntilIdle()
-        assertEquals(listOf("order-2"), h.controller.state.value.bonuses.map { it.orderId })
+        assertTrue(port.acks.isEmpty())
+        assertTrue(port.reports.isEmpty())
+
+        h.controller.dismissNotice("order-1")
+        advanceUntilIdle()
+        assertEquals(listOf("order-2"), h.controller.state.value.notices.map { it.id })
         assertEquals(listOf("mock-user-1" to "order-1"), port.acks)
+        assertTrue(port.reports.isEmpty())
+    }
+
+    @Test
+    fun `a harness with the notification list is read through it and the bonus call is never made`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+            onNotifications = { RpcResult.Ok(notificationsOf(AccountFixtures.NOTIFICATIONS_TWO)) }
+            onBonuses = { error("a harness with the list has no bonus call") }
+        }
+        val h = loaded(port)
+        val shown = h.controller.state.value.notices
+        assertEquals(listOf("ntf-1", "ntf-2"), shown.map { it.id })
+        assertEquals("Welcome bonus", shown[0].title)
+        assertEquals("You received 10 CNY.", shown[0].message)
+        assertEquals("2027-01-01T00:00:00+08:00", shown[0].expiresAt)
+        assertEquals("", shown[1].expiresAt)
+        assertFalse("bonuses" in port.calls)
+    }
+
+    @Test
+    fun `a notice from the list is reported displayed once when drawn and dismissed when closed`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+            onNotifications = { RpcResult.Ok(notificationsOf(AccountFixtures.NOTIFICATIONS_TWO)) }
+        }
+        val h = loaded(port)
+        assertTrue(port.reports.isEmpty())
+
+        h.controller.noticeShown("ntf-1")
+        h.controller.noticeShown("ntf-1")
+        h.controller.noticeShown("not-on-screen")
+        advanceUntilIdle()
+        assertEquals(listOf("ntf-1" to "displayed"), port.reports)
+
+        h.controller.dismissNotice("ntf-1")
+        h.controller.dismissNotice("ntf-1")
+        advanceUntilIdle()
+        assertEquals(listOf("ntf-1" to "displayed", "ntf-1" to "dismissed"), port.reports)
+        assertEquals(listOf("ntf-2"), h.controller.state.value.notices.map { it.id })
+        assertTrue(port.acks.isEmpty())
+    }
+
+    @Test
+    fun `a report the harness refuses does not bring the notice back or show an error`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+            onNotifications = { RpcResult.Ok(notificationsOf(AccountFixtures.NOTIFICATIONS_TWO)) }
+            onReport = { _, _ -> RpcResult.Err(RpcError("internal", "account: network")) }
+        }
+        val h = loaded(port)
+        h.controller.dismissNotice("ntf-2")
+        advanceUntilIdle()
+        assertEquals(listOf("ntf-1"), h.controller.state.value.notices.map { it.id })
+        assertNull(h.controller.state.value.actionFailure)
+    }
+
+    @Test
+    fun `a notification list that fails for another reason is not answered by the bonus call`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+            onNotifications = { RpcResult.Err(RpcError("internal", "account: network")) }
+            onBonuses = { error("only a list that is not there falls back") }
+        }
+        val h = loaded(port)
+        assertTrue(h.controller.state.value.notices.isEmpty())
+        assertFalse("bonuses" in port.calls)
+        // Nothing is known about where a notice would be answered, so closing one says nothing.
+        h.controller.dismissNotice("ntf-1")
+        advanceUntilIdle()
+        assertTrue(port.reports.isEmpty())
+    }
+
+    @Test
+    fun `a signed out answer from the notification list shows no notices`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+            onNotifications = { RpcResult.Ok(null) }
+        }
+        assertTrue(loaded(port).controller.state.value.notices.isEmpty())
+        assertFalse("bonuses" in port.calls)
     }
 
     @Test
@@ -126,9 +224,9 @@ class AccountControllerTest {
             onAck = { _, _ -> RpcResult.Err(RpcError("internal", "down")) }
         }
         val h = loaded(port)
-        h.controller.dismissBonus("order-2")
+        h.controller.dismissNotice("order-2")
         advanceUntilIdle()
-        assertEquals(listOf("order-1"), h.controller.state.value.bonuses.map { it.orderId })
+        assertEquals(listOf("order-1"), h.controller.state.value.notices.map { it.id })
         assertNull(h.controller.state.value.actionFailure)
     }
 
@@ -423,17 +521,17 @@ class AccountControllerTest {
             onBonuses = { RpcResult.Ok(bonusesOf(AccountFixtures.BONUSES_TWO)) }
         }
         val h = loaded(port)
-        assertEquals(2, h.controller.state.value.bonuses.size)
+        assertEquals(2, h.controller.state.value.notices.size)
         h.controller.signOut()
         advanceUntilIdle()
         val s = h.controller.state.value
         assertFalse(s.snapshot!!.signedIn)
-        assertTrue(s.bonuses.isEmpty())
+        assertTrue(s.notices.isEmpty())
         assertEquals(Loadable.Loading, s.profile)
         assertNull(s.working)
         assertEquals(1, h.changes())
         // A notice of the old account cannot be acknowledged after sign-out.
-        h.controller.dismissBonus("order-1")
+        h.controller.dismissNotice("order-1")
         advanceUntilIdle()
         assertTrue(port.acks.isEmpty())
     }

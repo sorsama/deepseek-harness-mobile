@@ -199,6 +199,10 @@ class EndpointCatalogueConformanceTest {
         check("session/fork", client.api.sessionFork(SessionForkRequest(missing)))
         check("session/fork (atSeq)", client.api.sessionFork(SessionForkRequest(missing, atSeq = 1)))
         check("job/kill", client.api.jobKill(sessionId, "bash-999"))
+        // Stopping a child is `interruptByUser(childSessionId)` from 0.2.2-rc.2 and was
+        // `interruptByParent` before; the client asks the first and falls back to the second, so a
+        // harness with neither is what fails here.
+        check("subagents/interruptByUser", client.api.subagentInterrupt(childSessionId = missing, parentSessionId = sessionId))
         // From 0.2.2 the site takes the whole durable image reference, not just its id; a made-up
         // reference is enough here, because this test only proves the arguments the client sends
         // are the ones the host method declares.

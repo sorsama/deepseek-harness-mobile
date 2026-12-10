@@ -174,6 +174,13 @@ data class ChatNodeContext(
     val onOpenJob: ((String) -> Unit)? = null,
     /** Whether each known subagent is working now, by child id, for a `subagent` call's card. */
     val subagentRunning: Map<String, Boolean> = emptyMap(),
+    /**
+     * The failed turn the session can be continued from right now (harness 0.2.2-rc.2), by the
+     * sequence number of its `turn/end`, and how to ask for that. Null where nothing can be
+     * continued or nothing here can ask: that turn's failure row then draws no action.
+     */
+    val continuableFailureSeq: Long? = null,
+    val onContinueGeneration: (suspend (failureSeq: Long) -> Boolean)? = null,
 )
 
 /**
@@ -228,7 +235,14 @@ fun ChatNodeItem(node: ChatNode, context: ChatNodeContext) {
             "aborted", "interrupted" -> DsPill(text = stringResource(Res.string.chat_stopped), warn = true)
             // What went wrong in words chosen by the failure's code; the provider's message and the
             // code itself stay one tap away under Technical details.
-            "error" -> TurnFailureRow(node.failureCode, node.failureMessage)
+            "error" -> TurnFailureRow(
+                node.failureCode,
+                node.failureMessage,
+                // Only the turn the harness says can be continued, and only while that still holds.
+                onRetry = context.onContinueGeneration
+                    ?.takeIf { node.seq == context.continuableFailureSeq }
+                    ?.let { retry -> suspend { retry(node.seq) } },
+            )
             "max-tokens" -> DsPill(text = stringResource(Res.string.chat_max_tokens), warn = true)
             else -> Unit
         }

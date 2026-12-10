@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +40,7 @@ import androidx.lifecycle.withResumed
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.account.AccountController
 import com.labteto.dshmobile.core.account.AccountFailure
+import com.labteto.dshmobile.core.account.AccountNotice
 import com.labteto.dshmobile.core.account.AccountPhase
 import com.labteto.dshmobile.core.account.AccountUiState
 import com.labteto.dshmobile.core.account.AccountWork
@@ -56,7 +58,6 @@ import com.labteto.dshmobile.core.account.linkRefused
 import com.labteto.dshmobile.core.usage.DEEPSEEK_ACCOUNT
 import com.labteto.dshmobile.core.usage.walletRow
 import com.labteto.dshmobile.core.usage.walletText
-import com.labteto.dshmobile.core.wire.dto.AccountBonus
 import com.labteto.dshmobile.core.wire.dto.AccountProfile
 import com.labteto.dshmobile.core.wire.dto.AccountWallet
 import com.labteto.dshmobile.ui.components.DsButtonVariant
@@ -361,7 +362,13 @@ private fun SignedInCards(state: AccountUiState, controller: AccountController) 
     var asking by remember { mutableStateOf(false) }
 
     Identity(state.profile)
-    liveBonuses(state.bonuses, Instant.now()).forEach { bonus -> BonusCard(bonus) { controller.dismissBonus(bonus.orderId) } }
+    liveNotices(state.notices, Instant.now()).forEach { notice ->
+        key(notice.id) {
+            // Told once the card is on screen; the controller says it to the harness at most once a notice.
+            LaunchedEffect(notice.id) { controller.noticeShown(notice.id) }
+            NoticeCard(notice) { controller.dismissNotice(notice.id) }
+        }
+    }
     BalanceCard(state.balance, onRetry = { controller.loadDetails() })
     Box(Modifier.fillMaxWidth()) {
         SettingsButton(
@@ -464,9 +471,9 @@ private fun BalanceCard(balance: Loadable<AccountWallet>, onRetry: () -> Unit) {
     }
 }
 
-/** A bonus DeepSeek credited. The words are the server's, in the language the app asked for; closing it tells the harness it was seen. */
+/** A notice from DeepSeek, such as a credited bonus. The words are the server's, in the language the app asked for; closing it tells the harness. */
 @Composable
-private fun BonusCard(bonus: AccountBonus, onDismiss: () -> Unit) {
+private fun NoticeCard(bonus: AccountNotice, onDismiss: () -> Unit) {
     val colors = DsTheme.colors
     DsCard(verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
         Text(

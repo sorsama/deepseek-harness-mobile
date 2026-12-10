@@ -108,6 +108,30 @@ class InboxProjectionTest {
      * rather than as a fault. An empty inbox has to be indistinguishable from that, because the
      * host publishes exactly this shape when it has drained the queue.
      */
+    /**
+     * `session-controller/tests/empty-prompt.host.spec.ts` at harness 0.2.2-rc.5: a request to
+     * continue a failed turn is a followup message with no content, `source.kind: "retry"`. It
+     * waits in the inbox like any other, and there is nothing in it for the dock to show.
+     */
+    @Test
+    fun `a request to continue a failed turn is not a queued message`() {
+        val items = InboxProjection.itemsFrom(
+            projection(
+                """{
+                  "next-turn": [
+                    {"id":"r1","role":"user","content":[],"source":{"kind":"retry","rpcId":"continue-1"}},
+                    ${message("m1", "user", "later")}
+                  ],
+                  "next-step": []
+                }""",
+            ),
+        )
+        assertEquals(listOf("m1"), items.map { it.id })
+        // Only the empty one is that request: a retry source with words in it is still a message.
+        val worded = InboxProjection.itemsFrom(projection("""{"next-turn":[${message("r2", "retry", "again")}]}"""))
+        assertEquals(listOf("r2"), worded.map { it.id })
+    }
+
     @Test
     fun `absent, empty and malformed projections all read as nothing pending`() {
         assertEquals(emptyList<QueuedInboxItem>(), InboxProjection.itemsFrom(null))

@@ -92,7 +92,8 @@ enum class SubagentPhase { Starting, Started, Replied, Failed, Stopped }
 
 /**
  * A `subagent` call: the child it started. [childId] is what the Subagents sheet opens it by; it is
- * known once the call has settled.
+ * known once the call has settled. It is the child's session id, or on a harness from 0.2.2-rc.2
+ * the name the receipt gave the child, which the open session's catalog resolves to that id.
  */
 data class SubagentCard(
     val title: String,

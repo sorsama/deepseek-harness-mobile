@@ -168,16 +168,16 @@ private fun WebSearchBody(state: HarnessSettingsState, controller: HarnessSettin
                 FailureLine(state.failures[searchId] ?: state.failures[fetchId])
             }
         }
-        WebSearchKey(searchApi, state, controller, hostLabel)
         val section = WebSearchRules.sectionNamespace(searchApi)
         val row = state.namespaces[section]
-        if (row != null) {
-            val fields = remember(row) { settingsFields(row).associateBy { it.key } }
-            val limitKey = if (searchApi) "count" else "maxUses"
-            listOf("baseURL", limitKey).forEach { key ->
-                fields[key]?.let { field ->
-                    SettingsFieldControl(field, knownFieldText(section, key) ?: fallbackFieldText(field), state, controller, hostLabel)
-                }
+        val fields = remember(row) { row?.let { settingsFields(it).associateBy { field -> field.key } }.orEmpty() }
+        // A newer harness's Search API has no key of its own: it is told which credential to bill.
+        if (!(searchApi && WebSearchRules.billsByChoice(fields.keys))) {
+            WebSearchKey(searchApi, state, controller, hostLabel)
+        }
+        WebSearchRules.sectionFieldKeys(searchApi).forEach { key ->
+            fields[key]?.let { field ->
+                SettingsFieldControl(field, knownFieldText(section, key) ?: fallbackFieldText(field), state, controller, hostLabel)
             }
         }
     }

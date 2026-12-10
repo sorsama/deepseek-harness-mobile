@@ -3,8 +3,8 @@ package com.labteto.dshmobile.core.account
 import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.RpcError
 import com.labteto.dshmobile.core.wire.RpcResult
-import com.labteto.dshmobile.core.wire.dto.AccountBonus
 import com.labteto.dshmobile.core.wire.dto.AccountBonusBatch
+import com.labteto.dshmobile.core.wire.dto.AccountNotificationBatch
 import com.labteto.dshmobile.core.wire.dto.AccountProfile
 import com.labteto.dshmobile.core.wire.dto.AccountProfileOutcome
 import com.labteto.dshmobile.core.wire.dto.AccountUiMetadata
@@ -27,6 +27,11 @@ interface AccountPort {
     suspend fun state(): RpcResult<AccountView>
     suspend fun profile(): RpcResult<AccountProfileOutcome?>
     suspend fun balance(): RpcResult<AccountWallet?>
+    /** The notices of a harness from 0.2.2-rc.2 on. An older one has no such call and answers `capability-unavailable`. */
+    suspend fun notifications(): RpcResult<AccountNotificationBatch?>
+    /** [event] is `displayed` or `dismissed`. */
+    suspend fun reportNotification(id: String, event: String): RpcResult<Boolean>
+    /** The notices of a harness up to 0.2.2-rc.1, asked only when [notifications] is not there. */
     suspend fun bonuses(): RpcResult<AccountBonusBatch?>
     suspend fun ackBonus(accountId: String, orderId: String): RpcResult<Boolean>
     suspend fun startSignIn(callbackOrigin: String): RpcResult<AccountView>
@@ -49,6 +54,8 @@ open class DshAccountPort(
     override suspend fun state() = with { it.accountState() }
     override suspend fun profile() = with { it.accountProfile(client()) }
     override suspend fun balance() = with { it.accountBalance(client()) }
+    override suspend fun notifications() = with { it.accountNotifications(client()) }
+    override suspend fun reportNotification(id: String, event: String) = with { it.accountReportNotification(id, event, client()) }
     override suspend fun bonuses() = with { it.accountBonuses(client()) }
     override suspend fun ackBonus(accountId: String, orderId: String) = with { it.accountAckBonus(accountId, orderId, client()) }
     override suspend fun startSignIn(callbackOrigin: String) = with { it.accountStartSignIn(client(), callbackOrigin) }
@@ -78,6 +85,18 @@ sealed interface Loadable<out T> {
     data class Ready<T>(val value: T) : Loadable<T>
 }
 
+/**
+ * One notice from DeepSeek on the Account page, whichever of the harness's two generations of calls it
+ * came through. [title] and [message] are the server's words in the language the app asked for.
+ * [expiresAt] is an ISO timestamp, or empty when the notice does not run out.
+ */
+data class AccountNotice(
+    val id: String,
+    val title: String? = null,
+    val message: String = "",
+    val expiresAt: String = "",
+)
+
 /** What the page is doing for the person right now, so its buttons say so and cannot be pressed twice. */
 enum class AccountWork { Starting, Cancelling, SigningOut }
 
@@ -88,8 +107,8 @@ data class AccountUiState(
     val profile: Loadable<AccountProfile> = Loadable.Loading,
     /** The balance exactly as the usage card reads it: recharge and bonus wallets. */
     val balance: Loadable<AccountWallet> = Loadable.Loading,
-    /** Bonuses DeepSeek has not yet recorded as shown, in its order. */
-    val bonuses: List<AccountBonus> = emptyList(),
+    /** The notices DeepSeek still offers this account, in its order. */
+    val notices: List<AccountNotice> = emptyList(),
     val working: AccountWork? = null,
     /** The last start, cancel or sign-out that did not land. */
     val actionFailure: AccountFailure? = null,
@@ -131,7 +150,8 @@ class AccountController(
     private var applied = 0L
     private var detailsGeneration = 0L
     private var detailsKey: String? = null
-    private var bonusAccount: String? = null
+    private var noticeSource: NoticeSource? = null
+    private val shownReported = mutableSetOf<String>()
     private var reading: Job? = null
 
     /** The first read: shows progress until there is something to show. */
@@ -177,7 +197,8 @@ class AccountController(
         if (!next.signedIn) {
             // Signed out: nothing read for the account may land late, and nothing of it is kept.
             detailsGeneration++
-            bonusAccount = null
+            noticeSource = null
+            shownReported.clear()
         }
         _state.update { current ->
             val signedOut = !next.signedIn
@@ -187,7 +208,7 @@ class AccountController(
                 refreshFailed = false,
                 profile = if (signedOut) Loadable.Loading else current.profile,
                 balance = if (signedOut) Loadable.Loading else current.balance,
-                bonuses = if (signedOut) emptyList() else current.bonuses,
+                notices = if (signedOut) emptyList() else current.notices,
                 // Signing in again clears the note that it ended; so does the harness being signed in.
                 sessionEnded = current.sessionEnded && signedOut,
                 openBrowserFor = current.openBrowserFor?.takeIf { next.progress?.attemptId == it },
@@ -201,9 +222,9 @@ class AccountController(
         if (changed) onSignInChanged()
     }
 
-    // ------------------------------------------------------------------ profile, balance, bonus notices
+    // ------------------------------------------------------------------ profile, balance, notices
 
-    /** Read the profile, the balance and the bonus notices, each on its own so one failing does not hide the others. */
+    /** Read the profile, the balance and the notices, each on its own so one failing does not hide the others. */
     fun loadDetails() {
         val generation = ++detailsGeneration
         _state.update { it.copy(profile = Loadable.Loading, balance = Loadable.Loading) }
@@ -229,24 +250,72 @@ class AccountController(
             _state.update { it.copy(balance = balance) }
         }
         scope.launch {
-            val result = attempt { port.bonuses() }
+            val read = readNotices()
             if (generation != detailsGeneration) return@launch
             // A failed read of notices says nothing to the person: the next read tries again.
-            val batch = (result as? RpcResult.Ok)?.value
-            bonusAccount = batch?.accountId
-            _state.update { it.copy(bonuses = batch?.bonuses.orEmpty()) }
+            noticeSource = read?.first
+            _state.update { it.copy(notices = read?.second.orEmpty()) }
+        }
+    }
+
+    /** Which of the harness's calls the notices on screen came through, because closing one answers on the same one. */
+    private sealed interface NoticeSource {
+        /** `account/getNotifications`, harness 0.2.2-rc.2 and later. */
+        data object Events : NoticeSource
+
+        /** `account/getUnnotifiedBonuses`, harness 0.2.2-rc.1 and older; an acknowledgement names the account. */
+        data class Bonuses(val accountId: String) : NoticeSource
+    }
+
+    /**
+     * Ask for the notices the way this harness has them. 0.2.2-rc.2 replaced the two bonus calls with a
+     * general notification list; neither generation has the other's call, and a call that is not there
+     * answers `capability-unavailable`, so the new one is asked first and the old one only on that answer.
+     * Null when nothing could be read, or the harness is signed out.
+     */
+    private suspend fun readNotices(): Pair<NoticeSource, List<AccountNotice>>? {
+        when (val result = attempt { port.notifications() }) {
+            is RpcResult.Ok -> return result.value?.let { batch ->
+                NoticeSource.Events to batch.notifications.map {
+                    AccountNotice(id = it.id, title = it.title, message = it.body, expiresAt = it.displayUntil.orEmpty())
+                }
+            }
+            is RpcResult.Err -> if (result.error.toAccountFailure() != AccountFailure.Unavailable) return null
+        }
+        val batch = (attempt { port.bonuses() } as? RpcResult.Ok)?.value ?: return null
+        return NoticeSource.Bonuses(batch.accountId) to batch.bonuses.map {
+            AccountNotice(id = it.orderId, title = it.title, message = it.message, expiresAt = it.expiresAt)
         }
     }
 
     /**
-     * The person closed a bonus notice: it counts as seen, so the harness is told, once. Only now and
-     * not when it was drawn, because the Platform records a notice as shown for every device. A failure
-     * is not worth a message; the notice shows again next time.
+     * The page drew a notice. A harness with the notification list is told so once, as its own client
+     * tells it after the first painted frame; the server alone decides whether the notice is offered
+     * again. An older harness records a bonus as seen for every device, so there nothing is said until
+     * the notice is closed.
      */
-    fun dismissBonus(orderId: String) {
-        val accountId = bonusAccount ?: return
-        _state.update { it.copy(bonuses = it.bonuses.filterNot { b -> b.orderId == orderId }) }
-        scope.launch { attempt { port.ackBonus(accountId, orderId) } }
+    fun noticeShown(id: String) {
+        if (noticeSource != NoticeSource.Events || _state.value.notices.none { it.id == id }) return
+        if (!shownReported.add(id)) return
+        scope.launch { attempt { port.reportNotification(id, "displayed") } }
+    }
+
+    /**
+     * The person closed a notice, so the harness is told, once. A failure is not worth a message; the
+     * notice shows again next time if the server still offers it.
+     */
+    fun dismissNotice(id: String) {
+        val source = noticeSource ?: return
+        if (_state.value.notices.none { it.id == id }) return
+        _state.update { it.copy(notices = it.notices.filterNot { n -> n.id == id }) }
+        scope.launch {
+            attempt {
+                when (source) {
+                    NoticeSource.Events -> port.reportNotification(id, "dismissed")
+                    is NoticeSource.Bonuses -> port.ackBonus(source.accountId, id)
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ sign in, cancel, sign out

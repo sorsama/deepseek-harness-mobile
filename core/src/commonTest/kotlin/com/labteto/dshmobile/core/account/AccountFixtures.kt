@@ -51,6 +51,19 @@ internal object AccountFixtures {
     /** account/getUnnotifiedBonuses with two: one with every field, one with a null title and no expiry (captured). */
     val BONUSES_TWO = """{"ok":true,"value":{"accountId":"mock-user-1","bonuses":[{"campaign":"welcome","amount":"10.00","currency":"CNY","grantedAt":"2026-11-01T00:00:00Z","orderId":"order-1","expiresAt":"2027-01-01T00:00:00Z","message":"You received 10 CNY. It expires on 2027-01-01.","title":"Welcome bonus"},{"orderId":"order-2","expiresAt":"","message":"A second bonus."}]}}"""
 
+    /**
+     * account/getNotifications with nothing to show, as harness 0.2.2-rc.5 answers it. Written from
+     * `AccountNotificationBatch` in `packages/credentials/deepseek-account/src/types.ts`, not captured: a
+     * signed-in account needs DeepSeek's own service.
+     */
+    val NOTIFICATIONS_NONE = """{"ok":true,"value":{"nextPollAfterSeconds":600,"notifications":[]}}"""
+
+    /**
+     * account/getNotifications with two (written from the same types, not captured): one with both kinds of
+     * button, an end date and the `data` this app does not read; one with no end date and no buttons.
+     */
+    val NOTIFICATIONS_TWO = """{"ok":true,"value":{"nextPollAfterSeconds":600,"notifications":[{"id":"ntf-1","createdAt":"2026-11-20T08:00:00+08:00","displayUntil":"2027-01-01T00:00:00+08:00","title":"Welcome bonus","body":"You received 10 CNY.","actions":[{"label":"View account","style":"primary","target":{"type":"app_route","name":"account"}},{"label":"Dismiss","style":"secondary","target":{"type":"dismiss"}}],"data":{"amount":"10.00","currency":"CNY"}},{"id":"ntf-2","createdAt":"2026-11-21T08:00:00+08:00","displayUntil":null,"title":"Service notice","body":"","actions":[]}]}}"""
+
     /** account/ackBonusNotified for a bonus of the signed-in account (captured). */
     val ACK_OK = """{"ok":true,"value":true}"""
 

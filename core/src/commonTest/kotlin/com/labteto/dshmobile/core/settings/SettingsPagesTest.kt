@@ -171,6 +171,22 @@ class SettingsPagesTest {
         assertEquals("DEEPSEEK_API_KEY", WebSearchRules.keyRef(blank))
     }
 
+    @Test
+    fun `the Search API of a newer harness is billed by choice and has no key of its own`() {
+        // The recorded section (0.2.1-rc.2) names its key; `web-deepseek-api/src/index.ts` at
+        // 0.2.2-rc.5 has `searchBilling` and `fetchBilling` in its place.
+        val recorded = settingsFields(fixtureRow("web-deepseek-api")).map { it.key }.toSet()
+        assertFalse(WebSearchRules.billsByChoice(recorded))
+        assertTrue(
+            WebSearchRules.billsByChoice(
+                setOf("count", "searchRequestsPerSecond", "sendOriginalQuestion", "searchBilling", "fetchBilling"),
+            ),
+        )
+        // One list serves both: the page draws whichever of these the section has.
+        assertEquals(listOf("baseURL", "count", "searchBilling", "fetchBilling"), WebSearchRules.sectionFieldKeys(searchApi = true))
+        assertEquals(listOf("baseURL", "maxUses"), WebSearchRules.sectionFieldKeys(searchApi = false))
+    }
+
     /** A namespace that names the credential it reads, as the DeepSeek model provider does. */
     private fun readerOf(ns: String, ref: String, role: String = "credential-ref") = SettingsNamespaceView(
         ns = ns,

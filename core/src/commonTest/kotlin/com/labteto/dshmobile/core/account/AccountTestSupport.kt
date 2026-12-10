@@ -5,6 +5,7 @@ import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.RpcResultJsonSerializer
 import com.labteto.dshmobile.core.wire.WireJson
 import com.labteto.dshmobile.core.wire.dto.AccountBonusBatch
+import com.labteto.dshmobile.core.wire.dto.AccountNotificationBatch
 import com.labteto.dshmobile.core.wire.dto.AccountProfileOutcome
 import com.labteto.dshmobile.core.wire.dto.AccountView
 import com.labteto.dshmobile.core.wire.dto.AccountWallet
@@ -30,6 +31,8 @@ internal fun profileOf(json: String): AccountProfileOutcome? = accountValue(json
 internal fun balanceOf(json: String): AccountWallet? = accountValue(json, AccountWallet.serializer().nullable)
 
 internal fun bonusesOf(json: String): AccountBonusBatch? = accountValue(json, AccountBonusBatch.serializer().nullable)
+
+internal fun notificationsOf(json: String): AccountNotificationBatch? = accountValue(json, AccountNotificationBatch.serializer().nullable)
 
 internal fun ackOf(json: String): Boolean = accountValue(json, Boolean.serializer())
 

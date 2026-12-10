@@ -4,10 +4,64 @@ What DSH Mobile speaks, in one page. Authoritative shapes live in the harness
 repository — `packages/api/*/src/types.ts`,
 `packages/api/gateway/src/stream-protocol.ts`, `packages/llm/llm/src/assistant-stream.ts`
 and `packages/client/file-upload/src/*` — and this document records the
-subset the app implements, against harness **0.2.2-rc.1**. New management and
+subset the app implements, against harness **0.2.2-rc.5**. New management and
 question surfaces are additive. Where 0.1.7 changed a shape the app still reads the
 0.1.6 one too; [0.12.0 contract additions](#0120-contract-additions-harness-017)
 lists both.
+
+## Unreleased contract changes (harness 0.2.2-rc.5)
+
+Harness 0.2.2-rc.2 through rc.5 (`dsh-v0.2.2-rc.5`, `9c2670d`) keep everything below and change
+these. The app never asks a harness for its version: each change is told apart by the shape of an
+answer or by a call that is not there (HTTP 404, read as `capability-unavailable`), so a harness on
+0.2.2-rc.1 or older keeps working as before.
+
+- **Continue after a failed turn.** A new session projection, `conversationContinuation`, is the
+  `seq` of the failed `turn/end` the reader may ask the model to pick up from, or null. The harness
+  sets it only for a turn the reader started that failed in a way worth repeating as it is (a rate
+  limit, a server or transport fault, a timeout, an empty or cut-off reply) and clears it when the
+  next turn starts. The request is `session/prompt` with `content: []` and `mode: "queue"`; the
+  harness records it as a `user/message` with empty content and `source.kind: "retry"`, and answers
+  `session/agent-busy` when there is nothing to continue any more. The app shows **Retry** on
+  that failure row only while nothing is running, nothing is queued and the session is not a
+  subagent's, and it draws no bubble for the empty message, in the transcript or in the queue. An
+  older harness publishes no such projection and refuses an empty prompt with `gateway/bad-request`;
+  the app never sends one there.
+- **Stopping a subagent** is `subagents/interruptByUser {childSessionId}`. It replaces
+  `subagents/interruptByParent {parentSessionId, childSessionId, mode}`, which the app still sends
+  when the first call is not there.
+- **A child can refuse a message for a second reason.** `subagents/prompt` answers
+  `subagent/delivery-unavailable` when the child cannot be resumed right now (its tree is at the
+  subagent limit), next to `subagent/parent-unavailable`. Both are shown as "cannot be delivered
+  now" with the draft kept.
+- **Subagents have names.** A `subagentCatalog` entry carries `name` (`agent-1`, or the name the
+  parent gave it), and a `subagent` tool call's receipt names the child by name, or by a slash path
+  for a child started deeper in the tree (`reviewer/checker`), where it used to carry the child's
+  session id. The app resolves a receipt against the calling session's catalog by id first and by
+  the last path segment second.
+- **Agent Teams are a mode of every session** (`packages/team/agent-team`; the experimental bundle
+  is gone). `agentTeam` is always published and is now `{enabled, tasks, failure?}`. There is no
+  `members` list: the team is the session's subagents, which the catalog already names. A task
+  names its owner by session id (`ownerId`), with the agent path as `ownerName`. A new log-only
+  event, `team/mode {enabled}`, records the switch. The app reads `enabled: false` as "no team",
+  builds the roster from the catalog and matches owners by id. See
+  [Agent Teams](#agent-teams-experimental-harness-021-rc2).
+- **Account notices.** `account/getUnnotifiedBonuses` and `account/ackBonusNotified` are gone.
+  `account/getNotifications {client}` answers `{nextPollAfterSeconds, notifications:[{id, createdAt,
+  displayUntil?, title, body, actions:[{label, style, target:{type: dismiss | app_route, name?}}]}]}`
+  or null while signed out, and `account/reportNotificationEvent {id, event: displayed | cta_clicked
+  | dismissed, client}` answers whether the server recorded it. The app asks the new call first and
+  the bonus calls only when it is not there. The account calls are now served by
+  `packages/credentials/deepseek-account` under the same names.
+- **The Search API has no key or endpoint of its own to edit.** The `web-deepseek-api` settings
+  namespace lost `baseURL`, `apiKeyEnv` and `apiKey`, and gained `searchBilling` and `fetchBilling`
+  (`auto`, `account` or `api-key`), which choose the DeepSeek credential each call is sent with.
+  `web.searchProvider` and `web.fetchProvider` may be unset, which means the harness picks by the
+  model in use. The Web search page draws whichever fields the namespace's schema has, and offers
+  its key control for the Search API only when the schema still names a key.
+
+Not read by the app yet: terminal ownership and takeover (`origin`, `control`),
+`workspaceFiles/search`, `agentTeams/setEnabled` and the `web/listProviders` menus.
 
 ## 0.18.0 contract changes (harness 0.2.2-rc.1)
 
@@ -170,7 +224,9 @@ the app keeps no copy.
 ### DeepSeek account sign-in
 
 The Account page (Harness settings) drives the `account` namespace
-(`packages/api/account-controller`, harness 0.2.1-rc.2). The harness keeps the token in its own
+(`packages/api/account-controller`, harness 0.2.1-rc.2; `packages/credentials/deepseek-account`
+from 0.2.2-rc.2, which also replaced the two bonus calls below with `getNotifications` and
+`reportNotificationEvent`, see the 0.2.2-rc.5 changes at the top). The harness keeps the token in its own
 credential store; no call returns it.
 
 - **Read:** `account/getState {}` answers `{status: signed-out | credential-stored, links, attempt}`.
@@ -612,7 +668,7 @@ so both generations share one apply path.
 | `subagentCatalog` | `[{id, createdAt, mode: one-shot\|continuable\|unknown, label?}]` — the direct children, and since 0.1.7 the **only** source of them (`subagents/list` is gone). Activity is not in it: a child's running state is its own session row's `running` and `api-session/status` |
 | `subagentTiming`, `subagent` | a child's active-turn duration, and a descriptor-backed child's identity |
 | `turnOutline`, `schedule` | new in 0.1.2–0.1.3; carried but not yet read by this client |
-| `agentTeam` | experimental Agent Teams: `{members, tasks, failure?}` on every session once the bundle is on; read only on a Lead. See [Agent Teams](#agent-teams-experimental-harness-021-rc2) |
+| `agentTeam` | Agent Teams: `{members, tasks, failure?}` on every session once the bundle is on (through 0.2.2-rc.1), `{enabled, tasks, failure?}` on every session from 0.2.2-rc.2; read only on a Lead. See [Agent Teams](#agent-teams-experimental-harness-021-rc2) |
 
 `turnBoundary` is **not** on this list, though 0.11.4 said it was: it is declared
 in `SessionProjectionStateMap` only, which is host-side fold state, so it never
@@ -940,8 +996,22 @@ id); a host without the bundle publishes no such key, and the app shows nothing.
   it is listed in the Lead's `subagentCatalog` with its job as the label. The app reads the job
   from there and opens the teammate's conversation the way it opens any continuable child:
   `session/follow` with the subagent address `{parentSessionId, childSessionId, mode:"continuable"}`,
-  follow-ups through `subagents/prompt` and Stop through `subagents/interruptByParent`. A follow-up
-  sent this way is an ordinary child prompt, not a Team peer message, as on the web.
+  follow-ups through `subagents/prompt` and Stop through `subagents/interruptByParent`
+  (`subagents/interruptByUser` from 0.2.2-rc.2). A follow-up sent this way is an ordinary child
+  prompt, not a Team peer message, as on the web.
+
+From harness 0.2.2-rc.2 the feature is `packages/team/agent-team`, a mode any root session can be
+switched into, and the projection is `{enabled, tasks, failure?}`:
+
+- `enabled: false` is an ordinary session, and the app shows no Team chip for it.
+- There is no `members` list and no `lead` name. The roster is the Lead plus the named entries of
+  its `subagentCatalog`; whether one is working is its own session's running state, as before.
+- A task has `ownerId` (a session id; the Lead's own id for the Lead) and `ownerName` (the owner's
+  agent path, `reviewer` or `reviewer/checker`). The app matches a task to a member by `ownerId`,
+  and falls back to the name for the older shape.
+- `team/mode {enabled}` in the session log records the switch. It draws nothing in the transcript.
+- `agentTeams/setEnabled` switches the mode from a client. The app does not call it; the view stays
+  read-only.
 
 The app shows the Team chip only on a Lead session (a child's own `agentTeam` describes an empty
 team it would lead, and the web panel reads the Lead's instead). Live updates come with the

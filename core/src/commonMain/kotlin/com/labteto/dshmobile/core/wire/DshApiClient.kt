@@ -136,8 +136,9 @@ class DshApiClient(
     suspend fun accountBalance(client: AccountUiMetadata): RpcResult<AccountWallet?> =
         call("account/getBalance", args { put("client", encodeToJsonElement(AccountUiMetadata.serializer(), client)) })
 
-    // The rest of the `account/*` Remotes (`packages/api/account-controller`). Argument names are the host
-    // method's parameter names. A signed-out harness answers null to the three reads.
+    // The rest of the `account/*` Remotes (`packages/credentials/deepseek-account`; `packages/api/account-controller`
+    // until harness 0.2.2-rc.1). Argument names are the host method's parameter names. A signed-out harness
+    // answers null to the reads.
 
     /** `account/getState`: whether a credential is stored, and the latest sign-in attempt. */
     suspend fun accountState(): RpcResult<AccountView> = callEmpty("account/getState")
@@ -145,10 +146,31 @@ class DshApiClient(
     suspend fun accountProfile(client: AccountUiMetadata): RpcResult<AccountProfileOutcome?> =
         call("account/getProfile", args { put("client", encodeToJsonElement(AccountUiMetadata.serializer(), client)) })
 
+    /**
+     * `account/getNotifications` (harness 0.2.2-rc.2 and later): the notices DeepSeek still offers this account.
+     * An older harness has no such call and answers 404, which reads as `capability-unavailable`; the caller
+     * then asks [accountBonuses].
+     */
+    suspend fun accountNotifications(client: AccountUiMetadata): RpcResult<AccountNotificationBatch?> =
+        call("account/getNotifications", args { put("client", encodeToJsonElement(AccountUiMetadata.serializer(), client)) })
+
+    /**
+     * `account/reportNotificationEvent`: tell DeepSeek what happened to one notice. [event] is `displayed`,
+     * `cta_clicked` or `dismissed`. The answer is whether the server recorded it; the server alone decides
+     * whether the notice is offered again.
+     */
+    suspend fun accountReportNotification(id: String, event: String, client: AccountUiMetadata): RpcResult<Boolean> =
+        call("account/reportNotificationEvent", args {
+            put("id", JsonPrimitive(id))
+            put("event", JsonPrimitive(event))
+            put("client", encodeToJsonElement(AccountUiMetadata.serializer(), client))
+        })
+
+    /** `account/getUnnotifiedBonuses`: harness 0.2.2-rc.1 and older; later ones answer 404 (see [accountNotifications]). */
     suspend fun accountBonuses(client: AccountUiMetadata): RpcResult<AccountBonusBatch?> =
         call("account/getUnnotifiedBonuses", args { put("client", encodeToJsonElement(AccountUiMetadata.serializer(), client)) })
 
-    /** Record one displayed bonus as seen. False when the account changed or signed out meanwhile. */
+    /** Record one displayed bonus as seen (older harnesses). False when the account changed or signed out meanwhile. */
     suspend fun accountAckBonus(accountId: String, orderId: String, client: AccountUiMetadata): RpcResult<Boolean> =
         call("account/ackBonusNotified", args {
             put("accountId", JsonPrimitive(accountId))
@@ -447,16 +469,25 @@ class DshApiClient(
         callRequest("subagents/prompt", request)
 
     /**
-     * `subagents/interruptByParent` — interrupts a live continuable child's current turn.
+     * `subagents/interruptByUser` — interrupts a live continuable child's current turn.
      *
-     * The parent id is the authority being claimed, not a routing hint: the host refuses the call
-     * when the address does not own the live target.
+     * Harness 0.2.2-rc.2 renamed the call and made the child the whole address. Before that it was
+     * `subagents/interruptByParent`, which also took the parent as the authority being claimed and
+     * refused the call when that address did not own the live target. Which one a harness has is
+     * told by asking: the new name is tried first, and the old one only when the harness answers
+     * that it has no such call.
      */
     suspend fun subagentInterrupt(
         childSessionId: String,
         parentSessionId: String,
-    ): RpcResult<SubagentInterruptValue> =
-        call(
+    ): RpcResult<SubagentInterruptValue> {
+        val byUser: RpcResult<SubagentInterruptValue> = call(
+            "subagents/interruptByUser",
+            // The gateway refuses any key the host method does not declare, so the child alone.
+            args { put("childSessionId", JsonPrimitive(childSessionId)) },
+        )
+        if (byUser !is RpcResult.Err || byUser.error.classifyCapability().code != "capability-unavailable") return byUser
+        return call(
             "subagents/interruptByParent",
             args {
                 put("childSessionId", JsonPrimitive(childSessionId))
@@ -465,6 +496,7 @@ class DshApiClient(
                 put("mode", JsonPrimitive("continuable"))
             },
         )
+    }
 
     // ------------------------------------------------------------------ workspaces
 

@@ -7,6 +7,25 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Added
 
+- **Retry after a turn fails.** When a reply stops on a rate limit, a server or connection
+  fault, a timeout or a cut-off answer, the failure row in the chat now has a **Retry** button.
+  It asks the model to pick up from where it stopped, without sending your message a second time.
+  The button is there only while nothing is running and nothing is queued, and it needs harness
+  0.2.2-rc.2 or later; an older harness shows the failure as before.
+- **Works with DeepSeek Harness 0.2.2-rc.5.** The app follows what the harness changed since
+  0.2.2-rc.1 and still works with the older ones:
+  - Stopping a subagent uses the harness's new call, and a message a subagent cannot take right
+    now (its tree is at the subagent limit) keeps your draft and says so.
+  - Subagents are named. A subagent card in the chat opens the right conversation and shows whether
+    it is still running, where the newer harness refers to the subagent by name and not by id.
+  - The Team entry appears only on a session whose team mode is on. The roster is read from the
+    session's subagents and each task shows its owner.
+  - Account notices come from the harness's new notification list, and the app tells DeepSeek when
+    one was shown or dismissed.
+  - Harness settings, Web search: the DeepSeek Search API has no key of its own on the newer
+    harness. The page offers how search and fetch are billed (your account or your API key) in
+    place of the key and endpoint fields.
+
 - **Resize and pin the session tree on foldables and tablets.** On wide layouts the session list can
   stay beside the chat or open as a drawer. Drag its edge to choose a comfortable width, use the
   accessible resize actions, or hide it to give the chat the full window. The chosen width and pin
