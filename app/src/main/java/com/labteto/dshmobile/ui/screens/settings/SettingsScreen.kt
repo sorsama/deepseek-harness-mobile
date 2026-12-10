@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.rememberCoroutineScope
 import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.FeatherIcons
-import com.labteto.dshmobile.update.UpdateChecker
-import com.labteto.dshmobile.ui.update.LocalUpdateUi
-import com.labteto.dshmobile.ui.update.UpdatePanel
+import com.labteto.dshmobile.distribution.BuiltInSettingsSection
+import com.labteto.dshmobile.distribution.SupportSettingsRows
+import com.labteto.dshmobile.distribution.UpdateSettingsRows
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -329,19 +329,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                 }
 
                 // The built-in harness first: on a phone that can run it, it is the main way.
-                val builtInState by viewModel.builtIn.state.collectAsStateWithLifecycle()
-                val builtInPort by viewModel.loopbackPort.collectAsStateWithLifecycle()
-                com.labteto.dshmobile.ui.screens.runtime.BuiltInSettingsEntry(
-                    host = viewModel.builtIn,
-                    port = builtInPort,
-                    autoStart = settings.autoStartBuiltInHarness,
-                    onAutoStartChange = { on -> viewModel.set { it.copy(autoStartBuiltInHarness = on) } },
-                    onStart = viewModel::startBuiltIn,
-                    onStop = viewModel::stopBuiltIn,
-                    onRestart = viewModel::restartBuiltIn,
-                    onSetUp = viewModel::setUpBuiltIn,
-                    onUninstall = viewModel::uninstallBuiltIn,
-                )
+                val builtInSupported = BuiltInSettingsSection(viewModel, settings)
 
                 // Only on a phone that has Termux: everything on this card goes through it.
                 if (viewModel.termuxInstalled) {
@@ -362,7 +350,7 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                     LaunchedEffect(Unit) { viewModel.refreshLoopback() }
                     TermuxCard(
                         // Beside the built-in harness, this card is the Termux one and says so.
-                        title = stringResource(if (builtInState.supported) R.string.runtime_termux_heading else R.string.settings_termux),
+                        title = stringResource(if (builtInSupported) R.string.runtime_termux_heading else R.string.settings_termux),
                         settings = settings,
                         control = harnessControl,
                         loopback = loopback,
@@ -489,71 +477,10 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                         style = DsType.small13,
                         color = colors.labelTertiary,
                     )
-                    // Beside the version, because that is what it is about — and off-switchable,
-                    // since it is the one request this app makes to anything but the harness.
-                    ToggleRow(
-                        stringResource(R.string.settings_update_check),
-                        settings.updateCheckEnabled,
-                        stringResource(R.string.settings_update_check_hint),
-                    ) { viewModel.set { it.copy(updateCheckEnabled = !it.updateCheckEnabled) } }
-                    // Off unless asked for: it makes the check run in the background, once a day.
-                    ToggleRow(
-                        stringResource(R.string.settings_update_notify),
-                        settings.updateCheckEnabled && settings.updateNotifyEnabled,
-                        stringResource(R.string.settings_update_notify_hint),
-                        enabled = settings.updateCheckEnabled,
-                    ) { viewModel.set { it.copy(updateNotifyEnabled = !it.updateNotifyEnabled) } }
-                    // The same check, on demand. Every outcome is reported: a button that says
-                    // nothing when there is nothing to offer looks broken.
-                    var checking by remember { mutableStateOf(false) }
-                    var checkResult by remember { mutableStateOf<UpdateChecker.CheckOutcome?>(null) }
-                    val scope = rememberCoroutineScope()
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
-                        DsButton(
-                            text = stringResource(if (checking) R.string.common_loading else R.string.settings_update_check_now),
-                            icon = FeatherIcons.RefreshCw,
-                            onClick = {
-                                checking = true
-                                scope.launch {
-                                    try { checkResult = viewModel.checkForUpdateNow(BuildConfig.VERSION_NAME) } finally { checking = false }
-                                }
-                            },
-                            enabled = !checking,
-                            variant = DsButtonVariant.Outline,
-                            size = DsButtonSize.Small,
-                        )
-                        // A newer version is offered by the app's own update dialog, which the
-                        // checker raises; only the two outcomes that dialog cannot show are said here.
-                        when (val outcome = checkResult) {
-                            is UpdateChecker.CheckOutcome.UpToDate -> Text(
-                                stringResource(R.string.settings_update_up_to_date),
-                                style = DsType.small13,
-                                color = colors.labelTertiary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            UpdateChecker.CheckOutcome.Unreachable -> Text(
-                                stringResource(R.string.settings_update_unreachable),
-                                style = DsType.small13,
-                                color = colors.warnLabel,
-                                modifier = Modifier.weight(1f),
-                            )
-                            is UpdateChecker.CheckOutcome.Available, is UpdateChecker.CheckOutcome.Dismissed, null -> Unit
-                        }
-                    }
-                    // The in-app update, beside the version it would replace. It stays here after
-                    // "Later" in the dialog, and shows the same progress the dialog does.
-                    LocalUpdateUi.current?.let { updateUi ->
-                        val latest by updateUi.latest.collectAsStateWithLifecycle()
-                        val updaterState by updateUi.state.collectAsStateWithLifecycle()
-                        (updaterState.update ?: latest)?.let { shown ->
-                            Text(
-                                stringResource(R.string.update_settings_available, shown.version),
-                                style = DsType.std14Strong,
-                                color = colors.labelPrimary,
-                            )
-                            UpdatePanel(shown, updaterState, updateUi)
-                        }
-                    }
+                    // The update switches, the check on demand and the in-app update: the GitHub distribution only.
+                    UpdateSettingsRows(settings, viewModel::set)
+                    // Optional tips (Google Play) or GitHub Sponsors (GitHub); never anything that unlocks a feature.
+                    SupportSettingsRows()
                 }
 
                 Spacer(Modifier.height(DsSpacing.xlarge))

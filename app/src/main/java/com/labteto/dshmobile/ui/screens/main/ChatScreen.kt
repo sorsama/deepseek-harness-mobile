@@ -580,7 +580,7 @@ fun ChatScreen(
             // When the harness is the one on this phone and it is down, its own notice says why
             // and offers Restart. The stream error and the plain "Reconnecting" strip would only
             // say half of that, in transport words, so they stand aside while it shows.
-            com.labteto.dshmobile.ui.screens.runtime.BuiltInChatNotice {
+            com.labteto.dshmobile.distribution.BuiltInChatNoticeSlot {
                 val folderGone = stringResource(R.string.projects_session_folder_gone)
                 ChatConnectionBanners(
                     error = shownError,
@@ -588,7 +588,7 @@ fun ChatScreen(
                     onRetry = { store.retryConnection() },
                     // The session's folder was deleted or renamed (a project removed on the phone):
                     // said plainly rather than as the harness's working-directory error.
-                    describe = { if (com.labteto.dshmobile.runtime.workspace.ProjectList.isMissingFolderError(it)) folderGone else it },
+                    describe = { if (com.labteto.dshmobile.distribution.isMissingProjectFolderError(it)) folderGone else it },
                 )
             }
 
@@ -599,7 +599,7 @@ fun ChatScreen(
             // A command refused for want of a sandbox (SANDBOX_UNAVAILABLE): this session is on a
             // mode a phone cannot give it. On the built-in harness, one tap switches it.
             if (connected && currentSubagent == null) {
-                com.labteto.dshmobile.ui.screens.runtime.SandboxRefusalNotice(
+                com.labteto.dshmobile.distribution.SandboxRefusalSlot(
                     nodes = conversation?.nodes.orEmpty(),
                     permissions = permissions,
                     pending = pendingPermission,

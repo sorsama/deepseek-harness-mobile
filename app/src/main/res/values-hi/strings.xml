@@ -438,4 +438,11 @@
     <string name="runtime_notif_running_text">पोर्ट %1$d पर सुन रहा है</string>
     <string name="chatlist_pin">चैट सूची पिन करें</string>
     <string name="chatlist_unpin">चैट सूची से पिन हटाएं</string>
+    <string name="support_tip_row">टिप दें</string>
+    <string name="support_tip_title">टिप दें</string>
+    <string name="support_tip_note">टिप देना वैकल्पिक है और इससे कुछ अनलॉक नहीं होता। यह बस DSH Mobile को चलाए रखने में मदद करती है।</string>
+    <string name="support_tip_thanks">धन्यवाद! इससे सच में मदद मिलती है।</string>
+    <string name="support_tip_pending">धन्यवाद! भुगतान पूरा होते ही आपकी टिप पहुँच जाएगी।</string>
+    <string name="support_tip_unavailable">टिप अभी उपलब्ध नहीं है।</string>
+    <string name="support_sponsor_row">GitHub पर सपोर्ट करें</string>
 </resources>

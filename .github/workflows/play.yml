@@ -1,0 +1,181 @@
+name: Google Play
+
+# Builds the `play` flavor as an Android App Bundle and uploads it straight to Google Play.
+# The bundle and the keystore are NEVER uploaded as a GitHub artifact or release asset, so nobody
+# can download them from here. Do not add an upload-artifact step. See docs/PLAY-RELEASE.md.
+#
+# This workflow never runs on pull_request or pull_request_target: it handles signing secrets.
+'on':
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track to upload to
+        type: choice
+        default: internal
+        options: [internal, alpha, beta, production]
+      status:
+        description: Release status (Play only accepts draft while the app has never been published)
+        type: choice
+        default: draft
+        options: [draft, completed, inProgress, halted]
+      version:
+        description: Version to build, like 0.26.0. Empty means the newest stable v* tag reachable from the chosen ref.
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      # Full history and tags, so a manual run can find the newest v* tag.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Decides whether to do anything at all, and what to upload. Every later step is gated on
+      # `steps.gate.outputs.go == 'true'`, so a skip ends as a green run.
+      - name: Decide what to do
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          TRACK: ${{ inputs.track || vars.PLAY_TRACK || 'internal' }}
+          STATUS: ${{ inputs.status || vars.PLAY_RELEASE_STATUS || 'draft' }}
+          SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: |
+          skip() { echo "::notice::$1"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          # Version. A tag run uses the tag, like release.yml. A manual run uses the optional
+          # version input, else the newest stable v* tag reachable from the checked-out ref
+          # (so running from main builds the last release, and running from a tag builds that tag).
+          # app/build.gradle.kts derives the versionCode from the version, and Play wants it to
+          # only go up, so the version must be a real release and never invented.
+          if [ "$EVENT" = "push" ]; then
+            version="${REF_NAME#v}"
+          elif [ -n "$INPUT_VERSION" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="$(git tag --merged HEAD --list 'v*' --sort=-v:refname | grep -Ev -- '-' | head -n 1 | sed 's/^v//')"
+          fi
+          if [ -z "$version" ]; then
+            echo "::error::No version found. Pass the version input (like 0.26.0) or run from a ref with a v* tag."
+            exit 1
+          fi
+          case "$version" in
+            *-*) skip "Skipping $version: it is a pre-release. Its versionCode is the same as the final release, so uploading it would use that code up. Tag the final release instead." ;;
+          esac
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version $version is not like 0.26.0."
+            exit 1
+          fi
+
+          if [ -z "$SA_JSON" ]; then
+            skip "Google Play is not set up yet, so $version was not uploaded. Set the repository secret PLAY_SERVICE_ACCOUNT_JSON (and the four PLAY_UPLOAD_KEY secrets) as described in docs/PLAY-RELEASE.md, then run this workflow again from the Actions tab."
+          fi
+          for pair in \
+            "PLAY_UPLOAD_KEYSTORE:$KEYSTORE_B64" \
+            "PLAY_UPLOAD_KEYSTORE_PASSWORD:$KEYSTORE_PASSWORD" \
+            "PLAY_UPLOAD_KEY_ALIAS:$KEY_ALIAS" \
+            "PLAY_UPLOAD_KEY_PASSWORD:$KEY_PASSWORD"; do
+            if [ -z "${pair#*:}" ]; then
+              echo "::error::Missing required Play upload secret: ${pair%%:*}"
+              exit 1
+            fi
+          done
+
+          {
+            echo "go=true"
+            echo "track=$TRACK"
+            echo "status=$STATUS"
+          } >> "$GITHUB_OUTPUT"
+          echo "DSH_VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "Uploading $version to track $TRACK with status $STATUS."
+
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        if: steps.gate.outputs.go == 'true'
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.gate.outputs.go == 'true'
+
+      - name: Restore upload keystore
+        if: steps.gate.outputs.go == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/play-upload.keystore"
+          test -s "$RUNNER_TEMP/play-upload.keystore"
+
+      - name: Unit tests
+        if: steps.gate.outputs.go == 'true'
+        run: ./gradlew :app:testPlayReleaseUnitTest --stacktrace
+
+      - name: Build Play bundle
+        if: steps.gate.outputs.go == 'true'
+        env:
+          DSH_KEYSTORE: ${{ runner.temp }}/play-upload.keystore
+          DSH_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          DSH_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          DSH_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:bundlePlayRelease --stacktrace
+
+      - name: Verify bundle signature
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          AAB=app/build/outputs/bundle/playRelease/app-play-release.aab
+          test -f "$AAB"
+          # An AAB is signed like a jar, so jarsigner is the reliable check on the runner.
+          # apksigner and aapt2 cannot read bundles.
+          out="$(jarsigner -verify "$AAB" 2>&1 || true)"
+          echo "$out" | tail -n 5
+          echo "$out" | grep -q 'jar verified' || { echo "::error::The bundle is not signed with the upload key."; exit 1; }
+
+      # The full manifest policy check (tools/play/check-play-apk.sh) needs aapt2, which cannot read a
+      # bundle. CI already runs it on the play flavor's debug APK on every push, so here only the
+      # native libraries are checked: none of the built-in harness's proot or zstd libraries may be in
+      # the bundle that goes to Google Play.
+      - name: Policy check (native libraries)
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          AAB=app/build/outputs/bundle/playRelease/app-play-release.aab
+          if unzip -l "$AAB" | grep -Eq 'libproot|libzstd-jni'; then
+            echo "::error::The Play bundle contains proot or zstd libraries:"
+            unzip -l "$AAB" | grep -E 'libproot|libzstd-jni'
+            exit 1
+          fi
+          echo "OK: no proot or zstd libraries in the bundle."
+
+      # Pinned to the commit of v1.1.5 (the latest v1 release). Update it when a newer one is out.
+      - name: Upload to Google Play
+        if: steps.gate.outputs.go == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.labteto.dshmobile
+          releaseFiles: app/build/outputs/bundle/playRelease/app-play-release.aab
+          track: ${{ steps.gate.outputs.track }}
+          status: ${{ steps.gate.outputs.status }}
+
+      - name: Delete keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play-upload.keystore"

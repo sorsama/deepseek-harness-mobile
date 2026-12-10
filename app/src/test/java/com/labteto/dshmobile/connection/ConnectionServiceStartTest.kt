@@ -105,7 +105,9 @@ class ConnectionServiceStartTest {
      */
     @Test
     fun `both foreground services are specialUse and dataSync is gone`() {
-        val manifest = (File("src/main/AndroidManifest.xml").takeIf { it.isFile } ?: File("app/src/main/AndroidManifest.xml")).readText()
+        // The keep-connected service is in main; the built-in harness's is in the github flavor's manifest.
+        fun read(path: String) = (File("src/$path/AndroidManifest.xml").takeIf { it.isFile } ?: File("app/src/$path/AndroidManifest.xml")).readText()
+        val manifest = read("main") + read("github")
         assertFalse("dataSync" in manifest.replace(Regex("(?s)<!--.*?-->"), ""))
         assertFalse("FOREGROUND_SERVICE_DATA_SYNC" in manifest)
         assertTrue("android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in manifest)

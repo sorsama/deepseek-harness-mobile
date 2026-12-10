@@ -438,4 +438,11 @@
     <string name="runtime_notif_running_text">Escuchando en el puerto %1$d</string>
     <string name="chatlist_pin">Anclar lista de chats</string>
     <string name="chatlist_unpin">Desanclar lista de chats</string>
+    <string name="support_tip_row">Dejar una propina</string>
+    <string name="support_tip_title">Dejar una propina</string>
+    <string name="support_tip_note">Las propinas son opcionales y no desbloquean nada. Solo ayudan a que DSH Mobile siga adelante.</string>
+    <string name="support_tip_thanks">¡Gracias! Me ayuda mucho.</string>
+    <string name="support_tip_pending">¡Gracias! Tu propina se enviará en cuanto se confirme el pago.</string>
+    <string name="support_tip_unavailable">Las propinas no están disponibles por ahora.</string>
+    <string name="support_sponsor_row">Patrocinar en GitHub</string>
 </resources>

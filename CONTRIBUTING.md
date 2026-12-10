@@ -7,7 +7,31 @@ Questions, or stuck on something? Ask on the [Discord](https://discord.gg/KNQSuD
 ## Setup
 
 - Android Studio (Koala or newer) with JDK 17+ and Android SDK 35.
-- `./gradlew :app:assembleDebug` builds the debug APK.
+- `./gradlew :app:assembleGithubDebug` builds the debug APK of the GitHub distribution, the one with
+  everything. `./gradlew :app:assemblePlayDebug` builds the Google Play distribution (see below).
+  Unit tests: `:app:testGithubDebugUnitTest` and `:app:testPlayDebugUnitTest`; lint:
+  `:app:lintGithubDebug` and `:app:lintPlayDebug`. Debug APKs land in
+  `app/build/outputs/apk/<github|play>/debug/`.
+
+## Two distributions
+
+`:app` has a `distribution` product flavor dimension with two flavors, same `applicationId`:
+
+- `github`: what GitHub Releases ship. Everything, including the in-app updater and the built-in
+  harness runtime (proot and a downloaded Debian and Node bundle).
+- `play`: the Google Play build. Google Play's Device and Network Abuse policy does not let an app
+  update itself except through Google Play, or download executable code from anywhere else, so this
+  flavor has neither the updater nor the built-in harness. It connects to a harness on a computer
+  (LAN or relay) or to one run through Termux.
+
+The code of both features lives in `app/src/github` (with its manifest entries, `jniLibs`, tests in
+`app/src/testGithub`, debug-only helpers in `app/src/githubDebug`) and is not compiled into `play`.
+`main` reaches it only through the files of the `distribution` package, which exist twice with the
+same names and signatures: the real one in `src/github`, a stand-in in `src/play`. A new place where
+the app touches the updater or the built-in harness goes through a seam there, not an `if`.
+`tools/play/check-play-apk.sh` (run by CI) fails when a Play APK carries either feature.
+`.github/workflows/play.yml` builds the Play bundle on `v*` tags and uploads it to Google Play, and
+[docs/PLAY-RELEASE.md](docs/PLAY-RELEASE.md) is the owner's setup and release guide for it.
 
 ## Development against a real harness
 
