@@ -44,6 +44,7 @@
     <string name="chat_context_tools">टूल</string>
     <string name="chat_context_used">%1$d%% कॉन्टेक्स्ट इस्तेमाल हुआ</string>
     <string name="chat_copy_message">संदेश कॉपी करें</string>
+    <string name="chat_quote_message">संदेश उद्धृत करें</string>
     <string name="chat_details_title">विवरण</string>
     <string name="chat_empty_hint">नया टर्न शुरू करने के लिए एक संदेश भेजें।</string>
     <string name="chat_empty_title">अपने harness के साथ काम शुरू करें</string>
