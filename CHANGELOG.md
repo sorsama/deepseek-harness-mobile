@@ -34,6 +34,18 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **Opening a large file in the workspace Preview no longer freezes the app.** Previewing a zip of
+  about 15 MB could stop the app responding until Android offered to close it. The file's bytes were
+  being picked out of the harness's answer on the main thread, in a way that got slower with the
+  square of the file's size. That now takes one pass, off the main thread, for every large file the
+  preview reads (archives, pictures, PDFs, video). (#181)
+- **A preview that says "Content changed" can be retried, and a file that changed can be saved.** If
+  a file was written again while its preview was loading, such as a zip the agent was still
+  building, the preview could end on "Couldn't load this content" with **Retry** and **Refresh**
+  only blanking it, and with **Full preview** and save greyed out. The preview now reads the file
+  again by itself when that happens, and **Retry** always starts a new read, including after a load
+  that failed while offline. Saving a copy takes the file as it is now, where it used to answer
+  "Couldn't save the file" until the preview was refreshed. (#181)
 - **A question's answer field is no longer cut off with nothing to show that the card scrolls.** When
   the agent asked a question with a couple of options, the card stopped at about a third of the
   screen, so the "Type your answer" field could end half hidden behind Skip and Submit and nothing
