@@ -83,7 +83,7 @@ class LandingSessionTest {
             val moved = withTimeoutOrNull(SETTLE_MS) { rig.store.currentSessionId.first { it != PICKED } }
             assertNull("the landing session replaced the one that was opened: $moved", moved)
             assertEquals("the journal followed is the open session's", listOf(PICKED), rig.mux.awaitFollowing(listOf(PICKED)))
-            assertEquals("only the opened session is remembered for next time", listOf(PICKED), rig.lastSessions.written())
+            assertEquals("only the opened session is remembered for next time", listOf(PICKED), rig.lastSessions.awaitWritten(listOf(PICKED)))
         }
     }
 
@@ -96,7 +96,7 @@ class LandingSessionTest {
             rig.lastSessions.release.complete(Unit)
             withTimeout(WAIT_MS) { rig.store.currentSessionId.first { it == REMEMBERED } }
             assertEquals(listOf(REMEMBERED), rig.mux.awaitFollowing(listOf(REMEMBERED)))
-            assertEquals(listOf(REMEMBERED), rig.lastSessions.written())
+            assertEquals(listOf(REMEMBERED), rig.lastSessions.awaitWritten(listOf(REMEMBERED)))
         }
     }
 
@@ -155,6 +155,17 @@ class LandingSessionTest {
         private val writes = ArrayList<String>()
 
         fun written(): List<String> = synchronized(lock) { writes.toList() }
+
+        /**
+         * The remembered sessions once they are [expected]. The store writes one from its own coroutine, a sibling of
+         * the ones that follow the journal, so it can land after the open session and its follow are already visible.
+         */
+        suspend fun awaitWritten(expected: List<String>): List<String> {
+            withTimeoutOrNull(WAIT_MS) {
+                while (written() != expected) delay(POLL_MS)
+            }
+            return written()
+        }
 
         override suspend fun lastSessionId(host: HostConfig): String? {
             asked.complete(Unit)
