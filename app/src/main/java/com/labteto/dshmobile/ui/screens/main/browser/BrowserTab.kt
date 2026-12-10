@@ -226,7 +226,7 @@ internal fun BrowserSection(
         }
         state.notice?.let { notice ->
             NoticeRow(
-                text = stringResource(if (notice == BrowserNotice.Download) R.string.browser_download_notice else R.string.browser_file_notice),
+                text = stringResource(R.string.browser_file_notice),
                 onOpen = state.url?.let { url -> { if (!openInBrowser(context, url)) toast.second(noApp) } },
                 onDismiss = { state.notice = null },
             )

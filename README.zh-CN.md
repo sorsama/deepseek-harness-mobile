@@ -45,8 +45,8 @@ DeepSeek Harness 是一个运行在你电脑上的 AI 编程代理，自带网�
 
 | 子代理 | 终端 | 会话 | 预览 |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="子代理的对话记录，包含它的发现，下方是发送追问的输入框"> | <img src="docs/images/terminal.png" width="200" alt="harness 电脑上的终端，显示一次全部通过的测试运行"> | <img src="docs/images/sessions.png" width="200" alt="按项目分组的会话抽屉，每一行都有拖动手柄"> | <img src="docs/images/preview.png" width="200" alt="全屏预览中的 README，按 GitHub 的样子显示，里面有徽章、表格和代码块"> |
-| 查看子代理做了什么，并给它发一条追问。 | harness 电脑上一个真正的 shell。 | 按项目给会话分组，再拖成你想要的顺序。 | README 按 GitHub 的样子显示，独占整个屏幕。 |
+| <img src="docs/images/subagent.png" width="200" alt="子代理的对话记录，包含它的发现，下方是发送追问的输入框"> | <img src="docs/images/terminal.png" width="200" alt="harness 电脑上的终端，显示一次全部通过的测试运行"> | <img src="docs/images/sessions.png" width="200" alt="按最近更新排序的会话抽屉，有一张需要你处理的会话卡片、一个正在运行的会话和日期标题"> | <img src="docs/images/preview.png" width="200" alt="全屏预览中的 README，按 GitHub 的样子显示，里面有徽章、表格和代码块"> |
+| 查看子代理做了什么，并给它发一条追问。 | harness 电脑上一个真正的 shell。 | 一眼看清哪些在运行、哪些在等你。按最近更新排序、按项目分组，或者排成你自己的顺序。 | README 按 GitHub 的样子显示，独占整个屏幕。 |
 
 | 外观 | 颜色选择器 | 浅色主题 | 深色主题 |
 |:--:|:--:|:--:|:--:|

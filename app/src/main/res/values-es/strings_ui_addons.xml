@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">No se encontró nada</string>
     <string name="ua_nothing">Ningún complemento de este harness añade una mascota, un botón ni nada más que el teléfono o el escritorio puedan mostrar.</string>
     <string name="ua_find_failed">No se pudo abrir la página del harness para buscar. Revisa la conexión y vuelve a intentarlo.</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">Ocultar extras en este chat</string>
+    <string name="ua_hold_hide_detail">Vuelve a mostrarlos desde Detalles de este chat.</string>
+    <string name="ua_hold_settings">Ajustes de extras</string>
+    <string name="ua_here_switch">Mostrar extras en este chat</string>
+    <string name="ua_here_hint">Desactívalo si alguno tapa algo que necesitas.</string>
 </resources>

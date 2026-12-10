@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">Запуск harness на этом телефоне</string>
     <string name="runtime_notif_running">Harness работает на этом телефоне</string>
     <string name="runtime_notif_running_text">Ожидает подключений на порту %1$d</string>
+    <string name="chatlist_pin">Закрепить дерево чатов</string>
+    <string name="chatlist_unpin">Открепить дерево чатов</string>
     <string name="support_tip_row">Оставить чаевые</string>
     <string name="support_tip_title">Оставить чаевые</string>
     <string name="support_tip_note">Чаевые необязательны и ничего не открывают. Они просто помогают развивать DSH Mobile.</string>

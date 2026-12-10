@@ -56,6 +56,7 @@
     <string name="chat_load_older_retry">Não foi possível carregar as mensagens anteriores. Toque para tentar novamente</string>
     <string name="chat_loading_older">Carregando mensagens anteriores…</string>
     <string name="chat_max_tokens">Limite de tokens atingido</string>
+    <string name="chat_model_change">Trocar de modelo</string>
     <string name="chat_output_placeholder">Saída</string>
     <string name="chat_process_title">Processo</string>
     <string name="chat_queue_edit">Editar</string>
@@ -208,6 +209,7 @@
     <string name="chatlist_approve_long">Comando longo. Leia tudo antes de aprovar.</string>
     <string name="chatlist_archived">Arquivadas</string>
     <string name="chatlist_archived_none">Nada arquivado ainda</string>
+    <string name="chatlist_drag_to_open">Arraste mais ou deslize rapidamente para abrir</string>
     <string name="chatlist_empty">Ainda não há sessões</string>
     <string name="chatlist_group_other">Outras</string>
     <string name="chatlist_hide">Ocultar conversas</string>
@@ -226,7 +228,9 @@
     <string name="chatlist_project_expand">Expandir %1$s</string>
     <string name="chatlist_refresh">Atualizar sessões</string>
     <string name="chatlist_refresh_failed">Não foi possível atualizar a lista de sessões.</string>
+    <string name="chatlist_release_to_open">Solte para abrir</string>
     <string name="chatlist_reorder_blocked">Uma sessão só pode se mover dentro do seu projeto</string>
+    <string name="chatlist_reorder_done">Concluído</string>
     <string name="chatlist_reorder_failed">Não foi possível mover essa sessão. Ela voltou ao lugar.</string>
     <string name="chatlist_reorder_project_failed">Não foi possível mover esse projeto. Ele voltou ao lugar.</string>
     <string name="chatlist_reorder_projects">Movendo projetos</string>
@@ -241,6 +245,7 @@
     <string name="chatlist_session_fork">Bifurcar sessão</string>
     <string name="chatlist_session_pin">Fixar sessão</string>
     <string name="chatlist_session_rename">Renomear sessão</string>
+    <string name="chatlist_session_reorder">Mover sessão</string>
     <string name="chatlist_session_unpin">Desafixar sessão</string>
     <string name="chatlist_sessions_collapse">Recolher</string>
     <string name="chatlist_sessions_more">Mostrar mais (%1$d a mais)</string>
@@ -251,6 +256,8 @@
     <string name="chatlist_sort_title">Ordem</string>
     <string name="chatlist_sort_updated">Ordenar por última atualização</string>
     <string name="chatlist_subagents">Subagentes</string>
+    <string name="chatlist_width_decrease">Diminuir largura da lista de sessões</string>
+    <string name="chatlist_width_increase">Aumentar largura da lista de sessões</string>
     <string name="chatlist_workspace_delete">Remover projeto</string>
     <string name="chatlist_workspace_delete_confirm">Remover este projeto do harness? A pasta e os registros de sessão dele continuam como estão.</string>
     <string name="chatlist_workspace_path">Caminho da pasta</string>

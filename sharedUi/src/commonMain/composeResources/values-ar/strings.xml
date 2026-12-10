@@ -56,6 +56,7 @@
     <string name="chat_load_older_retry">تعذّر تحميل الرسائل الأقدم. اضغط للمحاولة مرة أخرى</string>
     <string name="chat_loading_older">جارٍ تحميل الرسائل الأقدم…</string>
     <string name="chat_max_tokens">تم الوصول إلى الحد الأقصى للرموز</string>
+    <string name="chat_model_change">تغيير النموذج</string>
     <string name="chat_output_placeholder">المخرجات</string>
     <string name="chat_process_title">سير العمل</string>
     <string name="chat_queue_edit">تعديل</string>
@@ -208,6 +209,7 @@
     <string name="chatlist_approve_long">أمر طويل. اقرأه كاملًا قبل الموافقة.</string>
     <string name="chatlist_archived">المؤرشفة</string>
     <string name="chatlist_archived_none">لا شيء مؤرشف بعد</string>
+    <string name="chatlist_drag_to_open">اسحب أكثر أو مرّر بسرعة للفتح</string>
     <string name="chatlist_empty">لا توجد جلسات بعد</string>
     <string name="chatlist_group_other">أخرى</string>
     <string name="chatlist_hide">إخفاء المحادثات</string>
@@ -226,7 +228,9 @@
     <string name="chatlist_project_expand">توسيع %1$s</string>
     <string name="chatlist_refresh">تحديث الجلسات</string>
     <string name="chatlist_refresh_failed">تعذّر تحديث قائمة الجلسات.</string>
+    <string name="chatlist_release_to_open">اتركها للفتح</string>
     <string name="chatlist_reorder_blocked">لا يمكن نقل الجلسة إلا داخل مشروعها</string>
+    <string name="chatlist_reorder_done">تم</string>
     <string name="chatlist_reorder_failed">تعذّر نقل تلك الجلسة. عادت إلى مكانها.</string>
     <string name="chatlist_reorder_project_failed">تعذّر نقل ذلك المشروع. عاد إلى مكانه.</string>
     <string name="chatlist_reorder_projects">نقل المشاريع</string>
@@ -241,6 +245,7 @@
     <string name="chatlist_session_fork">تفريع الجلسة</string>
     <string name="chatlist_session_pin">تثبيت الجلسة</string>
     <string name="chatlist_session_rename">إعادة تسمية الجلسة</string>
+    <string name="chatlist_session_reorder">نقل الجلسة</string>
     <string name="chatlist_session_unpin">إلغاء تثبيت الجلسة</string>
     <string name="chatlist_sessions_collapse">طي</string>
     <string name="chatlist_sessions_more">عرض المزيد (المتبقي %1$d)</string>
@@ -251,6 +256,8 @@
     <string name="chatlist_sort_title">الترتيب</string>
     <string name="chatlist_sort_updated">ترتيب حسب آخر تحديث</string>
     <string name="chatlist_subagents">الوكلاء الفرعيون</string>
+    <string name="chatlist_width_decrease">تقليل عرض قائمة الجلسات</string>
+    <string name="chatlist_width_increase">زيادة عرض قائمة الجلسات</string>
     <string name="chatlist_workspace_delete">إزالة المشروع</string>
     <string name="chatlist_workspace_delete_confirm">إزالة هذا المشروع من harness؟ يبقى مجلده وسجلات جلساته كما هي.</string>
     <string name="chatlist_workspace_path">مسار المجلد</string>

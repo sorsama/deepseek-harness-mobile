@@ -517,6 +517,8 @@ fun DetailsPanel(
                                 if (automationAvailable != false) {
                                     AutomationsCard(onClick = onOpenAutomations)
                                 }
+                                // Plugin add-ons over this chat: hidden here, or shown again.
+                                com.labteto.dshmobile.ui.addons.UiAddonsHereCard(currentSessionId)
                             }
                         }
                     }

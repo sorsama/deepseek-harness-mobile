@@ -56,6 +56,7 @@
     <string name="chat_load_older_retry">পুরোনো বার্তা লোড করা যায়নি। আবার চেষ্টা করতে ট্যাপ করুন।</string>
     <string name="chat_loading_older">পুরোনো বার্তা লোড হচ্ছে…</string>
     <string name="chat_max_tokens">টোকেনের সীমায় পৌঁছে গেছে</string>
+    <string name="chat_model_change">মডেল পরিবর্তন করুন</string>
     <string name="chat_output_placeholder">আউটপুট</string>
     <string name="chat_process_title">প্রক্রিয়া</string>
     <string name="chat_queue_edit">এডিট করুন</string>
@@ -208,6 +209,7 @@
     <string name="chatlist_approve_long">কমান্ডটি লম্বা। অনুমোদনের আগে পুরোটা পড়ে নিন।</string>
     <string name="chatlist_archived">আর্কাইভ করা</string>
     <string name="chatlist_archived_none">এখনো কিছু আর্কাইভ করা নেই</string>
+    <string name="chatlist_drag_to_open">আরও টানুন বা দ্রুত সোয়াইপ করে খুলুন</string>
     <string name="chatlist_empty">এখনো কোনো সেশন নেই</string>
     <string name="chatlist_group_other">অন্যান্য</string>
     <string name="chatlist_hide">চ্যাট লুকান</string>
@@ -226,7 +228,9 @@
     <string name="chatlist_project_expand">%1$s খুলুন</string>
     <string name="chatlist_refresh">সেশন রিফ্রেশ করুন</string>
     <string name="chatlist_refresh_failed">সেশন তালিকা রিফ্রেশ করা যায়নি।</string>
+    <string name="chatlist_release_to_open">খুলতে ছেড়ে দিন</string>
     <string name="chatlist_reorder_blocked">সেশন শুধু নিজের প্রজেক্টের ভেতরেই সরানো যায়</string>
+    <string name="chatlist_reorder_done">শেষ</string>
     <string name="chatlist_reorder_failed">ওই সেশন সরানো গেল না। এটি আগের জায়গায় ফিরে গেছে।</string>
     <string name="chatlist_reorder_project_failed">ওই প্রজেক্ট সরানো গেল না। এটি আগের জায়গায় ফিরে গেছে।</string>
     <string name="chatlist_reorder_projects">প্রজেক্ট সরানো হচ্ছে</string>
@@ -241,6 +245,7 @@
     <string name="chatlist_session_fork">সেশন ফর্ক করুন</string>
     <string name="chatlist_session_pin">সেশন পিন করুন</string>
     <string name="chatlist_session_rename">সেশনের নাম বদলান</string>
+    <string name="chatlist_session_reorder">সেশন সরান</string>
     <string name="chatlist_session_unpin">সেশন আনপিন করুন</string>
     <string name="chatlist_sessions_collapse">সংকুচিত করুন</string>
     <string name="chatlist_sessions_more">আরও দেখুন (%1$d বাকি)</string>
@@ -251,6 +256,8 @@
     <string name="chatlist_sort_title">ক্রম</string>
     <string name="chatlist_sort_updated">সর্বশেষ আপডেট অনুযায়ী সাজান</string>
     <string name="chatlist_subagents">সাবএজেন্ট</string>
+    <string name="chatlist_width_decrease">সেশন তালিকার প্রস্থ কমান</string>
+    <string name="chatlist_width_increase">সেশন তালিকার প্রস্থ বাড়ান</string>
     <string name="chatlist_workspace_delete">প্রজেক্ট সরান</string>
     <string name="chatlist_workspace_delete_confirm">এই প্রজেক্টটি harness থেকে সরাবেন? এর ফোল্ডার আর সেশন লগ যেমন আছে তেমনই থাকবে।</string>
     <string name="chatlist_workspace_path">ফোল্ডারের পাথ</string>

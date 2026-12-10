@@ -41,6 +41,7 @@ fun ChatListDrawer(
     onClose: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAutomations: () -> Unit = {},
+    pinControl: (@Composable () -> Unit)? = null,
 ) {
     val hostsStore = rememberHostsStore()
     val prefs = remember(hostsStore) { HostsStoreDrawerPrefs(hostsStore) }
@@ -58,6 +59,7 @@ fun ChatListDrawer(
         onClose = onClose,
         onOpenSettings = onOpenSettings,
         onOpenAutomations = onOpenAutomations,
+        pinControl = pinControl,
         announceMove = { position, size ->
             view.announceForAccessibility(String.format(moveAnnounceFormat, position, size))
         },

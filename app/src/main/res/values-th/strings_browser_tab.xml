@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">เปิดแอปอื่นไหม</string>
     <string name="browser_other_app_body">หน้านี้ต้องการเปิดลิงก์นอกแท็บนี้:</string>
     <string name="browser_other_app_open">เปิด</string>
-    <string name="browser_download_notice">ดาวน์โหลดในแท็บนี้ไม่ได้ เปิดหน้านี้ในเบราว์เซอร์ของคุณเพื่อรับไฟล์</string>
     <string name="browser_file_notice">แท็บนี้เลือกไฟล์ไม่ได้ เปิดหน้านี้ในเบราว์เซอร์ของคุณเพื่ออัปโหลด</string>
     <string name="browser_dismiss_notice">ปิด</string>
 </resources>

@@ -53,8 +53,8 @@ Questions, stuck on something, or just want to chat? Join the [Discord](https://
 
 | Subagents | Terminal | Sessions | Preview |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="A subagent's transcript with its findings and a box for a follow-up message"> | <img src="docs/images/terminal.png" width="200" alt="A terminal on the harness computer showing a passing test run"> | <img src="docs/images/sessions.png" width="200" alt="The sessions drawer grouped by project, with a drag handle on every row"> | <img src="docs/images/preview.png" width="200" alt="A README in full-screen preview, drawn like GitHub draws it, with badges, a table and a code block"> |
-| Read what a subagent did and send it a follow-up. | A real shell on the harness computer. | Group sessions by project and drag them into your own order. | A README drawn the way GitHub draws it, on its own screen. |
+| <img src="docs/images/subagent.png" width="200" alt="A subagent's transcript with its findings and a box for a follow-up message"> | <img src="docs/images/terminal.png" width="200" alt="A terminal on the harness computer showing a passing test run"> | <img src="docs/images/sessions.png" width="200" alt="The sessions drawer sorted by last update, with a card for the session that needs you, a running session and date headings"> | <img src="docs/images/preview.png" width="200" alt="A README in full-screen preview, drawn like GitHub draws it, with badges, a table and a code block"> |
+| Read what a subagent did and send it a follow-up. | A real shell on the harness computer. | See what is running and what needs you at a glance. Sort by last update, group by project or set your own order. | A README drawn the way GitHub draws it, on its own screen. |
 
 | Appearance | Color picker | Light theme | Dark theme |
 |:--:|:--:|:--:|:--:|

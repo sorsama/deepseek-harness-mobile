@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">Iniciando o harness neste telefone</string>
     <string name="runtime_notif_running">Harness rodando neste telefone</string>
     <string name="runtime_notif_running_text">Escutando na porta %1$d</string>
+    <string name="chatlist_pin">Fixar lista de chats</string>
+    <string name="chatlist_unpin">Desafixar lista de chats</string>
     <string name="support_tip_row">Deixar uma gorjeta</string>
     <string name="support_tip_title">Deixar uma gorjeta</string>
     <string name="support_tip_note">As gorjetas são opcionais e não liberam nada. Elas só ajudam o DSH Mobile a continuar.</string>

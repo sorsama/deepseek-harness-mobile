@@ -44,4 +44,10 @@
     <string name="ua_nothing_title">কিছু পাওয়া যায়নি</string>
     <string name="ua_nothing">এই harness-এর কোনো প্লাগইন পোষা প্রাণী, বোতাম বা এমন কিছু যোগ করে না যা ফোন বা কম্পিউটার দেখাতে পারে।</string>
     <string name="ua_find_failed">খোঁজার জন্য harness পেজ খোলা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <!-- An add-on over the chat: the hold menu on one, and the switch in the chat's Details. -->
+    <string name="ua_hold_hide">এই চ্যাটে অ্যাড-অন লুকান</string>
+    <string name="ua_hold_hide_detail">আবার দেখাতে এই চ্যাটের বিবরণ খুলুন।</string>
+    <string name="ua_hold_settings">অ্যাড-অন সেটিংস</string>
+    <string name="ua_here_switch">এই চ্যাটে অ্যাড-অন দেখান</string>
+    <string name="ua_here_hint">কোনো অ্যাড-অন দরকারি কিছু ঢেকে দিলে এটি বন্ধ করুন।</string>
 </resources>

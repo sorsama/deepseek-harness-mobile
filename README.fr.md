@@ -52,8 +52,8 @@ Une question, un blocage, ou simplement envie de discuter ? Rejoignez le [Discor
 
 | Sous-agents | Terminal | Sessions | Aperçu |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/images/subagent.png" width="200" alt="La transcription d'un sous-agent avec ses conclusions et une zone pour un message de suivi"> | <img src="docs/images/terminal.png" width="200" alt="Un terminal sur l'ordinateur du harness, avec une série de tests qui passe"> | <img src="docs/images/sessions.png" width="200" alt="Le panneau des sessions regroupées par projet, avec une poignée de déplacement sur chaque ligne"> | <img src="docs/images/preview.png" width="200" alt="Un README en aperçu complet, affiché comme sur GitHub, avec des badges, un tableau et un bloc de code"> |
-| Voyez ce qu'un sous-agent a fait et envoyez-lui un message de suivi. | Un vrai shell sur l'ordinateur du harness. | Regroupez les sessions par projet et faites-les glisser dans l'ordre que vous voulez. | Un README affiché comme sur GitHub, sur son propre écran. |
+| <img src="docs/images/subagent.png" width="200" alt="La transcription d'un sous-agent avec ses conclusions et une zone pour un message de suivi"> | <img src="docs/images/terminal.png" width="200" alt="Un terminal sur l'ordinateur du harness, avec une série de tests qui passe"> | <img src="docs/images/sessions.png" width="200" alt="Le panneau des sessions trié par dernière activité, avec une carte pour la session qui a besoin de vous, une session en cours et des titres de date"> | <img src="docs/images/preview.png" width="200" alt="Un README en aperçu complet, affiché comme sur GitHub, avec des badges, un tableau et un bloc de code"> |
+| Voyez ce qu'un sous-agent a fait et envoyez-lui un message de suivi. | Un vrai shell sur l'ordinateur du harness. | Voyez d'un coup d'œil ce qui tourne et ce qui a besoin de vous. Triez par dernière activité, regroupez par projet ou choisissez votre propre ordre. | Un README affiché comme sur GitHub, sur son propre écran. |
 
 | Apparence | Sélecteur de couleur | Thème clair | Thème sombre |
 |:--:|:--:|:--:|:--:|

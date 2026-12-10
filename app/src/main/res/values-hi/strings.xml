@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">इस फ़ोन पर harness शुरू हो रहा है</string>
     <string name="runtime_notif_running">इस फ़ोन पर harness चल रहा है</string>
     <string name="runtime_notif_running_text">पोर्ट %1$d पर सुन रहा है</string>
+    <string name="chatlist_pin">चैट सूची पिन करें</string>
+    <string name="chatlist_unpin">चैट सूची से पिन हटाएं</string>
     <string name="support_tip_row">टिप दें</string>
     <string name="support_tip_title">टिप दें</string>
     <string name="support_tip_note">टिप देना वैकल्पिक है और इससे कुछ अनलॉक नहीं होता। यह बस DSH Mobile को चलाए रखने में मदद करती है।</string>

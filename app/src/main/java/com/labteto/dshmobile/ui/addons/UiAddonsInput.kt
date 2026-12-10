@@ -124,6 +124,9 @@ internal class UiAddonsBack(
     /** Whether the page wants Back now: it has the feature, the layer is shown, and a dialog is open. */
     val wanted: Boolean get() = supported && shown && dialogs.isNotEmpty()
 
+    /** The page lists a plugin dialog open over the chat (whether or not the layer is shown). */
+    val dialogsOpen: Boolean get() = dialogs.isNotEmpty()
+
     /** The request waiting for its ack, if any. */
     val waiting: String? get() = pending
 

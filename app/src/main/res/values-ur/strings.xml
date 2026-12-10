@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">اس فون پر harness شروع ہو رہا ہے</string>
     <string name="runtime_notif_running">اس فون پر harness چل رہا ہے</string>
     <string name="runtime_notif_running_text">پورٹ %1$d پر سن رہا ہے</string>
+    <string name="chatlist_pin">چیٹ فہرست پن کریں</string>
+    <string name="chatlist_unpin">چیٹ فہرست سے پن ہٹائیں</string>
     <string name="support_tip_row">ٹپ دیں</string>
     <string name="support_tip_title">ٹپ دیں</string>
     <string name="support_tip_note">ٹپ دینا اختیاری ہے اور اس سے کچھ ان لاک نہیں ہوتا۔ یہ بس DSH Mobile کو چلتا رکھنے میں مدد کرتی ہے۔</string>

@@ -43,7 +43,6 @@
     <string name="browser_other_app_title">فتح تطبيق آخر؟</string>
     <string name="browser_other_app_body">تريد هذه الصفحة فتح رابط خارج هذا التبويب:</string>
     <string name="browser_other_app_open">فتح</string>
-    <string name="browser_download_notice">التنزيلات لا تعمل في هذا التبويب. افتح الصفحة في متصفحك للحصول على الملف.</string>
     <string name="browser_file_notice">لا يمكن لهذا التبويب اختيار الملفات. افتح الصفحة في متصفحك لرفعها.</string>
     <string name="browser_dismiss_notice">إخفاء</string>
 </resources>

@@ -5,6 +5,86 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- **Resize and pin the session tree on foldables and tablets.** On wide layouts the session list can
+  stay beside the chat or open as a drawer. Drag its edge to choose a comfortable width, use the
+  accessible resize actions, or hide it to give the chat the full window. The chosen width and pin
+  state are remembered on this device, and the phone drawer keeps its existing behavior. (#135)
+
+### Changed
+
+- **The chat's top bar is one row, and its view tabs step aside while you read back.** The session
+  title now sits over the model name, and one tap on that pair opens the model picker (a subagent's
+  chat shows its model without the picker). It replaces the boxed model button on one row and the
+  title on the next. The run status, agent preset, team and subagent tags share one row under the
+  title, and that row is only there while one of them applies. Dragging back through older messages
+  folds Chat, Trajectory and Files away so the conversation gets the room; dragging toward the newest
+  message, or reaching it, brings them back. They stay put on the Trajectory and Files views and
+  while a sheet is open.
+- **A quieter session list.** The mascot now marks only the sessions worth a look: one that is
+  running, and one that is waiting for you. Every other row, and every archived one, has a small
+  dot in its place, so the titles still line up and the list stops looking like a wall of logos.
+  The open session is still shown by its highlight.
+- **Move a session without a handle on every row.** The six-dot grips are gone. To move a session,
+  hold it and choose **Move session**: the row lifts, and you drag it to its new place (tap it or
+  **Done** to put it down). To move a project in the By project order, hold its header and drag. The
+  order of the list works exactly as before, and TalkBack still offers **Move up** and **Move
+  down** on every row.
+
+### Fixed
+
+- **A question's answer field is no longer cut off with nothing to show that the card scrolls.** When
+  the agent asked a question with a couple of options, the card stopped at about a third of the
+  screen, so the "Type your answer" field could end half hidden behind Skip and Submit and nothing
+  said there was more. The options and the field now scroll above Skip and Submit, which stay put
+  and whole; where there is more to scroll to, that edge fades into the card and ends on a thin
+  line. Tapping the field brings it fully into view, with the keyboard up too, and the second
+  question of a pair opens at its top. On a phone held sideways the card used to shrink to its title
+  with no way to answer it; it now folds to a strip with a button that opens the whole question in
+  a sheet.
+- **The "Sessions" title was cut to "Ses…" in a narrow list**, such as the list docked beside the
+  chat on a phone held sideways. It now steps down a size, and when that is still too wide the sort
+  order moves into the **More** menu (and, at the largest text sizes, the buttons go under the
+  title), so the name is always whole and no button is cut off.
+- **Add-ons: a plugin's name now reads like the other section labels** in Settings, in capitals and
+  in the same style, instead of in a style of its own.
+- **On a phone held sideways, the session list now gets the screen's height.** In the list docked
+  beside the chat, the title, the filters, the "Needs you" card and the "Start a task" bar used up
+  the height and left room for no session at all (and at the largest text sizes, not even for the
+  list's first heading). When the screen is that short, the title, the filters, the search field
+  and a waiting session scroll away with the list, so dragging up shows several sessions at once.
+  The "DSH" name, the harness and the settings gear stay in place at the top. A waiting session is
+  now one line with its name; tap it to open its card, with Review and Approve both in view (the
+  title and the command scroll if they do not fit), in place of the list, and tap its top line or
+  Back to close it. Moving a session works as before. A phone held upright looks as it did.
+- **The settings gear is no longer pushed out of a narrow session list at larger text sizes.** In
+  the list docked beside the chat on a phone held sideways, the "DSH" name and the harness button
+  took the whole top row and the gear slid past the edge. The gear now always keeps its place at the
+  end of the row: the "DSH" name steps aside first, and the harness button shortens its label to
+  fit.
+- **The session list no longer repeats a date heading.** In Manual order it could read "Today",
+  "Nov 26" and then "Today" again, because that order is yours (and each project's own) and does not
+  follow the dates, so a heading opened every time the day changed. Manual order now has no date
+  headings at all: the rows stay exactly where you put them and each one still shows how long ago it
+  changed. When you have pinned sessions, a **Sessions** heading marks where the rest of the list
+  begins. **Sort by last update** keeps its date headings, and there each day is named once. Group
+  by project is unchanged.
+- **Add-ons no longer get in the way of the chat.** A plugin's pet or button drawn over the chat
+  could sit on a link, a tool card or an approval's buttons, and a tap there went to the add-on, so
+  what was underneath could not be reached. Now:
+  - The newest message always rests above an add-on that sits low in the chat (like the example
+    pet's corner above the message box), the way a list makes room for a floating button, and the
+    oldest one below an add-on under the top bar. Older messages still scroll under it, so you can
+    stop anywhere and tap what you need. The jump to the latest message moves up with it.
+  - Add-ons now keep above the task list, the approval and question cards and the message box, not
+    just above the message box.
+  - Press and hold an add-on to open its menu: **Hide add-ons in this chat** clears them out of that
+    chat (the phone remembers), and **Add-on settings** opens the page where you choose where each
+    one shows. Tapping and dragging an add-on work as before.
+  - The chat's **Details** has a **Show add-ons in this chat** switch, to bring them back or to hide
+    them without the hold. TalkBack reaches everything in the chat by swiping, add-on or not.
+
 ## [0.25.0] - 2026-11-28
 
 ![An iPhone and an iPad side by side: the iPhone shows a chat asking to allow a command, the iPad shows the session list beside a chat](docs/images/releases/0.25.0/devices/ios-beta-iphone-ipad.png)

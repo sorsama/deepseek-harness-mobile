@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">جارٍ بدء harness على هذا الهاتف</string>
     <string name="runtime_notif_running">harness يعمل على هذا الهاتف</string>
     <string name="runtime_notif_running_text">يستمع على المنفذ %1$d</string>
+    <string name="chatlist_pin">تثبيت قائمة الدردشات</string>
+    <string name="chatlist_unpin">إلغاء تثبيت قائمة الدردشات</string>
     <string name="support_tip_row">اترك بقشيشًا</string>
     <string name="support_tip_title">اترك بقشيشًا</string>
     <string name="support_tip_note">البقشيش اختياري ولا يفتح لك أي شيء. هو فقط يساعد DSH Mobile على الاستمرار.</string>

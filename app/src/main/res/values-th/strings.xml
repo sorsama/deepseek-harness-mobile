@@ -436,6 +436,8 @@
     <string name="runtime_notif_starting">กำลังเริ่ม harness บนเครื่องนี้</string>
     <string name="runtime_notif_running">harness ทำงานอยู่บนเครื่องนี้</string>
     <string name="runtime_notif_running_text">รอการเชื่อมต่อที่พอร์ต %1$d</string>
+    <string name="chatlist_pin">ปักหมุดรายการแชต</string>
+    <string name="chatlist_unpin">เลิกปักหมุดรายการแชต</string>
     <string name="support_tip_row">ให้ทิป</string>
     <string name="support_tip_title">ให้ทิป</string>
     <string name="support_tip_note">การให้ทิปเป็นเรื่องไม่บังคับ และไม่ได้ปลดล็อกอะไรเพิ่ม เป็นเพียงการช่วยให้ DSH Mobile เดินต่อไปได้</string>

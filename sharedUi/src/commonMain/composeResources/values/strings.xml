@@ -56,6 +56,7 @@
     <string name="chat_load_older_retry">Couldn't load earlier messages. Tap to retry.</string>
     <string name="chat_loading_older">Loading earlier messages…</string>
     <string name="chat_max_tokens">Token limit reached</string>
+    <string name="chat_model_change">Change model</string>
     <string name="chat_output_placeholder">Output</string>
     <string name="chat_process_title">Process</string>
     <string name="chat_queue_edit">Edit</string>
@@ -208,6 +209,7 @@
     <string name="chatlist_approve_long">Long command. Read it all before approving.</string>
     <string name="chatlist_archived">Archived</string>
     <string name="chatlist_archived_none">Nothing archived yet</string>
+    <string name="chatlist_drag_to_open">Drag farther or fling to open</string>
     <string name="chatlist_empty">No sessions yet</string>
     <string name="chatlist_group_other">Other</string>
     <string name="chatlist_hide">Hide chats</string>
@@ -226,7 +228,9 @@
     <string name="chatlist_project_expand">Expand %1$s</string>
     <string name="chatlist_refresh">Refresh sessions</string>
     <string name="chatlist_refresh_failed">Couldn't refresh the session list.</string>
+    <string name="chatlist_release_to_open">Release to open</string>
     <string name="chatlist_reorder_blocked">A session can only move within its project</string>
+    <string name="chatlist_reorder_done">Done</string>
     <string name="chatlist_reorder_failed">Couldn't move that session. It's back where it was.</string>
     <string name="chatlist_reorder_project_failed">Couldn't move that project. It's back where it was.</string>
     <string name="chatlist_reorder_projects">Moving projects</string>
@@ -241,6 +245,7 @@
     <string name="chatlist_session_fork">Fork session</string>
     <string name="chatlist_session_pin">Pin session</string>
     <string name="chatlist_session_rename">Rename session</string>
+    <string name="chatlist_session_reorder">Move session</string>
     <string name="chatlist_session_unpin">Unpin session</string>
     <string name="chatlist_sessions_collapse">Collapse</string>
     <string name="chatlist_sessions_more">Show more (%1$d remaining)</string>
@@ -251,6 +256,8 @@
     <string name="chatlist_sort_title">Order</string>
     <string name="chatlist_sort_updated">Sort by last update</string>
     <string name="chatlist_subagents">Subagents</string>
+    <string name="chatlist_width_decrease">Decrease session list width</string>
+    <string name="chatlist_width_increase">Increase session list width</string>
     <string name="chatlist_workspace_delete">Remove project</string>
     <string name="chatlist_workspace_delete_confirm">Remove this project from the harness? Its folder and session logs stay as they are.</string>
     <string name="chatlist_workspace_path">Folder path</string>
