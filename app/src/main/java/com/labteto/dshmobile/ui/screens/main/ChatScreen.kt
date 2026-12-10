@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.core.wire.RpcResult
 import com.labteto.dshmobile.core.wire.dto.ImageLimitsView
 import com.labteto.dshmobile.ui.components.rememberDsToast
+import com.labteto.dshmobile.ui.components.quoteBlock
 import com.labteto.dshmobile.ui.input.AppShortcut
 import com.labteto.dshmobile.ui.input.DropHighlight
 import com.labteto.dshmobile.ui.input.LocalShortcutRouter
@@ -62,6 +63,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import com.labteto.dshmobile.core.session.imageTypeForHost
 import com.labteto.dshmobile.core.session.readImageBounded
 import com.labteto.dshmobile.core.wire.dto.ImageRejection
 
@@ -242,7 +244,6 @@ fun ChatScreen(
                                     continue
                                 }
                                 val resolver = context.contentResolver
-                                val mediaType = resolver.getType(uri)
                                 val bytes = (resolver.openInputStream(uri) ?: throw java.io.IOException("Unreadable image" )).use {
                                     readImageBounded(it, limits.maxImageBytes.coerceIn(0, Int.MAX_VALUE.toLong() - 1))
                                 }
@@ -251,16 +252,34 @@ fun ChatScreen(
                                     continue
                                 }
                                 val pick = decodePick(bytes)
+                                // A provider may name no type, a wildcard, or the wrong one, and a
+                                // screenshot it cannot describe is still a picture the host takes:
+                                // the bytes decide. What the host names nowhere — a phone's HEIC or
+                                // AVIF screenshot, a BMP from a desktop — is written again first.
+                                var payload = bytes
+                                var mediaType = imageTypeForHost(pick.detectedMediaType, limits.mediaTypes)
+                                if (mediaType == null) {
+                                    val reencoded = reencodeForHost(bytes, limits)
+                                    if (reencoded != null) {
+                                        payload = reencoded.bytes
+                                        mediaType = reencoded.mediaType
+                                    }
+                                }
+                                if (mediaType == null) {
+                                    failures.add(imageRejectionText(imageErrorCopy, ImageRejection.UNSUPPORTED_TYPE, limits))
+                                    continue
+                                }
+                                val prepared = if (payload === bytes) pick else decodePick(payload)
                                 val rejection = admission.accept(
-                                    mediaType.orEmpty(), pick.detectedMediaType, bytes.size, pick.width, pick.height,
+                                    mediaType, prepared.detectedMediaType, payload.size, prepared.width, prepared.height,
                                 )
                                 if (rejection != null) {
                                     failures.add(imageRejectionText(imageErrorCopy, rejection, limits))
                                     continue
                                 }
                                 selected.add(PendingAttachment.Image(
-                                    mediaType = mediaType.orEmpty(), base64 = Base64.encodeToString(bytes, Base64.NO_WRAP),
-                                    preview = pick.preview, bytes = bytes.size, width = pick.width, height = pick.height,
+                                    mediaType = mediaType, base64 = Base64.encodeToString(payload, Base64.NO_WRAP),
+                                    preview = prepared.preview, bytes = payload.size, width = prepared.width, height = prepared.height,
                                 ))
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { failures.add(context.getString(R.string.err_attachment_failed)) }
@@ -411,6 +430,32 @@ fun ChatScreen(
         }
     }
 
+    /**
+     * Add a message to the draft as a Markdown blockquote, at the caret.
+     *
+     * The passage keeps paragraphs of its own and the caret ends up below it, because the quotation
+     * is what the reader is answering: the words they type next are the reply to it, not a
+     * continuation of it. The blockquote itself is written by `quoteBlock`, so what leaves the
+     * composer is the same shape the harness reads back as a quotation.
+     */
+    fun quote(text: String) {
+        val quoted = quoteBlock(text)
+        if (quoted.isEmpty()) return
+        val at = composer.selection.coerceIn(0, composer.text.length)
+        val before = composer.text.substring(0, at)
+        val after = composer.text.substring(at)
+        val lead = when {
+            before.isEmpty() || before.endsWith("\n\n") -> ""
+            before.endsWith("\n") -> "\n"
+            else -> "\n\n"
+        }
+        val tail = if (after.isEmpty() || after.startsWith("\n")) "" else "\n\n"
+        val addition = lead + quoted + tail
+        composer.text = before + addition + after
+        composer.selection = before.length + addition.length
+        actions.focusComposer()
+    }
+
     /** An `@` mention of a workspace path at the end of the draft, as the reference picker writes one. */
     fun mention(path: String, folder: Boolean) {
         val mention = fileMention(path, folder) ?: return
@@ -480,6 +525,7 @@ fun ChatScreen(
             null
         },
         onMention = if (currentSessionId != null) ({ path, folder -> mention(path, folder) }) else null,
+        onQuote = if (currentSessionId != null) ({ text -> quote(text) }) else null,
         assistantMemory = assistantMemory,
         presentation = workStepPresentation,
         permissionNames = remember(permissions) {

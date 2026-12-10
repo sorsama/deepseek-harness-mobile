@@ -945,6 +945,28 @@ object DsIcons {
         }
     }
 
+    /** `Icons.Filled.FormatQuote`. */
+    val FormatQuote: ImageVector by lazy {
+        icon("Filled.FormatQuote") {
+            moveTo(6.0f, 17.0f)
+            lineTo(9.0f, 17.0f)
+            lineTo(11.0f, 13.0f)
+            lineTo(11.0f, 7.0f)
+            lineTo(5.0f, 7.0f)
+            lineTo(5.0f, 13.0f)
+            lineTo(8.0f, 13.0f)
+            close()
+            moveTo(14.0f, 17.0f)
+            lineTo(17.0f, 17.0f)
+            lineTo(19.0f, 13.0f)
+            lineTo(19.0f, 7.0f)
+            lineTo(13.0f, 7.0f)
+            lineTo(13.0f, 13.0f)
+            lineTo(16.0f, 13.0f)
+            close()
+        }
+    }
+
     /** `Icons.Filled.ThumbUp`. */
     val ThumbUp: ImageVector by lazy {
         icon("Filled.ThumbUp") {
