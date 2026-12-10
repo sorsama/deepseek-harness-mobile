@@ -69,6 +69,8 @@ import com.labteto.dshmobile.core.wire.dto.WorkspaceRenameRequest
 import com.labteto.dshmobile.core.wire.dto.WorkspaceValue
 import com.labteto.dshmobile.core.wire.dto.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.Source
 import kotlinx.serialization.KSerializer
@@ -88,6 +90,9 @@ import kotlinx.serialization.serializer
 
 /** The gateway's refusal of an argument object that does not match the host method's parameters. */
 private const val ARGUMENTS_INVALID = "gateway/arguments-invalid"
+
+/** A JSON answer at least this long is decoded off the caller's thread; see `unaryWith`. */
+private const val LARGE_ANSWER_CHARS = 64 * 1024
 
 /** The mux has no HTTP 404; the gateway reports an absent/withdrawn export in its envelope. */
 fun RpcError.classifyCapability(): RpcError = when (code) {
@@ -200,23 +205,14 @@ class DshApiClient(
         val request = ClientRequest(rpcId = newRpcId(), method = endpoint, payload = payload)
         return try {
             val response = transport.post("/api/$endpoint", encodeEnvelope(request))
-            val multipart = response.multipart?.let { RpcMultipart.decode(response.contentType.orEmpty(), it) }
-            val envelope = decodeServerResponse(multipart?.envelope?.toString() ?: response.body)
-            when (val result = envelope.result) {
-                is RpcResult.Ok -> try {
-                    RpcResult.Ok(decode(result.value, multipart?.attachments.orEmpty()))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Deliberately broad. A value of the wrong shape is not guaranteed to fail as
-                    // a SerializationException — decoding an object where a primitive is declared
-                    // can surface as an IndexOutOfBoundsException from inside the decoder — and
-                    // this method's whole contract is that a caller gets an RpcResult rather than
-                    // an exception. Letting one escape from here turns "that is not a harness"
-                    // into a crash on the connect screen.
-                    RpcResult.Err(notAHarness("response value decode failed: ${e.message}"))
-                }
-                is RpcResult.Err -> RpcResult.Err(result.error.classifyCapability())
+            // The transport hands the answer back on the caller's dispatcher, which for most of the
+            // app is the main thread. An answer that carries a file (multipart bytes, or megabytes
+            // of base64 from a 0.1.6 host) takes long enough to split and decode that doing it
+            // there freezes the screen, so those are read on a worker.
+            if (response.multipart != null || response.body.length >= LARGE_ANSWER_CHARS) {
+                withContext(Dispatchers.Default) { readAnswer(response, decode) }
+            } else {
+                readAnswer(response, decode)
             }
         } catch (e: RpcTransportException) {
             RpcResult.Err(transportError(e))
@@ -224,6 +220,31 @@ class DshApiClient(
             RpcResult.Err(notAHarness("response envelope decode failed: ${e.message}"))
         } catch (e: IllegalArgumentException) {
             RpcResult.Err(notAHarness(e.message ?: "invalid response"))
+        }
+    }
+
+    /** Turn one carrier answer into a typed result: split a multipart body, read the envelope, decode the value. */
+    private fun <T> readAnswer(
+        response: RpcHttpResponse,
+        decode: (value: JsonElement, attachments: Map<List<String>, ByteArray>) -> T,
+    ): RpcResult<T> {
+        val multipart = response.multipart?.let { RpcMultipart.decode(response.contentType.orEmpty(), it) }
+        val envelope = decodeServerResponse(multipart?.envelope?.toString() ?: response.body)
+        return when (val result = envelope.result) {
+            is RpcResult.Ok -> try {
+                RpcResult.Ok(decode(result.value, multipart?.attachments.orEmpty()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Deliberately broad. A value of the wrong shape is not guaranteed to fail as
+                // a SerializationException — decoding an object where a primitive is declared
+                // can surface as an IndexOutOfBoundsException from inside the decoder — and
+                // this method's whole contract is that a caller gets an RpcResult rather than
+                // an exception. Letting one escape from here turns "that is not a harness"
+                // into a crash on the connect screen.
+                RpcResult.Err(notAHarness("response value decode failed: ${e.message}"))
+            }
+            is RpcResult.Err -> RpcResult.Err(result.error.classifyCapability())
         }
     }
 
