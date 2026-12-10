@@ -1,5 +1,6 @@
 package com.labteto.dshmobile.ui.screens.main.preview
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -44,42 +45,81 @@ internal fun looksTooLarge(code: String, message: String?): Boolean {
  * streams the file without holding it in memory.
  */
 internal class PreviewLoader(
-    private val store: SessionStore,
-    private val key: ComposerKey,
+    /** The host's API, or null while there is no connection to it. */
+    private val api: () -> DshApiClient?,
+    private val sessionId: String,
     private val tab: PreviewTab,
-    private val context: Context,
     private val scope: CoroutineScope,
+    /** A string resource by id. */
+    private val string: (Int) -> String,
+    private val resolver: () -> ContentResolver,
     private val onDirectory: () -> Unit,
 ) {
-    /** Loads what is missing; with [more], the next page of a paged text file. */
+    constructor(
+        store: SessionStore,
+        key: ComposerKey,
+        tab: PreviewTab,
+        context: Context,
+        scope: CoroutineScope,
+        onDirectory: () -> Unit,
+    ) : this({ store.apiForHost(key.host) }, key.sessionId, tab, scope, context::getString, context::getContentResolver, onDirectory)
+
+    /** The stat the read in flight is working from, once it has one. Only touched on the scope's thread. */
+    private var reading: WorkspaceFileStat? = null
+
+    /**
+     * Loads what is missing; with [more], the next page of a paged text file.
+     *
+     * One read runs at a time. The tab can be told to start over while one is in flight: Refresh
+     * and Retry do it, and so does the host reporting the file changed, which clears the tab's stat
+     * from outside this class. That read's answer belongs to the file as it was, so when it ends
+     * with the stat gone it is dropped and the file is read again. Leaving it would strand the tab
+     * with old content, or an error, and no stat, which nothing would ever load out of.
+     */
     fun load(more: Boolean = false) {
         if (tab.busy) return
         tab.busy = true
         tab.error = null
         scope.launch {
+            var startOver = false
             try {
                 run(more)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                tab.error = e.message ?: context.getString(R.string.panel_failed)
+                tab.error = e.message ?: string(R.string.panel_failed)
             } finally {
+                startOver = reading != null && tab.stat == null
+                reading = null
                 tab.busy = false
+            }
+            if (startOver) {
+                forget()
+                load()
             }
         }
     }
 
-    /** Forgets what was loaded and reads the file again; the stat change makes the body load it. */
+    /**
+     * Forgets what was loaded and reads the file again. The read is started here, not left to the
+     * stat change: after a load that failed before it had a stat (offline, file gone) the stat is
+     * already null, nothing changes, and a Retry that only cleared the error left a blank preview.
+     */
     fun refresh() {
-        tab.error = null
+        forget()
         tab.stat = null
+        load()
+    }
+
+    private fun forget() {
+        tab.error = null
         tab.text = null
         tab.bytes = null
     }
 
     private suspend fun run(more: Boolean) {
-        val api = store.apiForHost(key.host) ?: error(context.getString(R.string.common_offline))
-        val statResult = api.workspaceFileStat(key.sessionId, tab.path)
+        val api = api() ?: error(string(R.string.common_offline))
+        val statResult = api.workspaceFileStat(sessionId, tab.path)
         // A reference guessed to be a file that names a folder (`.github`): browse it.
         if (statResult is RpcResult.Err && statResult.error.code == "workspace-file/not-regular-file" &&
             ((statResult.error.details as? JsonObject)?.get("kind") as? JsonPrimitive)?.content == "directory"
@@ -102,6 +142,7 @@ internal class PreviewLoader(
             if (tab.type?.sniffed == true) tab.type = null
         }
         tab.stat = stat
+        reading = stat
         var type = tab.type ?: detectFileType(tab.path)
         if (type == null) {
             val head = readHead(api)
@@ -118,7 +159,7 @@ internal class PreviewLoader(
 
     private suspend fun readHead(api: DshApiClient): ByteArray =
         api.workspaceFileReadBytes(
-            key.sessionId, tab.path, WorkspaceByteReadOptions(range = WorkspaceByteRange(0, HEAD_BYTES)),
+            sessionId, tab.path, WorkspaceByteReadOptions(range = WorkspaceByteRange(0, HEAD_BYTES)),
         ).requireValue().data
 
     private suspend fun loadBytes(api: DshApiClient, stat: WorkspaceFileStat) {
@@ -127,13 +168,13 @@ internal class PreviewLoader(
             tab.tooLarge = true
             return
         }
-        val result = api.workspaceFileReadBytes(key.sessionId, tab.path)
+        val result = api.workspaceFileReadBytes(sessionId, tab.path)
         if (result is RpcResult.Err && looksTooLarge(result.error.code, result.error.message)) {
             tab.tooLarge = true
             return
         }
         val data = result.requireValue()
-        if (data.version != stat.version) error(context.getString(R.string.panel_changed))
+        if (data.version != stat.version) error(string(R.string.panel_changed))
         if (data.data.size > MAX_PREVIEW_BYTES) {
             tab.tooLarge = true
             return
@@ -149,13 +190,13 @@ internal class PreviewLoader(
             tab.tooLarge = true
             return
         }
-        val result = api.workspaceFileReadBytes(key.sessionId, tab.path)
+        val result = api.workspaceFileReadBytes(sessionId, tab.path)
         if (result is RpcResult.Err && looksTooLarge(result.error.code, result.error.message)) {
             tab.tooLarge = true
             return
         }
         val data = result.requireValue()
-        if (data.version != stat.version) error(context.getString(R.string.panel_changed))
+        if (data.version != stat.version) error(string(R.string.panel_changed))
         if (data.data.size > MAX_PREVIEW_TEXT) {
             tab.tooLarge = true
             return
@@ -166,8 +207,8 @@ internal class PreviewLoader(
 
     private suspend fun loadPage(api: DshApiClient, stat: WorkspaceFileStat, more: Boolean, changed: Boolean) {
         if (tab.tooLarge || (tab.text != null && !more)) return
-        val data = api.workspaceFileRead(key.sessionId, tab.path, WorkspaceFileRange(tab.nextLine)).requireValue()
-        if (data.version != stat.version) error(context.getString(R.string.panel_changed))
+        val data = api.workspaceFileRead(sessionId, tab.path, WorkspaceFileRange(tab.nextLine)).requireValue()
+        if (data.version != stat.version) error(string(R.string.panel_changed))
         val current = tab.text.orEmpty()
         if (current.length + data.text.length > MAX_PREVIEW_TEXT) {
             // Nothing shown yet means the very first page is over the cap; otherwise stop growing.
@@ -187,7 +228,7 @@ internal class PreviewLoader(
     suspend fun saveTo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         tab.saving = true
         try {
-            val resolver = context.contentResolver
+            val resolver = resolver()
             val out = resolver.openOutputStream(uri, "wt") ?: error("no output stream")
             try {
                 out.use { stream ->
@@ -208,15 +249,20 @@ internal class PreviewLoader(
         }
     }
 
-    private suspend fun streamTo(out: java.io.OutputStream) {
-        val api = store.apiForHost(key.host) ?: error(context.getString(R.string.common_offline))
-        val version = tab.stat?.version
+    /** Streams the file as the host has it now to [out], a window at a time. */
+    internal suspend fun streamTo(out: java.io.OutputStream) {
+        val api = api() ?: error(string(R.string.common_offline))
+        // Every window has to come from one version of the file, and that version is the first
+        // window's, not the tab's stat. The stat is as old as the preview: held to it, a file that
+        // was written again since (a zip the agent rebuilt) could not be saved until a refresh.
+        var version: String? = null
         var offset = 0L
         while (true) {
             val data = api.workspaceFileReadBytes(
-                key.sessionId, tab.path, WorkspaceByteReadOptions(range = WorkspaceByteRange(offset, SAVE_WINDOW)),
+                sessionId, tab.path, WorkspaceByteReadOptions(range = WorkspaceByteRange(offset, SAVE_WINDOW)),
             ).requireValue()
-            if (version != null && data.version != version) error(context.getString(R.string.panel_changed))
+            if (version == null) version = data.version
+            if (data.version != version) error(string(R.string.panel_changed))
             if (data.data.isEmpty()) break
             out.write(data.data)
             offset += data.data.size
