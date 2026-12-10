@@ -3442,9 +3442,11 @@ class SessionStore(
 
     private suspend fun loadModels(sessionId: String) {
         val api = apiOrNull() ?: return
-        // Host-scoped now, not session-scoped: `session/modelCatalog` describes the generation's
-        // routable models, and the session's own current selection comes from its projections.
-        when (val r = api.sessionModelCatalog()) {
+        // Host-scoped now, not session-scoped: the model catalog describes the generation's routable
+        // models, and the session's own current selection comes from its projections. Which Remote
+        // serves the catalog is the host's to say (`models/catalog` from harness 0.2.3-alpha.4,
+        // `session/modelCatalog` before it), so the client resolves it rather than assuming one.
+        when (val r = api.modelCatalog()) {
             is RpcResult.Ok -> synchronized(lock) {
                 if (currentId == sessionId) _models.value = r.value
             }

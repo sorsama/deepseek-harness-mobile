@@ -150,7 +150,10 @@ class EndpointCatalogueConformanceTest {
 
         // Read-only, no arguments: these prove the endpoint is composed and reachable.
         check("session/list", client.api.sessionList())
-        check("session/modelCatalog", client.api.sessionModelCatalog())
+        // The catalog's Remote is whichever the host exports: `models/catalog` from 0.2.3-alpha.4,
+        // `session/modelCatalog` before it. The client asks the first and takes the second only on
+        // a missing-method answer, so the verdict is on the call it really makes.
+        check("models/catalog or session/modelCatalog", client.api.modelCatalog())
         check("session/canOpenWorkspacePath", client.api.sessionCanOpenWorkspacePath())
         check("agentPresets/list", client.api.agentPresetList())
         check("permissionPresets/catalog", client.api.permissionCatalog())

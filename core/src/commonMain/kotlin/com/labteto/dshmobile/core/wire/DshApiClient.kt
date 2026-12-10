@@ -381,8 +381,31 @@ class DshApiClient(
     suspend fun sessionPage(request: SessionPageRequest): RpcResult<SessionPage> =
         callRequest("session/page", request)
 
-    /** `session/modelCatalog` — every currently routable model, grouped by provider. */
+    /** `models/catalog` — every currently routable model, grouped by provider (harness 0.2.3-alpha.4 and later). */
+    suspend fun modelsCatalog(): RpcResult<ModelCatalog> = callEmpty("models/catalog")
+
+    /** `session/modelCatalog` — the same catalog, where it lived through harness 0.2.2. */
     suspend fun sessionModelCatalog(): RpcResult<ModelCatalog> = callEmpty("session/modelCatalog")
+
+    /**
+     * The host's model catalog, from whichever Remote the host exports.
+     *
+     * Harness 0.2.3-alpha.4 moved the catalog off the Session controller to a Model controller:
+     * `models/catalog` answers there, and `session/modelCatalog` is gone, which on the wire is HTTP
+     * 404 because the gateway claims no route for it. Through 0.2.2 the opposite holds. The protocol
+     * carries no version, so the host's own answer decides: the new path is asked first, and the old
+     * one only when the host says the new one does not exist (`capability-unavailable`).
+     *
+     * Every other answer is returned as it came and the old path is not tried. A 401 or 403 is about
+     * the caller, a failed connection or an unreadable value is a fault, and the host's own refusal of
+     * the call is a verdict on the request. None of them means the method is absent, and asking a
+     * second path would hide what the host actually said.
+     */
+    suspend fun modelCatalog(): RpcResult<ModelCatalog> {
+        val catalog = modelsCatalog()
+        if (catalog !is RpcResult.Err || catalog.error.code != "capability-unavailable") return catalog
+        return sessionModelCatalog()
+    }
 
     /** `session/selectModel` — selects the complete model selection for this session. */
     suspend fun sessionSelectModel(request: SessionSelectModelRequest): RpcResult<SessionSelectModelValue> =

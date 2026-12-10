@@ -135,6 +135,15 @@ in the validation document.
 
 See [protocol notes](PROTOCOL.md) for the shapes.
 
+### 0.2.3-alpha.4
+
+The model catalog moved from `session/modelCatalog` to `models/catalog`; the value is the same and
+`session/selectModel` is unchanged. The app asks `models/catalog` first and the old path only when the
+host reports the new one missing, so a 0.2.3-alpha.4 host and a 0.2.2 host both fill the model line and
+the picker. Checked against an isolated `dsh web` on 0.2.3-alpha.4 and on 0.2.3-alpha.2: each answers 200
+to its own path and HTTP 404 to the other. Before this the 0.2.3-alpha.4 host left the chat's model line
+shimmering and the picker on "Loading" for as long as the chat was open, while the chat itself worked.
+
 ### 0.2.2
 
 Live projections are folded per committed event: one `session/control` `projection` frame carries

@@ -34,6 +34,13 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **The model line no longer shimmers forever on a harness from 0.2.3-alpha.4.** That harness moved
+  the model catalog from `session/modelCatalog` to `models/catalog`, and the app knew only the old
+  path: the host answered 404, so the chat's model line stayed a placeholder and the picker said
+  only that it was loading, while the chat itself worked. The app now asks `models/catalog` first and
+  the old path only when the host reports the new one missing, so both generations fill the model
+  line and switch models. A refusal (401 or 403), a lost connection, an unreadable answer or the
+  host's own error is still shown as it came and never sends the app to the second path.
 - **A question's answer field is no longer cut off with nothing to show that the card scrolls.** When
   the agent asked a question with a couple of options, the card stopped at about a third of the
   screen, so the "Type your answer" field could end half hidden behind Skip and Submit and nothing
