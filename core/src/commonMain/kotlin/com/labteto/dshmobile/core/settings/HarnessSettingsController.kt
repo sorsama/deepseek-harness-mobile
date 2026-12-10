@@ -50,7 +50,7 @@ open class DshHarnessSettingsPort(private val api: DshApiClient) : HarnessSettin
 
     override suspend fun unsetCredential(ref: String) = api.credentialsUnset(ref).unit()
 
-    override suspend fun modelCatalog() = api.sessionModelCatalog()
+    override suspend fun modelCatalog() = api.modelCatalog()
 
     private fun <T> RpcResult<T>.unit(): RpcResult<Unit> = when (this) {
         is RpcResult.Ok -> RpcResult.Ok(Unit)
