@@ -40,7 +40,7 @@ class DshModelsPort(private val api: DshApiClient) : ModelsPort {
     override suspend fun listConfigurable() = api.llmListConfigurableProviders()
     override suspend fun describeSettings() = api.settingsDescribe()
     override suspend fun describeCredentials(refs: List<String>) = api.credentialsDescribe(refs)
-    override suspend fun modelCatalog() = api.sessionModelCatalog()
+    override suspend fun modelCatalog() = api.modelCatalog()
     override suspend fun mutateSettings(ns: String, ops: List<SettingsPathOpView>, expectedRevision: Long?) =
         api.settingsMutate(ns, ops, expectedRevision?.toInt())
     override suspend fun setCredential(ref: String, value: String) = api.credentialsSet(ref, value).unit()

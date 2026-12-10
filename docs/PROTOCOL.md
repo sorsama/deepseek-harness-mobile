@@ -9,6 +9,18 @@ question surfaces are additive. Where 0.1.7 changed a shape the app still reads 
 0.1.6 one too; [0.12.0 contract additions](#0120-contract-additions-harness-017)
 lists both.
 
+## 0.2.3 contract changes (harness 0.2.3-alpha.4)
+
+- The model catalog moved off the Session controller to a Model controller. `models/catalog`
+  answers there with the shape `session/modelCatalog` had (`default`, `routableProviders`,
+  `groups`, `failures`), and `session/modelCatalog` is gone: the gateway claims no route for
+  it, so the carrier answers HTTP 404. The app asks `models/catalog` first and
+  `session/modelCatalog` only when the host reports the new one missing (a 404, or
+  `gateway/invocation-unavailable` and `gateway/definition-unavailable` in an envelope). A 401,
+  a 403, a transport failure, an unreadable value and the host's own refusal are returned as
+  they came; none of them means the method is absent. `session/selectModel` and the
+  `modelSelection` projection are unchanged.
+
 ## 0.18.0 contract changes (harness 0.2.2-rc.1)
 
 Harness 0.2.2 keeps the 0.2.1-rc.2 baseline below for the shapes the app still reads, and changes
@@ -151,7 +163,7 @@ harness's own Models page does (`packages/client/ui-settings-models`, 0.2.2-rc.1
   `settings/describe` (the namespace each provider is configured in), then one
   `credentials/describe` over the key references, at most 64 per call. A profile names its
   key with `apiKeyEnv`; one that names none uses `<ROUTE>_API_KEY`. The account route is
-  listed only while `session/modelCatalog` has models for it.
+  listed only while the model catalog (`models/catalog`, or `session/modelCatalog` on a harness before 0.2.3-alpha.4) has models for it.
 - **Write:** profile fields as `settings/mutate` path ops fenced on the namespace
   `expectedRevision` (`settings/conflict` when stale), then `credentials/set {ref, value}`.
   Removing a key is `credentials/unset {ref}`; removing an added provider unsets its key
@@ -605,7 +617,7 @@ so both generations share one apply path.
 | `tokenUsage` | `{uncachedInputTokens, outputTokens, cacheReadTokens, cacheWriteTokens}` |
 | `contextPressure` / `contextBreakdown` | context-window occupancy, and what fills it |
 | `imageLimits` | `{maxImageBytes, maxImagesPerMessage, maxMessageImageBytes, maxImagePixels, maxImageDimension, mediaTypes}` — the host's own attachment bounds, all of them enforced before upload; `maxImageDimension` is a per-side cap added in harness 0.1.0-rc.8, and 0.1.1-rc.2 raised every shipped bound (20MB per image, 200MB per message, 64M pixels, 8192px per side). Files have no published bound; the host refuses on upload |
-| `modelSelection` | `{lastUsed, next}` — this session's durable model choice. The catalog lives at `session/modelCatalog` and describes the *host generation*, so the per-session selection lives here. `next` wins when present |
+| `modelSelection` | `{lastUsed, next}` — this session's durable model choice. The catalog lives at `models/catalog` (from harness 0.2.3-alpha.4; `session/modelCatalog` before it) and describes the *host generation*, so the per-session selection lives here. `next` wins when present |
 | `goal`, `todos`, `plan`, `title`, `sessionListMetadata` | the docks and list metadata |
 | `inbox` | `{"next-turn": [UserMessage], "next-step": [UserMessage]}` — the agent's pending input, and the queue dock's source since current master deleted `session/control`'s `queues` map and its `queue` frame. Placement is the client's to derive: next-turn is `queued`, next-step is `steering` from a `user` source and `context` otherwise |
 | `agentPreset` | `string \| null` — the preset this session runs |
