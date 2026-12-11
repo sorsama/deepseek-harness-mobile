@@ -53,6 +53,13 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **A link the agent wrote from its working directory opens in the Preview tab.** A model writes
+  paths relative to the directory it works in, and a session can carry its own working directory or
+  run in a worktree beside the one it was opened in. The app resolved every relative path against
+  the session's original directory, so `art/shot.png` from such a session answered "no such file"
+  and the preview stayed empty. A path that is not found there is now looked up under the session's
+  working directory — first as a workspace path, then as an absolute one — and the preview keeps
+  showing the link as it was written.
 - **Opening a large file in the workspace Preview no longer freezes the app.** Previewing a zip of
   about 15 MB could stop the app responding until Android offered to close it. The file's bytes were
   being picked out of the harness's answer on the main thread, in a way that got slower with the
