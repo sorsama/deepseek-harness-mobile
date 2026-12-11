@@ -82,7 +82,15 @@ class PreviewLoaderTest {
 
     private fun bytes(seed: Long, size: Int) = ByteArray(size).also { Random(seed).nextBytes(it) }
 
-    private fun loader() = PreviewLoader(
+    /**
+     * A loader over the mock host. The working directory is absent unless a test names one: with no
+     * fallback, a link resolves against the workspace root alone, which is what most of these check.
+     */
+    private fun loader(
+        tab: PreviewTab = this.tab,
+        workspaceRoot: () -> String? = { null },
+        effectiveCwd: () -> String? = { null },
+    ) = PreviewLoader(
         api = { if (online) DshApiClient(transport) else null },
         sessionId = "cold-child",
         tab = tab,
@@ -90,6 +98,8 @@ class PreviewLoaderTest {
         string = { id -> if (id == R.string.panel_changed) CHANGED else "string $id" },
         resolver = { error("no content resolver in this test") },
         onDirectory = {},
+        workspaceRoot = workspaceRoot,
+        effectiveCwd = effectiveCwd,
     )
 
     @Before
@@ -109,7 +119,7 @@ class PreviewLoaderTest {
     /** Runs [block] on the stand-in main thread, as a tap or a watch frame would. */
     private suspend fun onMain(block: () -> Unit) = withContext(main) { block() }
 
-    private suspend fun settled(what: String, done: () -> Boolean) {
+    private suspend fun settled(what: String, tab: PreviewTab = this.tab, done: () -> Boolean) {
         try {
             withTimeout(10_000) {
                 while (!withContext(main) { !tab.busy && done() }) delay(10)
@@ -127,6 +137,25 @@ class PreviewLoaderTest {
         assertArrayEquals(first, tab.bytes)
         assertEquals(first.size.toLong(), tab.stat?.bytes)
         assertNull(tab.error)
+    }
+
+    @Test
+    fun `a link written from the working directory is found under it`() = runBlocking {
+        // The model wrote the link relative to the directory it works in, and the workspace root has
+        // no `art/` at all: the first stat misses, and the retry under the working directory is what
+        // finds the file. The tab keeps the path as it was written.
+        scenario.files["workdir/art/shot.png"] = first
+        val nested = PreviewTab("art/shot.png")
+        val loader = loader(
+            tab = nested,
+            workspaceRoot = { "/workspace" },
+            effectiveCwd = { "/workspace/workdir" },
+        )
+        onMain { loader.load() }
+        settled("load through the working directory", nested) { nested.bytes != null }
+        assertArrayEquals(first, nested.bytes)
+        assertEquals(first.size.toLong(), nested.stat?.bytes)
+        assertNull(nested.error)
     }
 
     @Test
