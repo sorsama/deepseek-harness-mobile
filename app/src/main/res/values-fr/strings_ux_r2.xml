@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">Une copie de cette session a été créée. L’ouvrir maintenant ?</string>
     <string name="details_fork_open">Ouvrir la copie</string>
     <string name="details_fork_stay">Rester ici</string>
+    <string name="details_copy_session_id">Copier l’ID de session</string>
     <string name="details_open_output">Ouvrir la sortie</string>
     <string name="models_switch_failed">Impossible de changer de modèle.</string>
     <string name="settings_forget_hosts_confirm_title">Oublier tous les harness ?</string>

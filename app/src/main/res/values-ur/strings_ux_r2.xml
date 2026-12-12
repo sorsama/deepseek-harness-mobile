@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">اس سیشن کی ایک کاپی بن گئی ہے۔ ابھی کھولیں؟</string>
     <string name="details_fork_open">کاپی کھولیں</string>
     <string name="details_fork_stay">یہیں رہیں</string>
+    <string name="details_copy_session_id">سیشن ID کاپی کریں</string>
     <string name="details_open_output">آؤٹ پٹ کھولیں</string>
     <string name="models_switch_failed">ماڈل تبدیل نہیں ہو سکا۔</string>
     <string name="settings_forget_hosts_confirm_title">تمام harness بھول جائیں؟</string>

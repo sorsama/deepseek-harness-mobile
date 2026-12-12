@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -120,6 +121,7 @@ import com.labteto.dshmobile.ui.components.MascotState
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
 import com.labteto.dshmobile.ui.components.formatDurationMs
+import com.labteto.dshmobile.ui.components.rememberCopier
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
 import com.labteto.dshmobile.ui.components.rememberDsToast
 import com.labteto.dshmobile.ui.LocalSessionStore
@@ -762,6 +764,7 @@ private fun SessionCard(
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
+    val copy = rememberCopier()
     var renaming by remember(session.sessionId) { mutableStateOf(false) }
     val modeLabel = when {
         host == null -> null
@@ -844,9 +847,10 @@ private fun SessionCard(
                 }
             }
         }
-        // Actions: the three that change the session, then Export, which saves it to the phone. One
-        // flow row of equal buttons, so a narrow panel wraps a button rather than squeezing it to
-        // its icon, and Export never sits alone on a line of its own.
+        // Actions: the three that change the session, then Export, which saves it to the phone, and
+        // Copy ID, so another session or agent can be pointed at this one. One flow row of equal
+        // buttons, so a narrow panel wraps a button rather than squeezing it to its icon, and Export
+        // never sits alone on a line of its own.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
             verticalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
@@ -883,6 +887,12 @@ private fun SessionCard(
                 onClick = onExport,
                 variant = DsButtonVariant.Outline,
                 enabled = !exportBusy,
+            )
+            DsButton(
+                text = stringResource(R.string.details_copy_session_id),
+                icon = Icons.Outlined.ContentCopy,
+                onClick = { copy(session.sessionId) },
+                variant = DsButtonVariant.Outline,
             )
         }
     }
