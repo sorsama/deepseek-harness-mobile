@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">تم إنشاء نسخة من هذه الجلسة. هل تريد فتحها الآن؟</string>
     <string name="details_fork_open">افتح النسخة</string>
     <string name="details_fork_stay">ابقَ هنا</string>
+    <string name="details_copy_session_id">نسخ معرّف الجلسة</string>
     <string name="details_open_output">افتح المخرجات</string>
     <string name="models_switch_failed">تعذّر تبديل النموذج.</string>
     <string name="settings_forget_hosts_confirm_title">نسيان كل أجهزة harness؟</string>

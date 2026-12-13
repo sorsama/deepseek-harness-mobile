@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">สร้างสำเนาของเซสชันนี้แล้ว เปิดตอนนี้เลยหรือไม่</string>
     <string name="details_fork_open">เปิดสำเนา</string>
     <string name="details_fork_stay">อยู่ที่นี่ต่อ</string>
+    <string name="details_copy_session_id">คัดลอก ID เซสชัน</string>
     <string name="details_open_output">เปิดผลลัพธ์</string>
     <string name="models_switch_failed">เปลี่ยนโมเดลไม่ได้</string>
     <string name="settings_forget_hosts_confirm_title">ลืม harness ทั้งหมดหรือไม่</string>

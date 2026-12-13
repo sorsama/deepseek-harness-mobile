@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">इस सेशन की एक कॉपी बन गई है। अभी खोलें?</string>
     <string name="details_fork_open">कॉपी खोलें</string>
     <string name="details_fork_stay">यहीं रहें</string>
+    <string name="details_copy_session_id">सेशन ID कॉपी करें</string>
     <string name="details_open_output">आउटपुट खोलें</string>
     <string name="models_switch_failed">मॉडल बदला नहीं जा सका।</string>
     <string name="settings_forget_hosts_confirm_title">सभी harness भूल जाएँ?</string>

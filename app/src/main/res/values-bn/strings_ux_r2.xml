@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">এই সেশনের একটি কপি তৈরি হয়েছে। এখনই খুলবেন?</string>
     <string name="details_fork_open">কপি খুলুন</string>
     <string name="details_fork_stay">এখানেই থাকুন</string>
+    <string name="details_copy_session_id">সেশন আইডি কপি করুন</string>
     <string name="details_open_output">আউটপুট খুলুন</string>
     <string name="models_switch_failed">মডেল বদলানো যায়নি।</string>
     <string name="settings_forget_hosts_confirm_title">সব harness ভুলে যাবেন?</string>

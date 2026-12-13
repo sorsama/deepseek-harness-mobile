@@ -7,6 +7,8 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Added
 
+- **Copy a session's ID from its details.** The details panel now has a **Copy session ID**
+  button, so another session or agent can be pointed at the open one by id.
 - **Retry after a turn fails.** When a reply stops on a rate limit, a server or connection
   fault, a timeout or a cut-off answer, the failure row in the chat now has a **Retry** button.
   It asks the model to pick up from where it stopped, without sending your message a second time.

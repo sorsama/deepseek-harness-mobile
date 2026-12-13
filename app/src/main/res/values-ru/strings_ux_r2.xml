@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">Копия сеанса создана. Открыть её сейчас?</string>
     <string name="details_fork_open">Открыть копию</string>
     <string name="details_fork_stay">Остаться здесь</string>
+    <string name="details_copy_session_id">Скопировать ID сеанса</string>
     <string name="details_open_output">Открыть вывод</string>
     <string name="models_switch_failed">Не удалось сменить модель.</string>
     <string name="settings_forget_hosts_confirm_title">Забыть все harness?</string>

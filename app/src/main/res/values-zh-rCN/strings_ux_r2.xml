@@ -12,6 +12,7 @@
     <string name="details_fork_done_body">已创建此会话的副本，现在打开吗？</string>
     <string name="details_fork_open">打开副本</string>
     <string name="details_fork_stay">留在这里</string>
+    <string name="details_copy_session_id">复制会话 ID</string>
     <string name="details_open_output">打开输出</string>
     <string name="models_switch_failed">无法切换模型。</string>
     <string name="settings_forget_hosts_confirm_title">忘记所有 harness？</string>
