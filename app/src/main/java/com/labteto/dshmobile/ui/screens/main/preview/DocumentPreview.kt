@@ -39,7 +39,7 @@ internal fun DocumentPreview(
     tab: PreviewTab,
     modifier: Modifier,
     onClose: () -> Unit,
-    onDirectory: () -> Unit,
+    onDirectory: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -47,7 +47,7 @@ internal fun DocumentPreview(
     val copy = rememberCopier()
     val directory by rememberUpdatedState(onDirectory)
     val loader = remember(tab, store, key) {
-        PreviewLoader(store, key, tab, context, scope) { directory() }
+        PreviewLoader(store, key, tab, context, scope) { path -> directory(path) }
     }
     LaunchedEffect(tab) { loader.load() }
     LaunchedEffect(tab.stat) { if (tab.stat == null) loader.load() }

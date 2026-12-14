@@ -5,6 +5,7 @@ import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.OkHttpRpcTransport
 import com.labteto.dshmobile.core.wire.RpcHttpResponse
 import com.labteto.dshmobile.core.wire.RpcTransport
+import com.labteto.dshmobile.core.wire.WireJson
 import com.labteto.dshmobile.mockharness.MockHarness
 import com.labteto.dshmobile.mockharness.PanelScenario
 import com.labteto.dshmobile.ui.screens.main.PreviewTab
@@ -21,6 +22,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.Source
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -88,6 +91,7 @@ class PreviewLoaderTest {
      */
     private fun loader(
         tab: PreviewTab = this.tab,
+        onDirectory: (String) -> Unit = {},
         workspaceRoot: () -> String? = { null },
         effectiveCwd: () -> String? = { null },
     ) = PreviewLoader(
@@ -97,7 +101,7 @@ class PreviewLoaderTest {
         scope = scope,
         string = { id -> if (id == R.string.panel_changed) CHANGED else "string $id" },
         resolver = { error("no content resolver in this test") },
-        onDirectory = {},
+        onDirectory = onDirectory,
         workspaceRoot = workspaceRoot,
         effectiveCwd = effectiveCwd,
     )
@@ -156,6 +160,53 @@ class PreviewLoaderTest {
         assertArrayEquals(first, nested.bytes)
         assertEquals(first.size.toLong(), nested.stat?.bytes)
         assertNull(nested.error)
+    }
+
+    @Test
+    fun `a directory link resolved under the working directory passes its resolved path to onDirectory`() = runBlocking {
+        val dirTransport = object : RpcTransport {
+            override suspend fun post(path: String, body: String): RpcHttpResponse {
+                val env = WireJson.parseToJsonElement(body).jsonObject
+                val rpcId = env.getValue("rpcId").jsonPrimitive.content
+                val requested = env.getValue("payload").jsonObject.getValue("args").jsonObject
+                    .getValue("path").jsonPrimitive.content
+                val result = if (requested == "workdir/art") {
+                    """{"ok":false,"error":{"code":"workspace-file/not-regular-file","message":"directory","details":{"kind":"directory"}}}"""
+                } else {
+                    """{"ok":false,"error":{"code":"workspace-file/not-found","message":"not found","details":{}}}"""
+                }
+                return RpcHttpResponse(200, """{"type":"server-response","rpcId":"$rpcId","result":$result}""", "application/json")
+            }
+
+            override suspend fun <T> download(
+                path: String,
+                consume: (String?, String?, Source) -> T,
+            ): T = error("unused")
+
+            override suspend fun upload(
+                path: String,
+                contentType: String,
+                contentLength: Long,
+                body: Source,
+                onProgress: ((Long) -> Unit)?,
+            ): RpcHttpResponse = error("unused")
+        }
+        var browsed: String? = null
+        val nestedDir = PreviewTab("art")
+        val loader = PreviewLoader(
+            api = { DshApiClient(dirTransport) },
+            sessionId = "cold-child",
+            tab = nestedDir,
+            scope = scope,
+            string = { id -> "string $id" },
+            resolver = { error("no content resolver in this test") },
+            onDirectory = { browsed = it },
+            workspaceRoot = { "/workspace" },
+            effectiveCwd = { "/workspace/workdir" },
+        )
+        onMain { loader.load() }
+        settled("directory handoff through the working directory", nestedDir) { browsed != null }
+        assertEquals("workdir/art", browsed)
     }
 
     @Test

@@ -54,4 +54,27 @@ class PreviewLoaderPathTest {
             workingDirectoryFallbackPaths("art/xxx.png", "/workspace", "/workspace").isEmpty(),
         )
     }
+
+    @Test
+    fun `does not prefix a link that already carries the working directory`() {
+        assertTrue(
+            workingDirectoryFallbackPaths("workdir/art/xxx.png", "/workspace", "/workspace/workdir").isEmpty(),
+        )
+        assertTrue(
+            workingDirectoryFallbackPaths("workdir", "/workspace", "/workspace/workdir").isEmpty(),
+        )
+    }
+
+    @Test
+    fun `handles Windows drive root case-insensitively`() {
+        val candidates = workingDirectoryFallbackPaths(
+            requestedPath = "art/xxx.png",
+            workspaceRoot = "C:\\",
+            effectiveCwd = "c:\\sub",
+        )
+        assertEquals(
+            listOf("sub/art/xxx.png", "c:/sub/art/xxx.png"),
+            candidates,
+        )
+    }
 }

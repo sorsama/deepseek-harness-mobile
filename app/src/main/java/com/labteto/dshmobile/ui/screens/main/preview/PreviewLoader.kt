@@ -74,10 +74,17 @@ internal fun workingDirectoryFallbackPaths(
     val root = workspaceRoot?.trim()?.replace('\\', '/')?.trimEnd('/')?.takeIf { it.isNotEmpty() }
     val relative = workspacePath(requested).takeIf { it != "." } ?: return emptyList()
     val candidates = LinkedHashSet<String>(2)
-    val ignoreCase = root != null && WINDOWS_DRIVE_REGEX.containsMatchIn(root)
+    val ignoreCase = root != null && root.length >= 2 && root[0].isLetter() && root[1] == ':'
     if (root != null && directory.startsWith("$root/", ignoreCase = ignoreCase)) {
         val insideRoot = directory.substring(root.length + 1).trim('/')
-        if (insideRoot.isNotEmpty() && !relative.startsWith("$insideRoot/", ignoreCase = ignoreCase)) {
+        if (insideRoot.isNotEmpty()) {
+            // A link that already carries the working directory is not prefixed a second time
+            // (neither as a workspace path nor as an absolute host path).
+            if (relative.equals(insideRoot, ignoreCase = ignoreCase) ||
+                relative.startsWith("$insideRoot/", ignoreCase = ignoreCase)
+            ) {
+                return emptyList()
+            }
             candidates.add("$insideRoot/$relative")
         }
     }
@@ -105,7 +112,7 @@ internal class PreviewLoader(
     /** A string resource by id. */
     private val string: (Int) -> String,
     private val resolver: () -> ContentResolver,
-    private val onDirectory: () -> Unit,
+    private val onDirectory: (String) -> Unit,
     /** The session's `cwd`: the directory the workspace protocol resolves a relative path against. */
     private val workspaceRoot: () -> String?,
     /** Where the agent is working (`effectiveWorkingDirectory`), read only when a relative path misses. */
@@ -117,7 +124,7 @@ internal class PreviewLoader(
         tab: PreviewTab,
         context: Context,
         scope: CoroutineScope,
-        onDirectory: () -> Unit,
+        onDirectory: (String) -> Unit,
     ) : this(
         { store.apiForHost(key.host) }, key.sessionId, tab, scope, context::getString,
         context::getContentResolver, onDirectory,
@@ -137,6 +144,7 @@ internal class PreviewLoader(
      * The path the host resolved this file at: [PreviewTab.path], unless that path only exists under
      * the session's working directory (see [workingDirectoryFallbackPaths]).
      */
+    @Volatile
     private var resolvedPath: String = tab.path
 
     /**
@@ -226,7 +234,7 @@ internal class PreviewLoader(
         if (statResult is RpcResult.Err && statResult.error.code == "workspace-file/not-regular-file" &&
             ((statResult.error.details as? JsonObject)?.get("kind") as? JsonPrimitive)?.content == "directory"
         ) {
-            onDirectory()
+            onDirectory(resolvedPath)
             return
         }
         val stat = statResult.requireValue()
@@ -354,6 +362,7 @@ internal class PreviewLoader(
     /** Streams the file as the host has it now to [out], a window at a time. */
     internal suspend fun streamTo(out: java.io.OutputStream) {
         val api = api() ?: error(string(R.string.common_offline))
+        val path = resolvedPath
         // Every window has to come from one version of the file, and that version is the first
         // window's, not the tab's stat. The stat is as old as the preview: held to it, a file that
         // was written again since (a zip the agent rebuilt) could not be saved until a refresh.
@@ -361,7 +370,7 @@ internal class PreviewLoader(
         var offset = 0L
         while (true) {
             val data = api.workspaceFileReadBytes(
-                sessionId, resolvedPath, WorkspaceByteReadOptions(range = WorkspaceByteRange(offset, SAVE_WINDOW)),
+                sessionId, path, WorkspaceByteReadOptions(range = WorkspaceByteRange(offset, SAVE_WINDOW)),
             ).requireValue()
             if (version == null) version = data.version
             if (data.version != version) error(string(R.string.panel_changed))

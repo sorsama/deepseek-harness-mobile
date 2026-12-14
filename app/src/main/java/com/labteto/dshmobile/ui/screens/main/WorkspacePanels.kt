@@ -757,10 +757,10 @@ private fun PreviewSection(store: SessionStore, key: ComposerKey, state: PanelSt
                     state.previews.removeAt(index)
                     state.selectedPreview = (index - 1).coerceAtLeast(0)
                 },
-                onDirectory = {
+                onDirectory = { resolved ->
                     state.previews.remove(preview)
                     state.selectedPreview = (index - 1).coerceAtLeast(0)
-                    state.browse(preview.path)
+                    state.browse(resolved)
                 },
             )
         }
