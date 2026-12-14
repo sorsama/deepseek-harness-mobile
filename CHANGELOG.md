@@ -55,6 +55,13 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **The model line no longer shimmers forever on a harness from 0.2.3-alpha.4.** That harness moved
+  the model catalog from `session/modelCatalog` to `models/catalog`, and the app knew only the old
+  path: the host answered 404, so the chat's model line stayed a placeholder and the picker said
+  only that it was loading, while the chat itself worked. The app now asks `models/catalog` first and
+  the old path only when the host reports the new one missing, so both generations fill the model
+  line and switch models. A refusal (401 or 403), a lost connection, an unreadable answer or the
+  host's own error is still shown as it came and never sends the app to the second path.
 - **Opening a large file in the workspace Preview no longer freezes the app.** Previewing a zip of
   about 15 MB could stop the app responding until Android offered to close it. The file's bytes were
   being picked out of the harness's answer on the main thread, in a way that got slower with the
