@@ -55,13 +55,20 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **A link the agent wrote from its working directory opens in the Preview tab.** A model writes
+  paths relative to the directory it works in, and a session can carry its own working directory or
+  run in a worktree beside the one it was opened in. The app resolved every relative path against
+  the session's original directory, so `art/shot.png` from such a session answered "no such file"
+  and the preview stayed empty. A path that is not found there is now looked up under the session's
+  working directory — first as a workspace path, then as an absolute one — and the preview keeps
+  showing the link as it was written. (#187)
 - **The model line no longer shimmers forever on a harness from 0.2.3-alpha.4.** That harness moved
   the model catalog from `session/modelCatalog` to `models/catalog`, and the app knew only the old
   path: the host answered 404, so the chat's model line stayed a placeholder and the picker said
   only that it was loading, while the chat itself worked. The app now asks `models/catalog` first and
   the old path only when the host reports the new one missing, so both generations fill the model
   line and switch models. A refusal (401 or 403), a lost connection, an unreadable answer or the
-  host's own error is still shown as it came and never sends the app to the second path.
+  host's own error is still shown as it came and never sends the app to the second path. (#185)
 - **Opening a large file in the workspace Preview no longer freezes the app.** Previewing a zip of
   about 15 MB could stop the app responding until Android offered to close it. The file's bytes were
   being picked out of the harness's answer on the main thread, in a way that got slower with the
