@@ -44,6 +44,7 @@
     <string name="chat_context_tools">ٹولز</string>
     <string name="chat_context_used">%1$d%% سیاق استعمال ہوا</string>
     <string name="chat_copy_message">پیغام کاپی کریں</string>
+    <string name="chat_quote_message">پیغام نقل کریں</string>
     <string name="chat_details_title">تفصیلات</string>
     <string name="chat_empty_hint">نیا ٹرن شروع کرنے کے لیے پیغام بھیجیں۔</string>
     <string name="chat_empty_title">اپنے harness کے ساتھ کام شروع کریں</string>
