@@ -21,7 +21,7 @@ lists both.
   they came; none of them means the method is absent. `session/selectModel` and the
   `modelSelection` projection are unchanged.
 
-## Unreleased contract changes (harness 0.2.2-rc.5)
+## 0.26.0 contract changes (harness 0.2.2-rc.5)
 
 Harness 0.2.2-rc.2 through rc.5 (`dsh-v0.2.2-rc.5`, `9c2670d`) keep everything below and change
 these. The app never asks a harness for its version: each change is told apart by the shape of an
