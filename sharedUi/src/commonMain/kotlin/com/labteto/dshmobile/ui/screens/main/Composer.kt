@@ -130,6 +130,10 @@ import com.labteto.dshmobile.ui.theme.DsSizes
 import com.labteto.dshmobile.ui.theme.DsSpacing
 import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
+import com.labteto.dshmobile.ui.theme.isDsDark
+import com.labteto.dshmobile.ui.theme.seasonalComposerBorderColor
+import com.labteto.dshmobile.ui.theme.seasonalComposerGlassOverlay
+import com.labteto.dshmobile.ui.theme.seasonalComposerOuterAtmosphere
 
 /**
  * The message composer, laid out like the harness's own: the `+` and the permission chip on the
@@ -347,18 +351,41 @@ fun Composer(
     // first and counts in the block's height, so the cap below still leaves the card its action row.
     // The card is drawn over the tray's lower edge, which is what makes the two read as one unit
     // with the tray sliding out from behind the card.
+    val seasonalTheme = DsTheme.appearance.seasonalTheme
+    val seasonalDark = isDsDark(DsTheme.appearance)
     TrayAboveCard(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         tray = { AttachmentTray(attachments, onRemoveAttachment, onRetryAttachment) },
     ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .seasonalComposerOuterAtmosphere(
+                theme = seasonalTheme,
+                dark = seasonalDark,
+                showTopEdgeAccent = attachments.isEmpty(),
+            )
+            .animateContentSize(),
         shape = DsShapes.composer,
         color = colors.composerCard,
-        border = BorderStroke(1.dp, if (fieldFocused) colors.accent else colors.borderL2),
+        border = BorderStroke(
+            1.dp,
+            seasonalComposerBorderColor(
+                theme = seasonalTheme,
+                dark = seasonalDark,
+                focused = fieldFocused,
+                defaultFocused = colors.accent,
+                defaultUnfocused = colors.borderL2,
+            ),
+        ),
         shadowElevation = if (lifted) 12.dp else 0.dp,
     ) {
-        BoxWithConstraints {
+        BoxWithConstraints(
+            modifier = Modifier.seasonalComposerGlassOverlay(
+                theme = seasonalTheme,
+                dark = seasonalDark,
+            ),
+        ) {
             // Reserve the action row before measuring any draft content, including attachments.
             // The row below is unweighted, so this column measures it first at its full height and
             // hands the editor only what is left; the editor scrolls inside that. 0.13.0 fixed

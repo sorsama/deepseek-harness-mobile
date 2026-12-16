@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">দ্রুত বাছাই</string>
     <string name="appearance_custom_quick_pick">%1$s ব্যবহার করুন</string>
     <string name="appearance_custom_apply">প্রয়োগ করুন</string>
+    <string name="appearance_seasonal">উৎসবের থিম</string>
+    <string name="appearance_seasonal_hint">বার্তা বক্সের চারপাশে হালকা তুষার ও উৎসবের আবহ</string>
+    <string name="appearance_seasonal_none">বন্ধ</string>
+    <string name="appearance_seasonal_winter">শীতকাল</string>
+    <string name="appearance_seasonal_halloween">হ্যালোইন</string>
+    <string name="appearance_seasonal_lunar">চন্দ্র নববর্ষ</string>
+    <string name="appearance_seasonal_preview_hint">DeepSeek Harness-এ বার্তা লিখুন…</string>
 </resources>

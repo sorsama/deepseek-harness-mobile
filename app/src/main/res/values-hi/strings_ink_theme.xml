@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">झटपट विकल्प</string>
     <string name="appearance_custom_quick_pick">%1$s चुनें</string>
     <string name="appearance_custom_apply">लागू करें</string>
+    <string name="appearance_seasonal">त्योहारी थीम</string>
+    <string name="appearance_seasonal_hint">मैसेज बॉक्स के आसपास हल्का पाला और मौसमी प्रभाव</string>
+    <string name="appearance_seasonal_none">बंद</string>
+    <string name="appearance_seasonal_winter">सर्दियाँ</string>
+    <string name="appearance_seasonal_halloween">हैलोवीन</string>
+    <string name="appearance_seasonal_lunar">चंद्र नव वर्ष</string>
+    <string name="appearance_seasonal_preview_hint">DeepSeek Harness को संदेश लिखें…</string>
 </resources>

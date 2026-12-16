@@ -14,6 +14,13 @@
     <string name="appearance_accent_mono">ขาวดำ</string>
     <string name="appearance_amoled">ดำสนิท</string>
     <string name="appearance_amoled_hint">พื้นหลังดำสนิทสำหรับจอ OLED</string>
+    <string name="appearance_seasonal">ธีมเทศกาล</string>
+    <string name="appearance_seasonal_hint">เอฟเฟกต์น้ำแข็งและบรรยากาศเทศกาลแบบเรียบหรูตรงกล่องข้อความ</string>
+    <string name="appearance_seasonal_none">ปิด</string>
+    <string name="appearance_seasonal_winter">ฤดูหนาว</string>
+    <string name="appearance_seasonal_halloween">ฮาโลวีน</string>
+    <string name="appearance_seasonal_lunar">ตรุษจีน</string>
+    <string name="appearance_seasonal_preview_hint">ส่งข้อความถึง DeepSeek Harness…</string>
     <string name="appearance_text_size">ขนาดข้อความ</string>
     <string name="appearance_text_size_compact">กะทัดรัด</string>
     <string name="appearance_text_size_default">ค่าเริ่มต้น</string>

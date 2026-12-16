@@ -17,6 +17,13 @@
     <string name="appearance_accent_mono">Mono</string>
     <string name="appearance_amoled">True black</string>
     <string name="appearance_amoled_hint">Pure black canvas for OLED screens</string>
+    <string name="appearance_seasonal">Festive theme</string>
+    <string name="appearance_seasonal_hint">Subtle frost and seasonal effects around the message box</string>
+    <string name="appearance_seasonal_none">Off</string>
+    <string name="appearance_seasonal_winter">Winter</string>
+    <string name="appearance_seasonal_halloween">Halloween</string>
+    <string name="appearance_seasonal_lunar">Lunar New Year</string>
+    <string name="appearance_seasonal_preview_hint">Message DeepSeek Harness…</string>
     <string name="appearance_text_size">Text size</string>
     <string name="appearance_text_size_compact">Compact</string>
     <string name="appearance_text_size_default">Default</string>

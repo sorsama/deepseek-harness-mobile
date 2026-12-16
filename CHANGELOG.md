@@ -7,6 +7,13 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Added
 
+- **Optional festive themes for the message box.** **Settings → Appearance** now includes a
+  **Festive theme** switch (off by default) with three seasonal styles — **Winter** (crystalline
+  frost creeping inward along the glass corners, a thin snow ridge on the top edge, and sparse
+  falling snow), **Halloween** (corner cobweb silk with dewdrop glints and rising embers), and
+  **Lunar New Year** (gold-flecked corner foil, minimalist fretwork, and rising gold sparks) — plus
+  a live mini composer preview. Each style adapts to both Ink (dark) and Paper (light), keeps the
+  center of the message box unobstructed, and follows the system's reduced-motion setting.
 - **Copy a session's ID from its details.** The details panel now has a **Copy session ID**
   button, so another session or agent can be pointed at the open one by id.
 - **Retry after a turn fails.** When a reply stops on a rate limit, a server or connection

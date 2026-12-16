@@ -64,6 +64,28 @@ class AppearanceTest {
     }
 
     @Test
+    fun seasonalTheme_readsStoredKeys_andFallsBackToNone() {
+        SeasonalTheme.entries.forEach { option ->
+            assertEquals(option, SeasonalTheme.of(option.key))
+        }
+        assertEquals(SeasonalTheme.Winter, SeasonalTheme.of("WINTER"))
+        assertEquals(SeasonalTheme.None, SeasonalTheme.of(null))
+        assertEquals(SeasonalTheme.None, SeasonalTheme.of("summer"))
+        assertEquals(SeasonalTheme.entries.size, SeasonalTheme.entries.map { it.key }.toSet().size)
+        assertEquals(listOf(SeasonalTheme.Winter, SeasonalTheme.Halloween, SeasonalTheme.LunarNewYear), SeasonalTheme.festivals)
+    }
+
+    @Test
+    fun resolveSeasonalTheme_respectsToggleAndRemembersFestival() {
+        assertEquals(SeasonalTheme.None, resolveSeasonalTheme(enabled = false, key = "winter"))
+        assertEquals(SeasonalTheme.None, resolveSeasonalTheme(enabled = false, key = "halloween"))
+        assertEquals(SeasonalTheme.Winter, resolveSeasonalTheme(enabled = true, key = null))
+        assertEquals(SeasonalTheme.Winter, resolveSeasonalTheme(enabled = true, key = "none"))
+        assertEquals(SeasonalTheme.Halloween, resolveSeasonalTheme(enabled = true, key = "halloween"))
+        assertEquals(SeasonalTheme.LunarNewYear, resolveSeasonalTheme(enabled = true, key = "lunar_new_year"))
+    }
+
+    @Test
     fun defaultCustomization_isInkInTheSystemScheme() {
         val defaults = ThemeCustomization.Default
         assertEquals(ThemePreference.SYSTEM, defaults.preference)
@@ -71,5 +93,6 @@ class AppearanceTest {
         assertEquals(false, defaults.amoled)
         assertEquals(FontSizeOption.Default, defaults.fontSize)
         assertEquals(true, defaults.haptics)
+        assertEquals(SeasonalTheme.None, defaults.seasonalTheme)
     }
 }

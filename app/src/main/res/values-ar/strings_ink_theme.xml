@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">اختيارات سريعة</string>
     <string name="appearance_custom_quick_pick">استخدام %1$s</string>
     <string name="appearance_custom_apply">تطبيق</string>
+    <string name="appearance_seasonal">سمة موسمية</string>
+    <string name="appearance_seasonal_hint">تأثيرات صقيع وموسمية هادئة حول مربع الرسائل</string>
+    <string name="appearance_seasonal_none">إيقاف</string>
+    <string name="appearance_seasonal_winter">الشتاء</string>
+    <string name="appearance_seasonal_halloween">هالوين</string>
+    <string name="appearance_seasonal_lunar">رأس السنة القمرية</string>
+    <string name="appearance_seasonal_preview_hint">أرسل رسالة إلى DeepSeek Harness…</string>
 </resources>
