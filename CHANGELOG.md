@@ -7,6 +7,8 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [0.26.0] - 2026-12-16
 
+![Three phones showing the optional festive message box themes: Winter frost and snow, Halloween cobweb and embers, and Lunar New Year gold foil and fretwork](docs/images/releases/0.26.0/devices/hero-festive.png)
+
 ### Added
 
 - **Optional festive themes for the message box.** **Settings → Appearance** now includes a
@@ -16,8 +18,16 @@ All notable changes to DSH Mobile are documented here. Format based on
   **Lunar New Year** (gold-flecked corner foil, minimalist fretwork, and rising gold sparks) — plus
   a live mini composer preview. Each style adapts to both Ink (dark) and Paper (light), keeps the
   center of the message box unobstructed, and follows the system's reduced-motion setting. (#189)
+
+  <p>
+    <img src="docs/images/releases/0.26.0/festive-winter-closeup.gif" alt="Live Winter festive animation on the message box: frost creeping inward along the corners, a thin snow ridge, and sparse falling snow" width="420">
+    <img src="docs/images/releases/0.26.0/devices/festive-settings-phone.png" alt="Settings, Appearance: Festive theme switch with Winter, Halloween and Lunar New Year chips and live mini preview" width="220">
+  </p>
+
 - **Copy a session's ID from its details.** The details panel now has a **Copy session ID**
   button, so another session or agent can be pointed at the open one by id.
+
+  <img src="docs/images/releases/0.26.0/devices/details-copy-id-phone.png" alt="Session Details panel with the new Copy session ID button" width="240">
 - **Retry after a turn fails.** When a reply stops on a rate limit, a server or connection
   fault, a timeout or a cut-off answer, the failure row in the chat now has a **Retry** button.
   It asks the model to pick up from where it stopped, without sending your message a second time.
@@ -42,7 +52,11 @@ All notable changes to DSH Mobile are documented here. Format based on
   accessible resize actions, or hide it to give the chat the full window. The chosen width and pin
   state are remembered on this device, and the phone drawer keeps its existing behavior. (#135)
 
+  ![Tablet three-pane layout showing the pinned resizable session list, the single-row chat top bar, and the Details panel with Copy session ID](docs/images/releases/0.26.0/devices/tablet-pinned-sessions.png)
+
 ### Changed
+
+![Three phones showing what changed in 0.26.0: the single-row chat top bar with Winter festive composer, the quieter session list with mascot only on active or waiting rows, and the Details panel with Copy session ID](docs/images/releases/0.26.0/devices/hero-whats-changed.png)
 
 - **The chat's top bar is one row, and its view tabs step aside while you read back.** The session
   title now sits over the model name, and one tap on that pair opens the model picker (a subagent's
