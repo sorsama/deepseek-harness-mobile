@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">فوری انتخاب</string>
     <string name="appearance_custom_quick_pick">%1$s استعمال کریں</string>
     <string name="appearance_custom_apply">لاگو کریں</string>
+    <string name="appearance_seasonal">تہواری تھیم</string>
+    <string name="appearance_seasonal_hint">پیغام باکس کے گرد ہلکی برف اور موسمی اثرات</string>
+    <string name="appearance_seasonal_none">بند</string>
+    <string name="appearance_seasonal_winter">سردی</string>
+    <string name="appearance_seasonal_halloween">ہالووین</string>
+    <string name="appearance_seasonal_lunar">قمری نیا سال</string>
+    <string name="appearance_seasonal_preview_hint">DeepSeek Harness کو پیغام لکھیں…</string>
 </resources>

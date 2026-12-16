@@ -55,6 +55,10 @@ data class AppSettings(
     val themeCustomAccent: String? = null,
     /** True-black canvas for OLED panels. Only consulted in the dark scheme. */
     val amoledBlack: Boolean = false,
+    /** Whether festive composer effects are switched on. Off by default. */
+    val seasonalThemeEnabled: Boolean = false,
+    /** Which festival is used when [seasonalThemeEnabled] is on (`winter|halloween|lunar_new_year`). */
+    val seasonalTheme: String = "winter",
     /** App-level text size multiplier key (`compact|default|large|larger`), on top of the system scale. */
     val fontSize: String = "default",
     /** Touch feedback for controls and decisions. */

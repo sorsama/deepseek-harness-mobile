@@ -46,6 +46,8 @@ class HostsStore @Inject constructor(
         val THEME_ACCENT = stringPreferencesKey("theme_accent")
         val THEME_CUSTOM_ACCENT = stringPreferencesKey("theme_custom_accent")
         val THEME_AMOLED = booleanPreferencesKey("theme_amoled")
+        val THEME_SEASONAL_ENABLED = booleanPreferencesKey("theme_seasonal_enabled")
+        val THEME_SEASONAL = stringPreferencesKey("theme_seasonal")
         val FONT_SIZE = stringPreferencesKey("theme_font_size")
         val HAPTICS = booleanPreferencesKey("haptics_enabled")
         val HAPTIC_STRENGTH = stringPreferencesKey("haptic_strength")
@@ -100,6 +102,9 @@ class HostsStore @Inject constructor(
             themeAccent = prefs[Keys.THEME_ACCENT] ?: "ink",
             themeCustomAccent = prefs[Keys.THEME_CUSTOM_ACCENT],
             amoledBlack = prefs[Keys.THEME_AMOLED] ?: false,
+            seasonalThemeEnabled = prefs[Keys.THEME_SEASONAL_ENABLED]
+                ?: (prefs[Keys.THEME_SEASONAL]?.let { it.lowercase() != "none" } ?: false),
+            seasonalTheme = prefs[Keys.THEME_SEASONAL]?.takeIf { it.lowercase() != "none" } ?: "winter",
             fontSize = prefs[Keys.FONT_SIZE] ?: "default",
             hapticsEnabled = prefs[Keys.HAPTICS] ?: true,
             hapticStrength = prefs[Keys.HAPTIC_STRENGTH] ?: "normal",
@@ -315,6 +320,8 @@ class HostsStore @Inject constructor(
             prefs[Keys.THEME_ACCENT] = next.themeAccent
             next.themeCustomAccent?.let { prefs[Keys.THEME_CUSTOM_ACCENT] = it } ?: prefs.remove(Keys.THEME_CUSTOM_ACCENT)
             prefs[Keys.THEME_AMOLED] = next.amoledBlack
+            prefs[Keys.THEME_SEASONAL_ENABLED] = next.seasonalThemeEnabled
+            prefs[Keys.THEME_SEASONAL] = next.seasonalTheme
             prefs[Keys.FONT_SIZE] = next.fontSize
             prefs[Keys.HAPTICS] = next.hapticsEnabled
             prefs[Keys.HAPTIC_STRENGTH] = next.hapticStrength

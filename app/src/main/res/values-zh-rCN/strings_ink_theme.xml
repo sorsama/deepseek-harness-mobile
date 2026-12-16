@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">快速选择</string>
     <string name="appearance_custom_quick_pick">使用 %1$s</string>
     <string name="appearance_custom_apply">应用</string>
+    <string name="appearance_seasonal">节日主题</string>
+    <string name="appearance_seasonal_hint">在输入框边缘呈现细腻的冰霜与节日氛围效果</string>
+    <string name="appearance_seasonal_none">关闭</string>
+    <string name="appearance_seasonal_winter">冬日雪景</string>
+    <string name="appearance_seasonal_halloween">万圣节</string>
+    <string name="appearance_seasonal_lunar">农历新年</string>
+    <string name="appearance_seasonal_preview_hint">给 DeepSeek Harness 发消息…</string>
 </resources>

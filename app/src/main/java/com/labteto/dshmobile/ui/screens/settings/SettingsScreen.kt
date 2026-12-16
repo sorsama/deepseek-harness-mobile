@@ -6,8 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -118,12 +120,17 @@ import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
 import com.labteto.dshmobile.ui.theme.FontSizeOption
 import com.labteto.dshmobile.ui.theme.HapticStrength
+import com.labteto.dshmobile.ui.theme.SeasonalTheme
 import com.labteto.dshmobile.ui.theme.ThemeCustomization
 import com.labteto.dshmobile.ui.theme.ThemePreference
 import com.labteto.dshmobile.ui.theme.deriveAccentRamp
 import com.labteto.dshmobile.ui.theme.isDsDark
 import com.labteto.dshmobile.ui.theme.parseAccentHex
 import com.labteto.dshmobile.ui.theme.resolveCustomAccent
+import com.labteto.dshmobile.ui.theme.resolveSeasonalTheme
+import com.labteto.dshmobile.ui.theme.seasonalComposerBorderColor
+import com.labteto.dshmobile.ui.theme.seasonalComposerGlassOverlay
+import com.labteto.dshmobile.ui.theme.seasonalComposerOuterAtmosphere
 import com.labteto.dshmobile.ui.theme.toAccentHex
 import java.util.Locale
 
@@ -944,6 +951,9 @@ private fun AppearanceCard(
     val customInForce = resolveCustomAccent(settings.themeAccent, settings.themeCustomAccent)
     val storedCustom = parseAccentHex(settings.themeCustomAccent)
     val fontSize = FontSizeOption.of(settings.fontSize)
+    val selectedFestival = SeasonalTheme.of(settings.seasonalTheme)
+        .takeIf { it != SeasonalTheme.None } ?: SeasonalTheme.Winter
+    val seasonalTheme = resolveSeasonalTheme(settings.seasonalThemeEnabled, settings.seasonalTheme)
     val dark = isDsDark(
         ThemeCustomization(
             preference = preference,
@@ -952,6 +962,7 @@ private fun AppearanceCard(
             amoled = settings.amoledBlack,
             fontSize = fontSize,
             haptics = settings.hapticsEnabled,
+            seasonalTheme = seasonalTheme,
         ),
     )
     var pickerOpen by remember { mutableStateOf(false) }
@@ -1019,6 +1030,55 @@ private fun AppearanceCard(
             onChange = { onSet { it.copy(amoledBlack = !it.amoledBlack) } },
         )
 
+        // Festive ambient composer theme: on/off switch that reveals the 3 festivals and live
+        // mini composer preview when switched on (mirroring the Haptics switch below).
+        ToggleRow(
+            label = stringResource(R.string.appearance_seasonal),
+            checked = settings.seasonalThemeEnabled,
+            hint = stringResource(R.string.appearance_seasonal_hint),
+            onChange = {
+                val nextEnabled = !settings.seasonalThemeEnabled
+                haptics.toggle(nextEnabled)
+                onSet {
+                    it.copy(
+                        seasonalThemeEnabled = nextEnabled,
+                        seasonalTheme = selectedFestival.key,
+                    )
+                }
+            },
+        )
+        AnimatedVisibility(visible = settings.seasonalThemeEnabled) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = DsSpacing.small)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                ) {
+                    SeasonalTheme.festivals.forEach { option ->
+                        val selected = option == selectedFestival
+                        SeasonalOptionChip(
+                            label = stringResource(seasonalLabelRes(option)),
+                            selected = selected,
+                            onClick = {
+                                haptics.selection()
+                                onSet {
+                                    it.copy(
+                                        seasonalThemeEnabled = true,
+                                        seasonalTheme = option.key,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+                SeasonalComposerMiniPreview(
+                    theme = selectedFestival,
+                    dark = dark,
+                    modifier = Modifier.padding(top = DsSpacing.small),
+                )
+            }
+        }
+
         // Text size, applied as a multiplier on top of the system font scale.
         Text(
             stringResource(R.string.appearance_text_size),
@@ -1075,6 +1135,8 @@ private fun AppearanceCard(
                             // would reset to Ink and still show a swatch for something not in use.
                             themeCustomAccent = null,
                             amoledBlack = false,
+                            seasonalThemeEnabled = false,
+                            seasonalTheme = SeasonalTheme.Winter.key,
                             fontSize = FontSizeOption.Default.key,
                             hapticsEnabled = true,
                             hapticStrength = HapticStrength.Normal.key,
@@ -1221,6 +1283,120 @@ private fun accentLabelRes(palette: AccentPalette): Int = when (palette) {
     AccentPalette.Amber -> R.string.appearance_accent_amber
     AccentPalette.Rose -> R.string.appearance_accent_rose
     AccentPalette.Mono -> R.string.appearance_accent_mono
+}
+
+private fun seasonalLabelRes(theme: SeasonalTheme): Int = when (theme) {
+    SeasonalTheme.None -> R.string.appearance_seasonal_none
+    SeasonalTheme.Winter -> R.string.appearance_seasonal_winter
+    SeasonalTheme.Halloween -> R.string.appearance_seasonal_halloween
+    SeasonalTheme.LunarNewYear -> R.string.appearance_seasonal_lunar
+}
+
+@Composable
+private fun SeasonalOptionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = DsTheme.colors
+    Box(
+        modifier = Modifier
+            .heightIn(min = DsSizes.touchTarget)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = DsShapes.control,
+            color = if (selected) colors.accentTertiary else colors.bgLayer2,
+            border = BorderStroke(1.dp, if (selected) colors.accentBorder else colors.borderL2),
+        ) {
+            Text(
+                text = label,
+                style = if (selected) DsType.small13Strong else DsType.small13,
+                color = if (selected) colors.accent else colors.labelPrimary,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Live mini preview of the chat composer with the active seasonal effect, so users can see frost
+ * crystallization, cobweb silk, or gold leaf right when choosing a festival.
+ */
+@Composable
+private fun SeasonalComposerMiniPreview(
+    theme: SeasonalTheme,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DsTheme.colors
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(DsShapes.block)
+            .background(colors.bgBase)
+            .border(1.dp, colors.borderL1, DsShapes.block)
+            .padding(start = 12.dp, end = 12.dp, top = 34.dp, bottom = 12.dp),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .seasonalComposerOuterAtmosphere(
+                    theme = theme,
+                    dark = dark,
+                    topBandHeight = 32.dp,
+                ),
+            shape = DsShapes.composer,
+            color = colors.composerCard,
+            border = BorderStroke(
+                1.dp,
+                seasonalComposerBorderColor(
+                    theme = theme,
+                    dark = dark,
+                    focused = false,
+                    defaultFocused = colors.accent,
+                    defaultUnfocused = colors.borderL2,
+                ),
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .seasonalComposerGlassOverlay(theme = theme, dark = dark)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.appearance_seasonal_preview_hint),
+                    style = DsType.small13,
+                    color = colors.labelTertiary,
+                    maxLines = 1,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "+  @",
+                        style = DsType.small13,
+                        color = colors.labelTertiary,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(colors.brandPrimary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("↑", style = DsType.caption11, color = colors.onBrandPrimary)
+                    }
+                }
+            }
+        }
+    }
 }
 
 private const val PAGE_SETTINGS = "settings"

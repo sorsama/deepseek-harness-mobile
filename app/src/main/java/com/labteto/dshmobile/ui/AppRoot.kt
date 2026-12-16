@@ -85,6 +85,7 @@ import com.labteto.dshmobile.ui.theme.HapticStrength
 import com.labteto.dshmobile.ui.theme.ThemeCustomization
 import com.labteto.dshmobile.ui.theme.ThemePreference
 import com.labteto.dshmobile.ui.theme.resolveCustomAccent
+import com.labteto.dshmobile.ui.theme.resolveSeasonalTheme
 import com.labteto.dshmobile.distribution.BuiltInOverlays
 import com.labteto.dshmobile.distribution.UpdatesHost
 import kotlinx.coroutines.delay
@@ -101,6 +102,8 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         settings.themeAccent,
         settings.themeCustomAccent,
         settings.amoledBlack,
+        settings.seasonalThemeEnabled,
+        settings.seasonalTheme,
         settings.fontSize,
         settings.hapticsEnabled,
         settings.hapticStrength,
@@ -113,6 +116,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
             fontSize = FontSizeOption.of(settings.fontSize),
             haptics = settings.hapticsEnabled,
             hapticStrength = HapticStrength.of(settings.hapticStrength),
+            seasonalTheme = resolveSeasonalTheme(settings.seasonalThemeEnabled, settings.seasonalTheme),
         )
     }
 

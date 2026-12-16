@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">Быстрый выбор</string>
     <string name="appearance_custom_quick_pick">Выбрать %1$s</string>
     <string name="appearance_custom_apply">Применить</string>
+    <string name="appearance_seasonal">Праздничная тема</string>
+    <string name="appearance_seasonal_hint">Лёгкий иней и сезонные эффекты вокруг поля ввода</string>
+    <string name="appearance_seasonal_none">Выкл.</string>
+    <string name="appearance_seasonal_winter">Зима</string>
+    <string name="appearance_seasonal_halloween">Хэллоуин</string>
+    <string name="appearance_seasonal_lunar">Лунный Новый год</string>
+    <string name="appearance_seasonal_preview_hint">Написать в DeepSeek Harness…</string>
 </resources>

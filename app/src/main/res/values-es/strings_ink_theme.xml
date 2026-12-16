@@ -45,4 +45,11 @@
     <string name="appearance_custom_quick_picks">Selección rápida</string>
     <string name="appearance_custom_quick_pick">Usar %1$s</string>
     <string name="appearance_custom_apply">Aplicar</string>
+    <string name="appearance_seasonal">Tema festivo</string>
+    <string name="appearance_seasonal_hint">Efectos sutiles de escarcha y temporada en el cuadro de mensaje</string>
+    <string name="appearance_seasonal_none">Desactivado</string>
+    <string name="appearance_seasonal_winter">Invierno</string>
+    <string name="appearance_seasonal_halloween">Halloween</string>
+    <string name="appearance_seasonal_lunar">Año Nuevo Lunar</string>
+    <string name="appearance_seasonal_preview_hint">Enviar mensaje a DeepSeek Harness…</string>
 </resources>

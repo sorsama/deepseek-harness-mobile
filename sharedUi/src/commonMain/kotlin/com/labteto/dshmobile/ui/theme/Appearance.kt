@@ -187,9 +187,38 @@ enum class HapticStrength(val key: String, val scale: Float) {
 }
 
 /**
+ * Optional festive ambient theme for the chat composer: subtle corner glass textures (frost,
+ * cobweb silk, gold-leaf filigree) paired with restrained particles right above the composer card.
+ */
+enum class SeasonalTheme(val key: String, val label: String) {
+    None("none", "Off"),
+    Winter("winter", "Winter"),
+    Halloween("halloween", "Halloween"),
+    LunarNewYear("lunar_new_year", "Lunar New Year");
+
+    companion object {
+        fun of(key: String?): SeasonalTheme =
+            entries.firstOrNull { it.key == key?.lowercase() } ?: None
+
+        /** The selectable festival presets shown once festive themes are switched on. */
+        val festivals: List<SeasonalTheme> = listOf(Winter, Halloween, LunarNewYear)
+    }
+}
+
+/**
+ * Resolves the active [SeasonalTheme] from the Settings toggle and stored festival key.
+ * When switched off, always returns [SeasonalTheme.None] while keeping the chosen festival stored
+ * so toggling back on restores it (defaulting to [SeasonalTheme.Winter] on first enable).
+ */
+fun resolveSeasonalTheme(enabled: Boolean, key: String?): SeasonalTheme {
+    if (!enabled) return SeasonalTheme.None
+    return SeasonalTheme.of(key).takeIf { it != SeasonalTheme.None } ?: SeasonalTheme.Winter
+}
+
+/**
  * The full appearance configuration: what the Appearance section writes and what [DshTheme] reads.
  *
- * Kept as one value class rather than five loose settings so previews and tests can describe a
+ * Kept as one value class rather than loose settings so previews and tests can describe a
  * theme in a single argument, and so adding an option does not change every call site.
  */
 data class ThemeCustomization(
@@ -205,6 +234,8 @@ data class ThemeCustomization(
     val fontSize: FontSizeOption = FontSizeOption.Default,
     val haptics: Boolean = true,
     val hapticStrength: HapticStrength = HapticStrength.Normal,
+    /** Optional festive ambient styling for the chat composer. */
+    val seasonalTheme: SeasonalTheme = SeasonalTheme.None,
 ) {
     /**
      * The ramp [DshTheme] paints with, resolved once here so the theme does not care whether it
