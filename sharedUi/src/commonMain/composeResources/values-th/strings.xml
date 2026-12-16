@@ -44,6 +44,7 @@
     <string name="chat_context_tools">เครื่องมือ</string>
     <string name="chat_context_used">ใช้บริบทไปแล้ว %1$d%%</string>
     <string name="chat_copy_message">คัดลอกข้อความ</string>
+    <string name="chat_quote_message">อ้างข้อความ</string>
     <string name="chat_details_title">รายละเอียด</string>
     <string name="chat_empty_hint">ส่งข้อความเพื่อเริ่มเทิร์นใหม่</string>
     <string name="chat_empty_title">เริ่มทำงานกับ harness ของคุณ</string>
