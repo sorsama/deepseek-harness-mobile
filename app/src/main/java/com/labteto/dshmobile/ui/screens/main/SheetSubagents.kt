@@ -102,11 +102,11 @@ internal fun SubagentsSheet(
     onDismiss: () -> Unit,
 ) {
     DisposableEffect(store) { onDispose { store.closeSubagentTranscript() } }
-    var childPanel by remember { mutableStateOf(false) }
+    val childId = conversation?.sessionId
+    var childPanel by remember(childId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
-    val childId = conversation?.sessionId
     val connection by store.connectionState.collectAsStateWithLifecycle()
     LaunchedEffect(connection.phase) {
         if (connection.phase == com.labteto.dshmobile.connection.ConnectionPhase.CONNECTED && childId != null) {
@@ -165,10 +165,18 @@ internal fun SubagentsSheet(
                     entry = entry,
                     selected = selected,
                     onClick = {
-                        if (id != null) {
-                            haptics.selection()
-                            scope.launch { store.openSubagentTranscript(id) }
-                        }
+                        toggleSubagentSelection(
+                            id = id,
+                            openChildId = childId,
+                            onOpen = { targetId ->
+                                haptics.selection()
+                                scope.launch { store.openSubagentTranscript(targetId) }
+                            },
+                            onClose = {
+                                haptics.selection()
+                                store.closeSubagentTranscript()
+                            },
+                        )
                     },
                 ) {
                     if (selected && conversation != null) {
@@ -557,4 +565,17 @@ private fun SendDisc(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Toggles an expandable subagent card: collapses the currently opened child when tapped again,
+ * otherwise opens the tapped child's transcript.
+ */
+internal inline fun toggleSubagentSelection(
+    id: String?,
+    openChildId: String?,
+    onOpen: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    if (id == null) return
+    if (id == openChildId) onClose() else onOpen(id)
+}
 
