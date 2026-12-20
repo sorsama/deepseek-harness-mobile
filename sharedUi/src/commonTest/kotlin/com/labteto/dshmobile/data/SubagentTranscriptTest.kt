@@ -8,10 +8,10 @@ import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.HostGeneration
 import com.labteto.dshmobile.core.wire.MuxSocket
 import com.labteto.dshmobile.core.wire.RemoteStreamMux
-import com.labteto.dshmobile.core.wire.WsChannelSink
 import com.labteto.dshmobile.core.wire.RpcHttpResponse
 import com.labteto.dshmobile.core.wire.RpcTransport
 import com.labteto.dshmobile.core.wire.WireJson
+import com.labteto.dshmobile.core.wire.WsChannelSink
 import com.labteto.dshmobile.core.wire.dto.HostDescription
 import com.labteto.dshmobile.core.wire.dto.RemoteEventFrame
 import com.labteto.dshmobile.core.wire.dto.SessionListValue
