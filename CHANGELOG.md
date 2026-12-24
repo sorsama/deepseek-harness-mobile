@@ -5,6 +5,14 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tapping an expanded subagent card again now collapses it.** In the Subagents sheet, tapping the
+  currently open child reopened its transcript instead of closing it, and closing the transcript
+  left the previous conversation and mode state behind so the card stayed open. Tapping the open
+  card now closes it cleanly, cancels the child stream, and clears the stale state without letting
+  late stream updates reopen it.
+
 ## [0.26.0] - 2026-12-16
 
 ![Three phones showing the optional festive message box themes: Winter frost and snow, Halloween cobweb and embers, and Lunar New Year gold foil and fretwork](docs/images/releases/0.26.0/devices/hero-festive.png)

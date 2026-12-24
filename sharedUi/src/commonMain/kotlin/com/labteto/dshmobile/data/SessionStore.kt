@@ -907,6 +907,7 @@ class SessionStore(
     /** The open session's live journal. Cancelled and replaced whenever the open session changes. */
     private var followJob: Job? = null
     private var childFollowJob: Job? = null
+    private var childFollowToken = 0L
 
     /** Host-wide live control (queue, jobs, projections). One per connection generation. */
     private var controlJob: Job? = null
@@ -2085,6 +2086,9 @@ class SessionStore(
                 _skills.value = emptyList()
                 _models.value = null
                 _subagents.value = emptyList()
+                childFollowToken++
+                childFollowJob?.cancel()
+                childFollowJob = null
                 _subagentConversation.value = null
                 _subagentMode.value = null
                 _commands.value = emptyList()
@@ -3071,21 +3075,25 @@ class SessionStore(
             is SubagentListEntry.ChildContinuable -> "continuable"
             else -> null
         }
-        _subagentMode.value = mode
-        if (mode == null) {
+        val token = synchronized(lock) {
+            childFollowToken++
+            childFollowJob?.cancel()
+            childFollowJob = null
             _subagentConversation.value = null
+            _subagentMode.value = mode
+            childFollowToken
+        }
+        if (mode == null) {
             log("subagent $childSessionId has no readable transcript mode")
             return
         }
-        childFollowJob?.cancel()
-        _subagentConversation.value = null
         val host = activeHostKey ?: return
         val mux = muxForHost(host) ?: return
         val request = SessionFollowRequest(
             address = SessionAddress.Subagent(parentSessionId = sid, childSessionId = childSessionId, mode = mode),
             maxMessages = HISTORY_PAGE_SIZE, assistantStream = true,
         )
-        childFollowJob = scope.launch {
+        val launched = scope.launch {
             val events = mutableListOf<SessionEventEnvelope>()
             val live = AssistantLiveState()
             var hasMore = false
@@ -3093,7 +3101,10 @@ class SessionStore(
                 mux.openStream("session/follow", buildJsonObject {
                     put("request", encodeToJsonElement(SessionFollowRequest.serializer(), request))
                 }).collect { item ->
-                    if (activeHostKey != host || currentSessionId.value != sid) return@collect
+                    val stillCurrent = synchronized(lock) {
+                        childFollowToken == token && activeHostKey == host && currentId == sid
+                    }
+                    if (!stillCurrent) return@collect
                     when (val frame = decodeOrNull(SessionFollowFrameSerializer, item)) {
                         is SessionFollowFrame.Snapshot -> {
                             events.clear()
@@ -3110,14 +3121,30 @@ class SessionStore(
                         is SessionFollowFrame.AssistantStream -> live.accept(frame.frame)
                         null -> Unit
                     }
-                    _subagentConversation.value = EventFold(childSessionId).fold(events.sortedBy { it.seq }, live.transientEnvelopes()).copy(hasMore = hasMore)
+                    val snapshot = EventFold(childSessionId).fold(events.sortedBy { it.seq }, live.transientEnvelopes()).copy(hasMore = hasMore)
+                    synchronized(lock) {
+                        if (childFollowToken == token && activeHostKey == host && currentId == sid) {
+                            _subagentConversation.value = snapshot
+                        }
+                    }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (failure: Exception) { setConnectionError(failure.message) }
         }
+        synchronized(lock) {
+            if (childFollowToken == token) childFollowJob = launched else launched.cancel()
+        }
     }
 
-    fun closeSubagentTranscript() { childFollowJob?.cancel(); childFollowJob = null }
+    fun closeSubagentTranscript() {
+        synchronized(lock) {
+            childFollowToken++
+            childFollowJob?.cancel()
+            childFollowJob = null
+            _subagentConversation.value = null
+            _subagentMode.value = null
+        }
+    }
 
     suspend fun createWorkspace(path: String) {
         val api = apiOrNull() ?: return
