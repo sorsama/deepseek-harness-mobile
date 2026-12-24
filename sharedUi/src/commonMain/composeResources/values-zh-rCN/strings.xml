@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">分</string>
     <string name="quota_compact_session">5小时</string>
     <string name="quota_compact_week">周</string>
+    <string name="remote_copy_address">复制主机地址</string>
+    <string name="remote_open_controls">打开远程控制</string>
+    <string name="remote_reconnect">重新连接</string>
+    <string name="remote_reconnecting_notice">正在重新连接到 %1$s…</string>
     <string name="rewind_marker">已回退到此处</string>
     <string name="runtime_action_free_space">释放空间</string>
     <string name="runtime_action_open_controls">管理</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">将摄像头对准中继配对页面上的二维码</string>
     <string name="scan_type_instead">改为输入配对码</string>
     <string name="settings_connection_disconnect">断开连接</string>
+    <string name="settings_connection_disconnect_confirm">要断开与 harness 的连接吗？</string>
+    <string name="settings_connection_disconnect_message">你将返回连接界面。</string>
     <string name="settings_title">设置</string>
     <string name="subagent_command_denied">辅助智能体无法询问你，所以这条命令没有运行。</string>
     <string name="subagents_readonly">该子智能体不接受消息。</string>

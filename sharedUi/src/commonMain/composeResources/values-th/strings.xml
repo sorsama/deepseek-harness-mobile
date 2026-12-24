@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">นาที</string>
     <string name="quota_compact_session">5ชม</string>
     <string name="quota_compact_week">สัปดาห์</string>
+    <string name="remote_copy_address">คัดลอกที่อยู่โฮสต์</string>
+    <string name="remote_open_controls">เปิดการควบคุมระยะไกล</string>
+    <string name="remote_reconnect">เชื่อมต่อใหม่</string>
+    <string name="remote_reconnecting_notice">กำลังเชื่อมต่อใหม่กับ %1$s…</string>
     <string name="rewind_marker">ย้อนกลับมาถึงตรงนี้</string>
     <string name="runtime_action_free_space">เพิ่มพื้นที่ว่าง</string>
     <string name="runtime_action_open_controls">จัดการ</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">หันกล้องไปที่รหัสบนหน้าจับคู่ของรีเลย์</string>
     <string name="scan_type_instead">พิมพ์รหัสแทน</string>
     <string name="settings_connection_disconnect">ตัดการเชื่อมต่อ</string>
+    <string name="settings_connection_disconnect_confirm">ตัดการเชื่อมต่อจาก harness หรือไม่</string>
+    <string name="settings_connection_disconnect_message">คุณจะกลับไปที่หน้าเชื่อมต่อ</string>
     <string name="settings_title">การตั้งค่า</string>
     <string name="subagent_command_denied">เอเจนต์ผู้ช่วยถามคุณไม่ได้ คำสั่งนี้จึงไม่ได้รัน</string>
     <string name="subagents_readonly">ซับเอเจนต์นี้ไม่รับข้อความ</string>

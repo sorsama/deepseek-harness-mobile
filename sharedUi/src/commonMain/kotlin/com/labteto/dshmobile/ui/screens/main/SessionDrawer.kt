@@ -62,11 +62,19 @@ import com.labteto.dshmobile.shared.resources.chatlist_reorder_projects
 import com.labteto.dshmobile.shared.resources.chatlist_reorder_scope
 import com.labteto.dshmobile.shared.resources.chatlist_search_empty
 import com.labteto.dshmobile.shared.resources.chatlist_search_refine
+import com.labteto.dshmobile.shared.resources.common_cancel
 import com.labteto.dshmobile.shared.resources.common_search
 import com.labteto.dshmobile.shared.resources.ink_chat_sessions
 import com.labteto.dshmobile.shared.resources.questions_answer_refused
 import com.labteto.dshmobile.shared.resources.questions_answer_unsent
+import com.labteto.dshmobile.shared.resources.remote_reconnecting_notice
+import com.labteto.dshmobile.shared.resources.settings_connection_disconnect
+import com.labteto.dshmobile.shared.resources.settings_connection_disconnect_confirm
+import com.labteto.dshmobile.shared.resources.settings_connection_disconnect_message
 import com.labteto.dshmobile.ui.LocalSessionStore
+import com.labteto.dshmobile.ui.components.DsButton
+import com.labteto.dshmobile.ui.components.DsButtonVariant
+import com.labteto.dshmobile.ui.components.DsDialog
 import com.labteto.dshmobile.ui.components.DsIconButton
 import com.labteto.dshmobile.ui.components.DsToastHost
 import com.labteto.dshmobile.ui.components.FeatherIcons
@@ -82,6 +90,7 @@ import com.labteto.dshmobile.ui.theme.DsTheme
 import com.labteto.dshmobile.ui.theme.DsType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -115,6 +124,12 @@ interface SessionDrawerPrefs {
     /** The project headers folded shut on this phone, for the harness [hostKey]. */
     fun collapsedProjects(hostKey: String?): Flow<Set<String>>
     suspend fun setProjectCollapsed(hostKey: String, projectKey: String, collapsed: Boolean)
+
+    /** User preferences for the sidebar's pinned remote controls. */
+    val remoteBarPrefs: Flow<RemoteBarPrefs> get() = flowOf(RemoteBarPrefs())
+    suspend fun setRemoteBarInSidebar(enabled: Boolean) {}
+    suspend fun setRemoteBarCompact(compact: Boolean) {}
+    suspend fun setConfirmDisconnect(confirm: Boolean) {}
 }
 
 /**
@@ -203,6 +218,8 @@ fun SessionDrawer(
     features: MainFeatures = MainFeatures.Android,
     onDisconnect: () -> Unit = {},
     pinControl: (@Composable () -> Unit)? = null,
+    onOpenRemote: (() -> Unit)? = null,
+    onReconnect: (() -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
@@ -228,6 +245,8 @@ fun SessionDrawer(
     var filter by remember { mutableStateOf(DrawerFilter.All) }
     // Persisted, not remembered: the order you read your sessions in is a preference.
     val sessionSort by prefs.sessionSort.collectAsStateWithLifecycle(initialValue = SORT_MANUAL)
+    val remotePrefs by prefs.remoteBarPrefs.collectAsStateWithLifecycle(initialValue = RemoteBarPrefs())
+    var showDisconnectConfirm by remember { mutableStateOf(false) }
     val sort = normalizeSessionSort(sessionSort)
     val sortByRecency = sort == SORT_UPDATED
     val byProject = sort == SORT_PROJECT
@@ -505,6 +524,21 @@ fun SessionDrawer(
         ?: connection.host?.host
         ?: hostInfo?.home?.let { basename(it) }
         ?: "DSH"
+    val reconnectingNotice = stringResource(Res.string.remote_reconnecting_notice, hostName)
+    val hasDisconnectAction = features.disconnect || onOpenRemote != null
+    val requestDisconnect: () -> Unit = {
+        if (remotePrefs.confirmDisconnect) {
+            showDisconnectConfirm = true
+        } else {
+            onDisconnect()
+        }
+    }
+    val triggerReconnect: (() -> Unit)? = onReconnect?.let { reconnect ->
+        {
+            reconnect()
+            toast.second(reconnectingNotice)
+        }
+    }
     val workspacePath = sessionsById[currentSessionId]?.cwd
         ?: workspaces.firstOrNull()?.path
         ?: hostInfo?.home
@@ -584,7 +618,7 @@ fun SessionDrawer(
                 onProjects = projects?.onOpen,
                 onAutomations = onOpenAutomations ?: {},
                 onRefresh = refresh::start,
-                onDisconnect = if (features.disconnect) onDisconnect else null,
+                onDisconnect = if (hasDisconnectAction && (!remotePrefs.showInSidebar || connection.host == null)) requestDisconnect else null,
                 // With no room for the Sort button its three orders are in this menu instead.
                 sort = if (sortFolded) sort else null,
                 onSort = pickSort,
@@ -671,15 +705,39 @@ fun SessionDrawer(
             // ---- Wordmark, harness status, settings ------------------------------------------------
             // Always pinned. The gear keeps its place at any pane width and text size; the wordmark and the
             // pill give way to it (DrawerBrandRow).
+            val pillAction: (() -> Unit)? = when {
+                onOpenRemote != null -> ({ hapticsTap(); onOpenRemote() })
+                features.settings -> ({ hapticsTap(); onOpenSettings() })
+                else -> null
+            }
             DrawerBrandRow(
                 hostName = hostName,
                 phase = connection.phase,
-                onPill = if (features.settings) ({ hapticsTap(); onOpenSettings() }) else null,
+                onPill = pillAction,
                 onSettings = if (features.settings) onOpenSettings else null,
                 pinControl = pinControl,
                 // A drawer on its side has no height to spare: the gear is the row.
                 modifier = Modifier.padding(top = if (shortDrawer) 0.dp else DsSpacing.small),
             )
+
+            // ---- Pinned remote bar (Disconnect / Reconnect / Copy / Remote sheet) -----------------
+            // Stays pinned above the scrollable session list whenever enabled so the most-needed
+            // remote controls (especially Disconnect) never scroll out of reach.
+            val activeHost = connection.host
+            if (remotePrefs.showInSidebar && activeHost != null && hasDisconnectAction) {
+                DrawerRemoteBar(
+                    host = activeHost,
+                    phase = connection.phase,
+                    compact = effectiveRemoteBarCompact(remotePrefs, shortDrawer),
+                    onDisconnect = requestDisconnect,
+                    onReconnect = triggerReconnect,
+                    onOpenRemote = onOpenRemote,
+                    modifier = Modifier.padding(
+                        top = if (shortDrawer) 4.dp else DsSpacing.small,
+                        bottom = if (shortDrawer) 2.dp else DsSpacing.xsmall,
+                    ),
+                )
+            }
 
             // ---- Title, quick filters, the one session that needs a person, search --------------------
             // In a tall drawer they sit here; in a short one they are the list's first items (below).
@@ -1087,6 +1145,35 @@ fun SessionDrawer(
             extras = projects?.workspaceExtras,
             onDismiss = { dialogs.workspaces = false },
         )
+    }
+
+    if (showDisconnectConfirm) {
+        DsDialog(
+            title = stringResource(Res.string.settings_connection_disconnect_confirm),
+            onDismiss = { showDisconnectConfirm = false },
+        ) {
+            Text(
+                stringResource(Res.string.settings_connection_disconnect_message),
+                style = DsType.std14,
+                color = colors.labelSecondary,
+                modifier = Modifier.padding(bottom = DsSpacing.medium),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
+                DsButton(
+                    text = stringResource(Res.string.settings_connection_disconnect),
+                    onClick = {
+                        showDisconnectConfirm = false
+                        onDisconnect()
+                    },
+                    variant = DsButtonVariant.Danger,
+                )
+                DsButton(
+                    text = stringResource(Res.string.common_cancel),
+                    onClick = { showDisconnectConfirm = false },
+                    variant = DsButtonVariant.Ghost,
+                )
+            }
+        }
     }
 }
 

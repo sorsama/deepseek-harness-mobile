@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">मि</string>
     <string name="quota_compact_session">5घं</string>
     <string name="quota_compact_week">सप्ताह</string>
+    <string name="remote_copy_address">होस्ट पता कॉपी करें</string>
+    <string name="remote_open_controls">रिमोट नियंत्रण खोलें</string>
+    <string name="remote_reconnect">फिर कनेक्ट करें</string>
+    <string name="remote_reconnecting_notice">%1$s से फिर कनेक्ट हो रहा है…</string>
     <string name="rewind_marker">यहाँ तक रिवाइंड किया गया</string>
     <string name="runtime_action_free_space">जगह खाली करें</string>
     <string name="runtime_action_open_controls">प्रबंधित करें</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">कैमरे को रिले के पेयरिंग पेज पर दिख रहे कोड की ओर करें</string>
     <string name="scan_type_instead">इसके बजाय कोड टाइप करें</string>
     <string name="settings_connection_disconnect">डिस्कनेक्ट करें</string>
+    <string name="settings_connection_disconnect_confirm">harness से डिस्कनेक्ट करें?</string>
+    <string name="settings_connection_disconnect_message">आप कनेक्शन स्क्रीन पर लौट जाएँगे।</string>
     <string name="settings_title">सेटिंग्स</string>
     <string name="subagent_command_denied">सहायक एजेंट आपसे पूछ नहीं सकता, इसलिए यह कमांड नहीं चली।</string>
     <string name="subagents_readonly">यह सबएजेंट संदेश नहीं लेता।</string>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">Connexion distante</string>
+    <string name="remote_reconnect">Reconnecter</string>
+    <string name="remote_copy_address">Copier l\'adresse de l\'hôte</string>
+    <string name="remote_section_shortcuts">Raccourcis</string>
+    <string name="remote_app_settings">Paramètres de l\'app</string>
+    <string name="remote_section_switch_host">Changer de harness</string>
+    <string name="remote_switch_host_empty">Aucun autre harness mémorisé pour l\'instant. Déconnectez-vous pour en connecter ou en associer un autre.</string>
+    <string name="remote_switch_another">Connecter un autre harness</string>
+    <string name="remote_host_current">Actuel</string>
+    <string name="remote_section_sidebar_prefs">Commandes de la barre latérale</string>
+    <string name="remote_pref_pin_bar">Épingler la barre distante</string>
+    <string name="remote_pref_pin_bar_hint">Garde Déconnecter et Reconnecter épinglés en haut de la barre des sessions.</string>
+    <string name="remote_pref_compact_bar">Barre distante compacte</string>
+    <string name="remote_pref_compact_bar_hint">Utilise une barre sur une ligne pour laisser plus de place aux sessions.</string>
+    <string name="remote_pref_confirm_disconnect">Confirmer avant la déconnexion</string>
+    <string name="remote_pref_confirm_disconnect_hint">Demande confirmation avant de quitter le harness actuel. Désactivez pour déconnecter en un geste.</string>
+    <string name="remote_section_connection_prefs">Connexion et arrière-plan</string>
+    <string name="remote_section_host_details">Détails de l\'hôte</string>
+</resources>

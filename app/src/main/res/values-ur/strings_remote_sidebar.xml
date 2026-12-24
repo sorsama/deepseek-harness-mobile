@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">ریموٹ کنکشن</string>
+    <string name="remote_reconnect">دوبارہ منسلک کریں</string>
+    <string name="remote_copy_address">ہوسٹ پتہ کاپی کریں</string>
+    <string name="remote_section_shortcuts">شارٹ کٹس</string>
+    <string name="remote_app_settings">ایپ سیٹنگز</string>
+    <string name="remote_section_switch_host">harness تبدیل کریں</string>
+    <string name="remote_switch_host_empty">ابھی کوئی اور محفوظ harness موجود نہیں۔ دوسرا منسلک یا پیئر کرنے کے لیے کنکشن ختم کریں۔</string>
+    <string name="remote_switch_another">دوسرا harness منسلک کریں</string>
+    <string name="remote_host_current">موجودہ</string>
+    <string name="remote_section_sidebar_prefs">سائیڈ بار کنٹرولز</string>
+    <string name="remote_pref_pin_bar">سائیڈ بار میں ریموٹ بار پن کریں</string>
+    <string name="remote_pref_pin_bar_hint">سیشنز سائیڈ بار کے اوپر کنکشن ختم اور دوبارہ منسلک بٹن پن رکھتا ہے۔</string>
+    <string name="remote_pref_compact_bar">کمپیکٹ ریموٹ بار</string>
+    <string name="remote_pref_compact_bar_hint">سیشنز کے لیے زیادہ جگہ چھوڑنے کی خاطر ایک سطر کا بار استعمال کرتا ہے۔</string>
+    <string name="remote_pref_confirm_disconnect">کنکشن ختم کرنے سے پہلے تصدیق کریں</string>
+    <string name="remote_pref_confirm_disconnect_hint">موجودہ harness چھوڑنے سے پہلے پوچھے گا۔ ایک ٹیپ میں منقطع کرنے کے لیے بند کریں۔</string>
+    <string name="remote_section_connection_prefs">کنکشن اور پس منظر</string>
+    <string name="remote_section_host_details">ہوسٹ کی تفصیلات</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">Remote connection</string>
+    <string name="remote_reconnect">Reconnect</string>
+    <string name="remote_copy_address">Copy host address</string>
+    <string name="remote_section_shortcuts">Shortcuts</string>
+    <string name="remote_app_settings">App settings</string>
+    <string name="remote_section_switch_host">Switch harness</string>
+    <string name="remote_switch_host_empty">No other remembered harnesses yet. Disconnect to connect or pair another.</string>
+    <string name="remote_switch_another">Connect another harness</string>
+    <string name="remote_host_current">Current</string>
+    <string name="remote_section_sidebar_prefs">Sidebar controls</string>
+    <string name="remote_pref_pin_bar">Pin remote bar in sidebar</string>
+    <string name="remote_pref_pin_bar_hint">Keeps Disconnect and Reconnect pinned at the top of the sessions sidebar.</string>
+    <string name="remote_pref_compact_bar">Compact remote bar</string>
+    <string name="remote_pref_compact_bar_hint">Uses a single-row bar to leave more room for sessions.</string>
+    <string name="remote_pref_confirm_disconnect">Confirm before disconnecting</string>
+    <string name="remote_pref_confirm_disconnect_hint">Ask before leaving the current harness. Turn off for one-tap disconnect.</string>
+    <string name="remote_section_connection_prefs">Connection and background</string>
+    <string name="remote_section_host_details">Host details</string>
+</resources>

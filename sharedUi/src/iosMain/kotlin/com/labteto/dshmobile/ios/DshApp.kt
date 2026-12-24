@@ -343,6 +343,7 @@ internal fun DshApp(app: IosApp, request: LaunchRequest) {
                     openDrawer = request.openDrawer,
                     onDrawerShown = request.onDrawer,
                     onDisconnect = { app.controller.cancelConnect() },
+                    onReconnect = { app.link.reconnectIfNeeded() },
                 ) { onOpenSessions ->
                     IosChatPane(
                         onOpenSessions = onOpenSessions,

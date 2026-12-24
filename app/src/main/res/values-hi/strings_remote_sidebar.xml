@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">रिमोट कनेक्शन</string>
+    <string name="remote_reconnect">फिर कनेक्ट करें</string>
+    <string name="remote_copy_address">होस्ट पता कॉपी करें</string>
+    <string name="remote_section_shortcuts">शॉर्टकट</string>
+    <string name="remote_app_settings">ऐप सेटिंग्स</string>
+    <string name="remote_section_switch_host">harness बदलें</string>
+    <string name="remote_switch_host_empty">अभी कोई अन्य सहेजा गया harness नहीं है। दूसरा कनेक्ट या पेयर करने के लिए डिस्कनेक्ट करें।</string>
+    <string name="remote_switch_another">दूसरा harness कनेक्ट करें</string>
+    <string name="remote_host_current">वर्तमान</string>
+    <string name="remote_section_sidebar_prefs">साइडबार नियंत्रण</string>
+    <string name="remote_pref_pin_bar">साइडबार में रिमोट बार पिन करें</string>
+    <string name="remote_pref_pin_bar_hint">सत्र साइडबार के शीर्ष पर डिस्कनेक्ट और फिर कनेक्ट को पिन रखता है।</string>
+    <string name="remote_pref_compact_bar">कॉम्पैक्ट रिमोट बार</string>
+    <string name="remote_pref_compact_bar_hint">सत्रों के लिए अधिक जगह छोड़ने हेतु एक पंक्ति का बार उपयोग करता है।</string>
+    <string name="remote_pref_confirm_disconnect">डिस्कनेक्ट करने से पहले पुष्टि करें</string>
+    <string name="remote_pref_confirm_disconnect_hint">वर्तमान harness छोड़ने से पहले पूछेगा। एक टैप में डिस्कनेक्ट करने के लिए बंद करें।</string>
+    <string name="remote_section_connection_prefs">कनेक्शन और बैकग्राउंड</string>
+    <string name="remote_section_host_details">होस्ट विवरण</string>
+</resources>

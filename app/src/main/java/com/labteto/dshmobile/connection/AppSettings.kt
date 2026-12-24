@@ -131,4 +131,16 @@ data class AppSettings(
      * it is off the app asks nobody for exchange rates. Per device.
      */
     val balanceCurrency: String = BalanceCurrency.OFF,
+    /**
+     * Pin a quick remote connection bar (Disconnect, Reconnect, address copy) at the top of the
+     * Sessions sidebar so the highest-priority remote controls stay visible while scrolling.
+     */
+    val remoteBarInSidebar: Boolean = true,
+    /**
+     * Draw the pinned sidebar remote bar as a single compact strip to leave extra room for
+     * sessions. Short/landscape drawers use the compact form automatically.
+     */
+    val remoteBarCompact: Boolean = false,
+    /** Ask for confirmation before disconnecting from a harness; off enables instant one-tap disconnect. */
+    val confirmDisconnect: Boolean = true,
 )

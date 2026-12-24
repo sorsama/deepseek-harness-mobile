@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">الاتصال البعيد</string>
+    <string name="remote_reconnect">إعادة الاتصال</string>
+    <string name="remote_copy_address">نسخ عنوان المضيف</string>
+    <string name="remote_section_shortcuts">الاختصارات</string>
+    <string name="remote_app_settings">إعدادات التطبيق</string>
+    <string name="remote_section_switch_host">تبديل harness</string>
+    <string name="remote_switch_host_empty">لا توجد مضيفات harness محفوظة أخرى بعد. اقطع الاتصال للاتصال بآخر أو إقرانه.</string>
+    <string name="remote_switch_another">الاتصال بـ harness آخر</string>
+    <string name="remote_host_current">الحالي</string>
+    <string name="remote_section_sidebar_prefs">عناصر الشريط الجانبي</string>
+    <string name="remote_pref_pin_bar">تثبيت شريط التحكم في الشريط الجانبي</string>
+    <string name="remote_pref_pin_bar_hint">يبقي زري قطع الاتصال وإعادة الاتصال مثبتين أعلى شريط الجلسات.</string>
+    <string name="remote_pref_compact_bar">شريط تحكم مضغوط</string>
+    <string name="remote_pref_compact_bar_hint">يستخدم شريطًا بصف واحد لترك مساحة أكبر للجلسات.</string>
+    <string name="remote_pref_confirm_disconnect">التأكيد قبل قطع الاتصال</string>
+    <string name="remote_pref_confirm_disconnect_hint">السؤال قبل مغادرة harness الحالي. أوقفه لقطع الاتصال بلمسة واحدة.</string>
+    <string name="remote_section_connection_prefs">الاتصال والخلفية</string>
+    <string name="remote_section_host_details">تفاصيل المضيف</string>
+</resources>

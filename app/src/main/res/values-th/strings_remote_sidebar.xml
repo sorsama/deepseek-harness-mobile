@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">การเชื่อมต่อระยะไกล</string>
+    <string name="remote_reconnect">เชื่อมต่อใหม่</string>
+    <string name="remote_copy_address">คัดลอกที่อยู่โฮสต์</string>
+    <string name="remote_section_shortcuts">ทางลัด</string>
+    <string name="remote_app_settings">การตั้งค่าแอป</string>
+    <string name="remote_section_switch_host">สลับ harness</string>
+    <string name="remote_switch_host_empty">ยังไม่มี harness อื่นที่บันทึกไว้ ตัดการเชื่อมต่อเพื่อเชื่อมต่อหรือจับคู่อันอื่น</string>
+    <string name="remote_switch_another">เชื่อมต่อ harness อื่น</string>
+    <string name="remote_host_current">ปัจจุบัน</string>
+    <string name="remote_section_sidebar_prefs">การควบคุมแถบด้านข้าง</string>
+    <string name="remote_pref_pin_bar">ปักหมุดแถบระยะไกลในแถบด้านข้าง</string>
+    <string name="remote_pref_pin_bar_hint">ตรึงปุ่มตัดการเชื่อมต่อและเชื่อมต่อใหม่ไว้ด้านบนสุดของแถบเซสชัน</string>
+    <string name="remote_pref_compact_bar">แถบระยะไกลแบบกะทัดรัด</string>
+    <string name="remote_pref_compact_bar_hint">ใช้แถบแถวเดียวเพื่อเพิ่มพื้นที่ให้รายการเซสชัน</string>
+    <string name="remote_pref_confirm_disconnect">ยืนยันก่อนตัดการเชื่อมต่อ</string>
+    <string name="remote_pref_confirm_disconnect_hint">ถามก่อนออกจาก harness ปัจจุบัน ปิดเพื่อตัดการเชื่อมต่อในแตะเดียว</string>
+    <string name="remote_section_connection_prefs">การเชื่อมต่อและเบื้องหลัง</string>
+    <string name="remote_section_host_details">รายละเอียดโฮสต์</string>
+</resources>

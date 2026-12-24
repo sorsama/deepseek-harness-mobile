@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import com.labteto.dshmobile.ui.components.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -67,9 +68,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -304,7 +308,34 @@ fun SettingsScreen(onClose: () -> Unit, viewModel: SettingsViewModel = hiltViewM
                 }
 
                 SettingsCard(stringResource(R.string.settings_connection)) {
-                    ConnectionSection(connectionState, onDisconnect = { showDisconnectDialog = true })
+                    ConnectionSection(
+                        connectionState = connectionState,
+                        onDisconnect = {
+                            if (settings.confirmDisconnect) {
+                                showDisconnectDialog = true
+                            } else {
+                                viewModel.disconnect()
+                                onClose()
+                            }
+                        },
+                        onReconnect = { viewModel.reconnect() },
+                    )
+                    ToggleRow(
+                        stringResource(R.string.remote_pref_pin_bar),
+                        settings.remoteBarInSidebar,
+                        stringResource(R.string.remote_pref_pin_bar_hint),
+                    ) { viewModel.set { it.copy(remoteBarInSidebar = !it.remoteBarInSidebar) } }
+                    ToggleRow(
+                        stringResource(R.string.remote_pref_compact_bar),
+                        settings.remoteBarCompact,
+                        stringResource(R.string.remote_pref_compact_bar_hint),
+                        enabled = settings.remoteBarInSidebar,
+                    ) { viewModel.set { it.copy(remoteBarCompact = !it.remoteBarCompact) } }
+                    ToggleRow(
+                        stringResource(R.string.remote_pref_confirm_disconnect),
+                        settings.confirmDisconnect,
+                        stringResource(R.string.remote_pref_confirm_disconnect_hint),
+                    ) { viewModel.set { it.copy(confirmDisconnect = !it.confirmDisconnect) } }
                     ToggleRow(
                         stringResource(R.string.connect_auto_last),
                         settings.autoConnectLast,
@@ -818,7 +849,11 @@ private fun LabelledValue(label: String, value: String) {
 }
 
 @Composable
-private fun ConnectionSection(connectionState: ConnectionUiState, onDisconnect: () -> Unit) {
+private fun ConnectionSection(
+    connectionState: ConnectionUiState,
+    onDisconnect: () -> Unit,
+    onReconnect: () -> Unit,
+) {
     val colors = DsTheme.colors
     val isConnected = connectionState.phase == ConnectionPhase.CONNECTED ||
         connectionState.phase == ConnectionPhase.RECONNECTING
@@ -859,12 +894,87 @@ private fun ConnectionSection(connectionState: ConnectionUiState, onDisconnect: 
             stringResource(R.string.settings_connection_host),
             connectedHost.authority,
         )
-        DsButton(
-            text = stringResource(R.string.settings_connection_disconnect),
-            onClick = onDisconnect,
-            variant = DsButtonVariant.Outline,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val disconnectLabel = stringResource(R.string.settings_connection_disconnect)
+        val reconnectLabel = stringResource(R.string.remote_reconnect)
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = DsSpacing.xsmall)) {
+            val layout = remember(maxWidth, disconnectLabel, reconnectLabel, density.density, density.fontScale, measurer) {
+                val chrome = 62.dp
+                fun widthOf(text: String): Dp = with(density) {
+                    measurer.measure(text, DsType.button, softWrap = false, maxLines = 1).size.width.toDp()
+                } + chrome
+                com.labteto.dshmobile.ui.screens.main.chooseRemoteActionRowLayout(
+                    rowWidth = maxWidth,
+                    disconnectWidth = widthOf(disconnectLabel),
+                    reconnectWidth = widthOf(reconnectLabel),
+                    hasReconnect = true,
+                    hasCopy = false,
+                )
+            }
+            when (layout) {
+                com.labteto.dshmobile.ui.screens.main.RemoteActionRowLayout.Full -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                ) {
+                    DsButton(
+                        text = disconnectLabel,
+                        onClick = onDisconnect,
+                        variant = DsButtonVariant.Danger,
+                        icon = FeatherIcons.Power,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DsButton(
+                        text = reconnectLabel,
+                        onClick = onReconnect,
+                        variant = DsButtonVariant.Outline,
+                        icon = FeatherIcons.RefreshCw,
+                    )
+                }
+                com.labteto.dshmobile.ui.screens.main.RemoteActionRowLayout.IconReconnect -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DsButton(
+                        text = disconnectLabel,
+                        onClick = onDisconnect,
+                        variant = DsButtonVariant.Danger,
+                        icon = FeatherIcons.Power,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DsIconButton(
+                        icon = FeatherIcons.RefreshCw,
+                        contentDescription = reconnectLabel,
+                        onClick = onReconnect,
+                        tint = colors.labelSecondary,
+                        iconSize = 18.dp,
+                        bordered = true,
+                    )
+                }
+                com.labteto.dshmobile.ui.screens.main.RemoteActionRowLayout.Stacked -> Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                ) {
+                    DsButton(
+                        text = disconnectLabel,
+                        onClick = onDisconnect,
+                        variant = DsButtonVariant.Danger,
+                        icon = FeatherIcons.Power,
+                        allowWrap = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DsButton(
+                        text = reconnectLabel,
+                        onClick = onReconnect,
+                        variant = DsButtonVariant.Outline,
+                        icon = FeatherIcons.RefreshCw,
+                        allowWrap = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
     }
 }
 

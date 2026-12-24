@@ -1,40 +1,36 @@
 package com.labteto.dshmobile.ui.screens.main
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.distribution.rememberDrawerProjects
-import com.labteto.dshmobile.ui.components.DsIconMenu
-import com.labteto.dshmobile.ui.components.MenuItem
 import com.labteto.dshmobile.ui.rememberHostsStore
+import com.labteto.dshmobile.ui.screens.harnesssettings.HarnessSettingsScreen
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * The sessions drawer, as Android hosts it.
  *
  * [SessionDrawer] is the drawer itself and reads nothing that is Android's. This host gives it what
  * only Android has: the phone-side preferences in [HostsStore], the calendar from `java.time`, the
- * TalkBack announcement through the view, and, in the GitHub distribution, the built-in harness's
- * projects (start, clone, import, export), whose job dialog and page `rememberDrawerProjects` shows.
+ * TalkBack announcement through the view, the reorganized Remote Control sheet ([DrawerRemoteSheet]),
+ * and, in the GitHub distribution, the built-in harness's projects (start, clone, import, export),
+ * whose job dialog and page `rememberDrawerProjects` shows.
  */
 @Composable
 fun ChatListDrawer(
@@ -45,7 +41,10 @@ fun ChatListDrawer(
 ) {
     val hostsStore = rememberHostsStore()
     val prefs = remember(hostsStore) { HostsStoreDrawerPrefs(hostsStore) }
+    val remoteVm: RemoteControlViewModel = hiltViewModel()
     val dialogs = remember { SessionDrawerDialogs() }
+    var remoteSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var harnessSettingsOpen by rememberSaveable { mutableStateOf(false) }
     // The built-in harness's projects (the GitHub distribution only; null on Google Play).
     val projects = rememberDrawerProjects(dialogs, onClose)
     // Where a moved row landed, said to TalkBack through the view.
@@ -64,7 +63,23 @@ fun ChatListDrawer(
             view.announceForAccessibility(String.format(moveAnnounceFormat, position, size))
         },
         projects = projects,
+        onDisconnect = remoteVm::disconnect,
+        onOpenRemote = { remoteSheetOpen = true },
+        onReconnect = remoteVm::reconnect,
     )
+
+    if (remoteSheetOpen) {
+        DrawerRemoteSheet(
+            viewModel = remoteVm,
+            onDismiss = { remoteSheetOpen = false },
+            onOpenSettings = onOpenSettings,
+            onOpenHarnessSettings = { harnessSettingsOpen = true },
+        )
+    }
+
+    if (harnessSettingsOpen) {
+        HarnessSettingsScreen(onClose = { harnessSettingsOpen = false })
+    }
 }
 
 /** [HostsStore] is where Android keeps the drawer's phone-side preferences. */
@@ -85,6 +100,23 @@ private class HostsStoreDrawerPrefs(private val hosts: HostsStore) : SessionDraw
 
     override suspend fun setProjectCollapsed(hostKey: String, projectKey: String, collapsed: Boolean) {
         hosts.setProjectCollapsed(hostKey, projectKey, collapsed)
+    }
+
+    override val remoteBarPrefs: Flow<RemoteBarPrefs>
+        get() = hosts.settings
+            .map { RemoteBarPrefs(it.remoteBarInSidebar, it.remoteBarCompact, it.confirmDisconnect) }
+            .distinctUntilChanged()
+
+    override suspend fun setRemoteBarInSidebar(enabled: Boolean) {
+        hosts.setSetting { it.copy(remoteBarInSidebar = enabled) }
+    }
+
+    override suspend fun setRemoteBarCompact(compact: Boolean) {
+        hosts.setSetting { it.copy(remoteBarCompact = compact) }
+    }
+
+    override suspend fun setConfirmDisconnect(confirm: Boolean) {
+        hosts.setSetting { it.copy(confirmDisconnect = confirm) }
     }
 }
 

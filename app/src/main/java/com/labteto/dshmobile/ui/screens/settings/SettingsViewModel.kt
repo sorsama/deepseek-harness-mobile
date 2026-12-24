@@ -144,12 +144,21 @@ class SettingsViewModel @Inject constructor(
 
     fun set(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch {
+            val previous = hostsStore.settingsOnce()
             hostsStore.setSetting(transform)
+            val updated = hostsStore.settingsOnce()
+            if (updated.keepConnectedInBackground != previous.keepConnectedInBackground) {
+                connectionManager.syncBackgroundService(updated.keepConnectedInBackground)
+            }
         }
     }
 
     fun disconnect() {
         connectionManager.disconnect()
+    }
+
+    fun reconnect() {
+        connectionManager.reconnectIfNeeded()
     }
 
     /**

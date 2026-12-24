@@ -392,7 +392,7 @@ internal fun MoreMenu(
             add(MenuItem(stringResource(Res.string.chatlist_refresh), icon = DsIcons.Refresh, onClick = onRefresh))
             addAll(sortItems)
             if (onDisconnect != null) {
-                add(MenuItem(stringResource(Res.string.settings_connection_disconnect), icon = FeatherIcons.Server, onClick = onDisconnect))
+                add(MenuItem(stringResource(Res.string.settings_connection_disconnect), icon = FeatherIcons.Power, onClick = onDisconnect))
             }
         },
     )

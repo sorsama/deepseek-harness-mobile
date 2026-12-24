@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">m</string>
     <string name="quota_compact_session">5h</string>
     <string name="quota_compact_week">week</string>
+    <string name="remote_copy_address">Copy host address</string>
+    <string name="remote_open_controls">Open remote controls</string>
+    <string name="remote_reconnect">Reconnect</string>
+    <string name="remote_reconnecting_notice">Reconnecting to %1$s…</string>
     <string name="rewind_marker">Rewound to here</string>
     <string name="runtime_action_free_space">Free up space</string>
     <string name="runtime_action_open_controls">Manage</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">Point the camera at the code on the relay's pairing page</string>
     <string name="scan_type_instead">Type the code instead</string>
     <string name="settings_connection_disconnect">Disconnect</string>
+    <string name="settings_connection_disconnect_confirm">Disconnect from the harness?</string>
+    <string name="settings_connection_disconnect_message">You will return to the connection screen.</string>
     <string name="settings_title">Settings</string>
     <string name="subagent_command_denied">A helper agent can't ask you, so this command didn't run.</string>
     <string name="subagents_readonly">This subagent doesn't take messages.</string>

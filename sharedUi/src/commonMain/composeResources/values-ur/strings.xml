@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">منٹ</string>
     <string name="quota_compact_session">5گھ</string>
     <string name="quota_compact_week">ہفتہ</string>
+    <string name="remote_copy_address">ہوسٹ پتہ کاپی کریں</string>
+    <string name="remote_open_controls">ریموٹ کنٹرولز کھولیں</string>
+    <string name="remote_reconnect">دوبارہ منسلک کریں</string>
+    <string name="remote_reconnecting_notice">%1$s سے دوبارہ منسلک ہو رہا ہے…</string>
     <string name="rewind_marker">یہاں تک ریوائنڈ کیا گیا</string>
     <string name="runtime_action_free_space">جگہ خالی کریں</string>
     <string name="runtime_action_open_controls">انتظام کریں</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">کیمرہ ریلے کے پیئرنگ صفحے پر موجود کوڈ کی طرف رکھیں</string>
     <string name="scan_type_instead">اس کے بجائے کوڈ ٹائپ کریں</string>
     <string name="settings_connection_disconnect">کنکشن ختم کریں</string>
+    <string name="settings_connection_disconnect_confirm">Harness سے کنکشن ختم کریں؟</string>
+    <string name="settings_connection_disconnect_message">آپ کنکشن اسکرین پر واپس چلے جائیں گے۔</string>
     <string name="settings_title">سیٹنگز</string>
     <string name="subagent_command_denied">مددگار ایجنٹ آپ سے پوچھ نہیں سکتا، اس لیے یہ کمانڈ نہیں چلی۔</string>
     <string name="subagents_readonly">یہ ذیلی ایجنٹ پیغامات قبول نہیں کرتا۔</string>

@@ -389,6 +389,59 @@ object FeatherIcons {
         }
     }
 
+    /** `power` — disconnect from the active harness. */
+    val Power: ImageVector by lazy {
+        feather("Power") {
+            moveTo(18.36f, 6.64f)
+            arcToRelative(9f, 9f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.73f, 0f)
+            moveTo(12f, 2f); lineTo(12f, 12f)
+        }
+    }
+
+    /** `wifi` — local network connection badge. */
+    val Wifi: ImageVector by lazy {
+        feather("Wifi") {
+            moveTo(5f, 12.55f)
+            arcToRelative(11f, 11f, 0f, isMoreThanHalf = false, isPositiveArc = true, 14.08f, 0f)
+            moveTo(1.42f, 9f)
+            arcToRelative(16f, 16f, 0f, isMoreThanHalf = false, isPositiveArc = true, 21.16f, 0f)
+            moveTo(8.53f, 16.11f)
+            arcToRelative(6f, 6f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6.95f, 0f)
+            moveTo(12f, 20f); lineTo(12.01f, 20f)
+        }
+    }
+
+    /** `smartphone` — on-device (this phone) harness badge. */
+    val Smartphone: ImageVector by lazy {
+        feather("Smartphone") {
+            moveTo(7f, 2f); horizontalLineToRelative(10f)
+            arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, 2f)
+            verticalLineToRelative(16f)
+            arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2f, 2f)
+            horizontalLineTo(7f)
+            arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2f, -2f)
+            verticalLineTo(4f)
+            arcToRelative(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2f, -2f)
+            close()
+            moveTo(12f, 18f); lineTo(12.01f, 18f)
+        }
+    }
+
+    /** `sliders` — harness settings and sidebar customization. */
+    val Sliders: ImageVector by lazy {
+        feather("Sliders") {
+            moveTo(4f, 21f); lineTo(4f, 14f)
+            moveTo(4f, 10f); lineTo(4f, 3f)
+            moveTo(12f, 21f); lineTo(12f, 12f)
+            moveTo(12f, 8f); lineTo(12f, 3f)
+            moveTo(20f, 21f); lineTo(20f, 16f)
+            moveTo(20f, 12f); lineTo(20f, 3f)
+            moveTo(1f, 14f); lineTo(7f, 14f)
+            moveTo(9f, 8f); lineTo(15f, 8f)
+            moveTo(17f, 16f); lineTo(23f, 16f)
+        }
+    }
+
 }
 
 // ---------------------------------------------------------------------------

@@ -23,6 +23,7 @@ import com.labteto.dshmobile.ui.adaptive.AdaptiveShell
 import com.labteto.dshmobile.ui.adaptive.planShell
 import com.labteto.dshmobile.ui.screens.main.DrawerCalendar
 import com.labteto.dshmobile.ui.screens.main.MainFeatures
+import com.labteto.dshmobile.ui.screens.main.RemoteBarPrefs
 import com.labteto.dshmobile.ui.screens.main.SORT_MANUAL
 import com.labteto.dshmobile.ui.screens.main.SessionDrawer
 import com.labteto.dshmobile.ui.screens.main.SessionDrawerDialogs
@@ -67,6 +68,7 @@ internal fun IosMainPage(
     openDrawer: Boolean,
     onDrawerShown: ((String) -> Unit)?,
     onDisconnect: () -> Unit,
+    onReconnect: (() -> Unit)? = null,
     chatPane: @Composable (onOpenSessions: (() -> Unit)?) -> Unit,
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -108,6 +110,7 @@ internal fun IosMainPage(
                     dialogs = dialogs,
                     onClose = { if (!docked) scope.launch { drawerState.close() } },
                     onDisconnect = onDisconnect,
+                    onReconnect = onReconnect,
                 )
             },
             details = {},
@@ -123,6 +126,7 @@ private fun IosSessionDrawer(
     dialogs: SessionDrawerDialogs,
     onClose: () -> Unit,
     onDisconnect: () -> Unit,
+    onReconnect: (() -> Unit)? = null,
 ) {
     // The positions are filled in here, after the move, so the template is read once in composition.
     val moveAnnounce = stringResource(Res.string.chatlist_move_announce)
@@ -140,6 +144,7 @@ private fun IosSessionDrawer(
         projects = null,
         features = IosMainFeatures,
         onDisconnect = onDisconnect,
+        onReconnect = onReconnect,
     )
 }
 
@@ -191,8 +196,32 @@ internal class IosDrawerPrefs(
     private val sort = MutableStateFlow(defaults.stringForKey(SORT_KEY) ?: SORT_MANUAL)
     private val ungrouped = MutableStateFlow(readLists(UNGROUPED_KEY))
     private val folded = MutableStateFlow(readLists(FOLDED_KEY))
+    private val remoteBar = MutableStateFlow(
+        RemoteBarPrefs(
+            showInSidebar = if (defaults.objectForKey(REMOTE_BAR_SHOW_KEY) != null) defaults.boolForKey(REMOTE_BAR_SHOW_KEY) else true,
+            compact = defaults.boolForKey(REMOTE_BAR_COMPACT_KEY),
+            confirmDisconnect = if (defaults.objectForKey(CONFIRM_DISCONNECT_KEY) != null) defaults.boolForKey(CONFIRM_DISCONNECT_KEY) else true,
+        ),
+    )
 
     override val sessionSort: Flow<String> = sort
+
+    override val remoteBarPrefs: Flow<RemoteBarPrefs> = remoteBar
+
+    override suspend fun setRemoteBarInSidebar(enabled: Boolean) {
+        remoteBar.update { it.copy(showInSidebar = enabled) }
+        defaults.setBool(enabled, forKey = REMOTE_BAR_SHOW_KEY)
+    }
+
+    override suspend fun setRemoteBarCompact(compact: Boolean) {
+        remoteBar.update { it.copy(compact = compact) }
+        defaults.setBool(compact, forKey = REMOTE_BAR_COMPACT_KEY)
+    }
+
+    override suspend fun setConfirmDisconnect(confirm: Boolean) {
+        remoteBar.update { it.copy(confirmDisconnect = confirm) }
+        defaults.setBool(confirm, forKey = CONFIRM_DISCONNECT_KEY)
+    }
 
     override suspend fun setSessionSort(value: String) {
         sort.value = value
@@ -230,6 +259,9 @@ internal class IosDrawerPrefs(
         const val SORT_KEY = "dsh.drawer.sessionSort"
         const val UNGROUPED_KEY = "dsh.drawer.ungroupedOrder"
         const val FOLDED_KEY = "dsh.drawer.collapsedProjects"
+        const val REMOTE_BAR_SHOW_KEY = "dsh.drawer.remoteBarShow"
+        const val REMOTE_BAR_COMPACT_KEY = "dsh.drawer.remoteBarCompact"
+        const val CONFIRM_DISCONNECT_KEY = "dsh.drawer.confirmDisconnect"
         val ListsSerializer = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
     }
 }

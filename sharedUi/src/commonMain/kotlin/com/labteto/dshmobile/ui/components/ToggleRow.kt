@@ -149,6 +149,7 @@ fun ToggleRow(
             )
             .padding(vertical = DsSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(DsSpacing.medium),
     ) {
         Column(Modifier.weight(1f)) {
             Text(

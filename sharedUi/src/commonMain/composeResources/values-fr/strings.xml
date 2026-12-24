@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">min</string>
     <string name="quota_compact_session">5h</string>
     <string name="quota_compact_week">sem</string>
+    <string name="remote_copy_address">Copier l'adresse de l'hôte</string>
+    <string name="remote_open_controls">Ouvrir les commandes distantes</string>
+    <string name="remote_reconnect">Reconnecter</string>
+    <string name="remote_reconnecting_notice">Reconnexion à %1$s…</string>
     <string name="rewind_marker">Rembobiné jusqu'ici</string>
     <string name="runtime_action_free_space">Libérer de l'espace</string>
     <string name="runtime_action_open_controls">Gérer</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">Pointez la caméra vers le code affiché sur la page d'appairage du relais</string>
     <string name="scan_type_instead">Saisir le code à la place</string>
     <string name="settings_connection_disconnect">Se déconnecter</string>
+    <string name="settings_connection_disconnect_confirm">Se déconnecter du harness ?</string>
+    <string name="settings_connection_disconnect_message">Vous reviendrez à l’écran de connexion.</string>
     <string name="settings_title">Paramètres</string>
     <string name="subagent_command_denied">Un agent auxiliaire ne peut pas vous demander, donc cette commande n'a pas été lancée.</string>
     <string name="subagents_readonly">Ce sous-agent n’accepte pas les messages.</string>

@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">د</string>
     <string name="quota_compact_session">٥س</string>
     <string name="quota_compact_week">أسب</string>
+    <string name="remote_copy_address">نسخ عنوان المضيف</string>
+    <string name="remote_open_controls">فتح عناصر التحكم البعيدة</string>
+    <string name="remote_reconnect">إعادة الاتصال</string>
+    <string name="remote_reconnecting_notice">جارٍ إعادة الاتصال بـ %1$s…</string>
     <string name="rewind_marker">تمت الإعادة إلى هنا</string>
     <string name="runtime_action_free_space">إخلاء مساحة</string>
     <string name="runtime_action_open_controls">إدارة</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">وجّه الكاميرا إلى الرمز في صفحة اقتران المُرحِّل</string>
     <string name="scan_type_instead">اكتب الرمز بدلًا من ذلك</string>
     <string name="settings_connection_disconnect">قطع الاتصال</string>
+    <string name="settings_connection_disconnect_confirm">قطع الاتصال بـ harness؟</string>
+    <string name="settings_connection_disconnect_message">ستعود إلى شاشة الاتصال.</string>
     <string name="settings_title">الإعدادات</string>
     <string name="subagent_command_denied">لا يستطيع الوكيل المساعد سؤالك، لذلك لم يعمل هذا الأمر.</string>
     <string name="subagents_readonly">لا يقبل هذا الوكيل الفرعي الرسائل.</string>

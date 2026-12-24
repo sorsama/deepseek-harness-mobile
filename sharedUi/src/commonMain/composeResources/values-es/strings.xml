@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">min</string>
     <string name="quota_compact_session">5h</string>
     <string name="quota_compact_week">sem</string>
+    <string name="remote_copy_address">Copiar dirección del host</string>
+    <string name="remote_open_controls">Abrir controles remotos</string>
+    <string name="remote_reconnect">Reconectar</string>
+    <string name="remote_reconnecting_notice">Reconectando con %1$s…</string>
     <string name="rewind_marker">Rebobinado hasta aquí</string>
     <string name="runtime_action_free_space">Liberar espacio</string>
     <string name="runtime_action_open_controls">Gestionar</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">Apunta la cámara al código de la página de emparejamiento del relay</string>
     <string name="scan_type_instead">Escribir el código</string>
     <string name="settings_connection_disconnect">Desconectar</string>
+    <string name="settings_connection_disconnect_confirm">¿Desconectar del harness?</string>
+    <string name="settings_connection_disconnect_message">Volverás a la pantalla de conexión.</string>
     <string name="settings_title">Ajustes</string>
     <string name="subagent_command_denied">Un agente auxiliar no puede preguntarte, así que este comando no se ejecutó.</string>
     <string name="subagents_readonly">Este subagente no acepta mensajes.</string>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">Удалённое подключение</string>
+    <string name="remote_reconnect">Переподключить</string>
+    <string name="remote_copy_address">Копировать адрес хоста</string>
+    <string name="remote_section_shortcuts">Быстрые переходы</string>
+    <string name="remote_app_settings">Настройки приложения</string>
+    <string name="remote_section_switch_host">Сменить harness</string>
+    <string name="remote_switch_host_empty">Других сохранённых harness пока нет. Отключитесь, чтобы подключить или привязать другой.</string>
+    <string name="remote_switch_another">Подключить другой harness</string>
+    <string name="remote_host_current">Текущий</string>
+    <string name="remote_section_sidebar_prefs">Панель в боковом меню</string>
+    <string name="remote_pref_pin_bar">Закрепить панель подключения</string>
+    <string name="remote_pref_pin_bar_hint">Держит кнопки «Отключиться» и «Переподключить» закреплёнными вверху списка сессий.</string>
+    <string name="remote_pref_compact_bar">Компактная панель подключения</string>
+    <string name="remote_pref_compact_bar_hint">Однострочная панель оставляет больше места для сессий.</string>
+    <string name="remote_pref_confirm_disconnect">Подтверждать отключение</string>
+    <string name="remote_pref_confirm_disconnect_hint">Спрашивать перед выходом из текущего harness. Отключите для мгновенного отключения в одно касание.</string>
+    <string name="remote_section_connection_prefs">Подключение и фон</string>
+    <string name="remote_section_host_details">Сведения о хосте</string>
+</resources>

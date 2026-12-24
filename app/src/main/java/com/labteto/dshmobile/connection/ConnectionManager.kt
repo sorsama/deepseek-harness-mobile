@@ -353,8 +353,21 @@ class ConnectionManager @Inject constructor(
 
     private fun maybeStartService() {
         val settings = runBlockingRead { hostsStore.settingsOnce() }
-        serviceWanted = settings.keepConnectedInBackground
-        if (serviceWanted) serviceStarter.ensureStarted()
+        syncBackgroundService(settings.keepConnectedInBackground)
+    }
+
+    /**
+     * Align the foreground keep-alive service with [enabled] right away while connected, so
+     * flipping "Keep connected in background" in the Remote panel or Settings takes effect without
+     * waiting for the next reconnect.
+     */
+    fun syncBackgroundService(enabled: Boolean) {
+        if (enabled && activeHost != null) {
+            serviceWanted = true
+            serviceStarter.ensureStarted()
+        } else {
+            stopService()
+        }
     }
 
     private fun launchService(foreground: Boolean): Boolean {

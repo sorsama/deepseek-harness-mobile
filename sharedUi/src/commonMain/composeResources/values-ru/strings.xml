@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">м</string>
     <string name="quota_compact_session">5ч</string>
     <string name="quota_compact_week">нед</string>
+    <string name="remote_copy_address">Копировать адрес хоста</string>
+    <string name="remote_open_controls">Открыть управление подключением</string>
+    <string name="remote_reconnect">Переподключить</string>
+    <string name="remote_reconnecting_notice">Переподключение к %1$s…</string>
     <string name="rewind_marker">Откат до этого места</string>
     <string name="runtime_action_free_space">Освободить место</string>
     <string name="runtime_action_open_controls">Управление</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">Наведите камеру на код на странице сопряжения реле</string>
     <string name="scan_type_instead">Ввести код вручную</string>
     <string name="settings_connection_disconnect">Отключиться</string>
+    <string name="settings_connection_disconnect_confirm">Отключиться от harness?</string>
+    <string name="settings_connection_disconnect_message">Вы вернётесь на экран подключения.</string>
     <string name="settings_title">Настройки</string>
     <string name="subagent_command_denied">Вспомогательный агент не может спросить вас, поэтому команда не выполнилась.</string>
     <string name="subagents_readonly">Этот субагент не принимает сообщения.</string>

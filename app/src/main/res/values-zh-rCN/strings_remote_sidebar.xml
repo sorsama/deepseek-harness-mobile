@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sidebar remote bar and Remote Control sheet. -->
+<resources>
+    <string name="remote_panel_title">远程连接</string>
+    <string name="remote_reconnect">重新连接</string>
+    <string name="remote_copy_address">复制主机地址</string>
+    <string name="remote_section_shortcuts">快捷入口</string>
+    <string name="remote_app_settings">应用设置</string>
+    <string name="remote_section_switch_host">切换 harness</string>
+    <string name="remote_switch_host_empty">暂无其他已记住的 harness。断开连接即可连接或配对其他主机。</string>
+    <string name="remote_switch_another">连接其他 harness</string>
+    <string name="remote_host_current">当前</string>
+    <string name="remote_section_sidebar_prefs">侧边栏控制</string>
+    <string name="remote_pref_pin_bar">在侧边栏顶部固定远程栏</string>
+    <string name="remote_pref_pin_bar_hint">将断开连接和重新连接固定在会话侧边栏顶部。</string>
+    <string name="remote_pref_compact_bar">紧凑远程栏</string>
+    <string name="remote_pref_compact_bar_hint">使用单行远程栏，为会话列表留出更多空间。</string>
+    <string name="remote_pref_confirm_disconnect">断开连接前确认</string>
+    <string name="remote_pref_confirm_disconnect_hint">离开当前 harness 前询问确认；关闭后可一键直接断开。</string>
+    <string name="remote_section_connection_prefs">连接与后台</string>
+    <string name="remote_section_host_details">主机详情</string>
+</resources>

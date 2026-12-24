@@ -554,6 +554,10 @@
     <string name="quota_compact_minute">মি</string>
     <string name="quota_compact_session">৫ঘ</string>
     <string name="quota_compact_week">সপ্তাহ</string>
+    <string name="remote_copy_address">হোস্ট ঠিকানা কপি করুন</string>
+    <string name="remote_open_controls">দূরবর্তী নিয়ন্ত্রণ খুলুন</string>
+    <string name="remote_reconnect">পুনরায় সংযোগ</string>
+    <string name="remote_reconnecting_notice">%1$s-এ পুনরায় সংযুক্ত হচ্ছে…</string>
     <string name="rewind_marker">এখান পর্যন্ত রিওয়াইন্ড করা হয়েছে</string>
     <string name="runtime_action_free_space">জায়গা খালি করুন</string>
     <string name="runtime_action_open_controls">পরিচালনা করুন</string>
@@ -608,6 +612,8 @@
     <string name="scan_hint">রিলের পেয়ারিং পেজে দেখানো কোডের দিকে ক্যামেরা ধরুন</string>
     <string name="scan_type_instead">এর বদলে কোডটি টাইপ করুন</string>
     <string name="settings_connection_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="settings_connection_disconnect_confirm">harness থেকে সংযোগ বিচ্ছিন্ন করবেন?</string>
+    <string name="settings_connection_disconnect_message">আপনি সংযোগ স্ক্রিনে ফিরে যাবেন।</string>
     <string name="settings_title">সেটিংস</string>
     <string name="subagent_command_denied">সহকারী এজেন্ট আপনাকে জিজ্ঞেস করতে পারে না, তাই এই কমান্ড চলেনি।</string>
     <string name="subagents_readonly">এই সাবএজেন্ট বার্তা নেয় না।</string>
