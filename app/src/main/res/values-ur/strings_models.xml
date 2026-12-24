@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">ماڈلز اور API کیز</string>
-    <string name="models_intro">اس ہارنس میں فراہم کنندگان اور ماڈلز کا انتظام کریں۔ آپ کی API کلیدیں ہارنس میں محفوظ ہیں۔</string>
+    <string name="models_intro">API کیز Harness پر محفوظ ہوتی ہیں۔</string>
+    <string name="models_search_providers">فراہم کنندہ تلاش کریں</string>
+    <string name="models_no_providers">کوئی مماثل فراہم کنندہ نہیں ملا</string>
+    <string name="models_search_models">ماڈل یا فراہم کنندہ تلاش کریں</string>
+    <string name="models_key_unknown">کلید کی حیثیت نامعلوم ہے</string>
+    <string name="models_key_saved_short">کلید محفوظ ہے</string>
+    <string name="models_key_add">API کلید شامل کریں</string>
+    <string name="models_key_replace">API کلید تبدیل کریں</string>
+    <string name="models_auto">خودکار</string>
     <string name="models_refresh">فہرست تازہ کریں</string>
     <string name="models_custom">حسب ضرورت فراہم کنندہ شامل کریں</string>
     <string name="models_route">فراہم کنندہ کی آئی ڈی</string>

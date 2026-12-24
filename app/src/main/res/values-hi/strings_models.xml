@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">मॉडल और API कुंजियाँ</string>
-    <string name="models_intro">इस हार्नेस पर प्रदाताओं और मॉडल का प्रबंधन करें। आपकी API कुंजियाँ हार्नेस में सहेजी जाती हैं।</string>
+    <string name="models_intro">API कुंजियाँ Harness पर सेव होती हैं।</string>
+    <string name="models_search_providers">प्रदाता खोजें</string>
+    <string name="models_no_providers">कोई मेल खाता प्रदाता नहीं मिला</string>
+    <string name="models_search_models">मॉडल या प्रदाता खोजें</string>
+    <string name="models_key_unknown">कुंजी की स्थिति अज्ञात है</string>
+    <string name="models_key_saved_short">कुंजी सेव है</string>
+    <string name="models_key_add">API कुंजी जोड़ें</string>
+    <string name="models_key_replace">API कुंजी बदलें</string>
+    <string name="models_auto">अपने आप</string>
     <string name="models_refresh">प्रदाता सूची रीफ़्रेश करें</string>
     <string name="models_custom">कस्टम प्रदाता जोड़ें</string>
     <string name="models_route">प्रदाता आईडी</string>

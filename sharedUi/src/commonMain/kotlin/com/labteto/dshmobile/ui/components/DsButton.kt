@@ -84,12 +84,11 @@ fun DsButton(
         DsButtonVariant.Outline -> Color.Transparent to colors.labelPrimary
         DsButtonVariant.Danger -> Color.Transparent to colors.error
     }
+    val filled = variant == DsButtonVariant.Primary ||
+        variant == DsButtonVariant.Info ||
+        variant == DsButtonVariant.Attention
     val background = when {
-        !enabled -> when (variant) {
-            DsButtonVariant.Ghost, DsButtonVariant.Outline -> Color.Transparent
-            DsButtonVariant.Danger -> Color.Transparent
-            else -> fill.copy(alpha = 0.4f)
-        }
+        !enabled -> if (filled) colors.buttonPrimaryDimmed else Color.Transparent
         hovered -> when (variant) {
             DsButtonVariant.Primary -> colors.buttonPrimaryHover
             DsButtonVariant.Info -> colors.buttonInfoHover
@@ -99,10 +98,14 @@ fun DsButton(
         }
         else -> fill
     }
-    val contentColor = if (enabled) content else content.copy(alpha = 0.45f)
+    val contentColor = when {
+        enabled -> content
+        filled -> colors.labelTertiary
+        else -> content.copy(alpha = 0.45f)
+    }
     val border = when (variant) {
-        DsButtonVariant.Outline -> BorderStroke(1.dp, colors.borderL3)
-        DsButtonVariant.Danger -> BorderStroke(1.dp, colors.errorBorder)
+        DsButtonVariant.Outline -> BorderStroke(1.dp, if (enabled) colors.borderL3 else colors.borderL2)
+        DsButtonVariant.Danger -> BorderStroke(1.dp, if (enabled) colors.errorBorder else colors.errorBorder.copy(alpha = 0.5f))
         else -> null
     }
     val height = when (size) {

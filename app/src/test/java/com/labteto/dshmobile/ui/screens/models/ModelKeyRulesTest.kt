@@ -20,6 +20,9 @@ class ModelKeyRulesTest {
     /** Every file a key passes through on its way to the harness. */
     private val keyPath = listOf(
         File(appRoot, "ui/screens/models/ModelsScreen.kt"),
+        File(appRoot, "ui/screens/models/ProviderList.kt"),
+        File(appRoot, "ui/screens/models/DefaultModelPicker.kt"),
+        File(appRoot, "ui/screens/models/ProviderProfileControls.kt"),
         File(appRoot, "ui/screens/models/ModelSetupEntries.kt"),
         // The web search key on the Harness settings pages, which now come back after the activity is recreated.
         File(appRoot, "ui/screens/harnesssettings/SecretControl.kt"),

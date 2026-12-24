@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">النماذج ومفاتيح API</string>
-    <string name="models_intro">أدر المزوّدين والنماذج على هذا المضيف. يحتفظ المضيف بمفاتيح API.</string>
+    <string name="models_intro">تُحفظ مفاتيح API على Harness.</string>
+    <string name="models_search_providers">البحث عن مزوّد</string>
+    <string name="models_no_providers">لا توجد مزوّدات مطابقة</string>
+    <string name="models_search_models">البحث عن نموذج أو مزوّد</string>
+    <string name="models_key_unknown">حالة المفتاح غير معروفة</string>
+    <string name="models_key_saved_short">المفتاح محفوظ</string>
+    <string name="models_key_add">إضافة مفتاح API</string>
+    <string name="models_key_replace">استبدال مفتاح API</string>
+    <string name="models_auto">تلقائي</string>
     <string name="models_refresh">تحديث المزوّدين</string>
     <string name="models_custom">إضافة مزوّد مخصّص</string>
     <string name="models_route">معرّف المزوّد</string>

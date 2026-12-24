@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">Modelos e chaves de API</string>
-    <string name="models_intro">Gerencie os provedores e modelos deste harness. Suas chaves de API ficam salvas no harness.</string>
+    <string name="models_intro">As chaves de API ficam salvas no harness.</string>
+    <string name="models_search_providers">Buscar provedores</string>
+    <string name="models_no_providers">Nenhum provedor encontrado</string>
+    <string name="models_search_models">Buscar modelos ou provedores</string>
+    <string name="models_key_unknown">Estado da chave desconhecido</string>
+    <string name="models_key_saved_short">Chave salva</string>
+    <string name="models_key_add">Adicionar chave de API</string>
+    <string name="models_key_replace">Trocar chave de API</string>
+    <string name="models_auto">Automático</string>
     <string name="models_refresh">Atualizar provedores</string>
     <string name="models_custom">Adicionar provedor personalizado</string>
     <string name="models_route">ID do provedor</string>

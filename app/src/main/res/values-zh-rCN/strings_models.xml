@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">模型与 API 密钥</string>
-    <string name="models_intro">管理此 Harness 的提供商和模型。API 密钥保存在 Harness 中。</string>
+    <string name="models_intro">API 密钥保存在 Harness 上。</string>
+    <string name="models_search_providers">搜索提供商</string>
+    <string name="models_no_providers">没有匹配的提供商</string>
+    <string name="models_search_models">搜索模型或提供商</string>
+    <string name="models_key_unknown">密钥状态未知</string>
+    <string name="models_key_saved_short">已保存密钥</string>
+    <string name="models_key_add">添加 API 密钥</string>
+    <string name="models_key_replace">更换 API 密钥</string>
+    <string name="models_auto">自动</string>
     <string name="models_refresh">刷新提供商</string>
     <string name="models_custom">添加自定义提供商</string>
     <string name="models_route">提供商 ID</string>

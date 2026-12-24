@@ -2,7 +2,15 @@
 <resources>
     <!-- Models and API keys: the screen. -->
     <string name="models_keys_title">Models and API keys</string>
-    <string name="models_intro">Manage providers and models on this harness. The harness stores your API keys.</string>
+    <string name="models_intro">API keys are stored on the harness.</string>
+    <string name="models_search_providers">Search providers</string>
+    <string name="models_no_providers">No matching providers</string>
+    <string name="models_search_models">Search models or providers</string>
+    <string name="models_key_unknown">Key status unknown</string>
+    <string name="models_key_saved_short">Key saved</string>
+    <string name="models_key_add">Add API key</string>
+    <string name="models_key_replace">Replace API key</string>
+    <string name="models_auto">Auto</string>
     <string name="models_refresh">Refresh providers</string>
     <string name="models_custom">Add a custom provider</string>
     <string name="models_route">Provider ID</string>

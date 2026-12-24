@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">মডেল ও API কী</string>
-    <string name="models_intro">এই হার্নেসে প্রদানকারী ও মডেল পরিচালনা করুন। API কী হার্নেসে সংরক্ষিত থাকে।</string>
+    <string name="models_intro">API কী Harness-এ সংরক্ষিত থাকে।</string>
+    <string name="models_search_providers">প্রদানকারী খুঁজুন</string>
+    <string name="models_no_providers">কোনো প্রদানকারী মেলেনি</string>
+    <string name="models_search_models">মডেল বা প্রদানকারী খুঁজুন</string>
+    <string name="models_key_unknown">কী-এর অবস্থা অজানা</string>
+    <string name="models_key_saved_short">কী সংরক্ষিত</string>
+    <string name="models_key_add">API কী যোগ করুন</string>
+    <string name="models_key_replace">API কী বদলান</string>
+    <string name="models_auto">স্বয়ংক্রিয়</string>
     <string name="models_refresh">প্রদানকারীর তালিকা রিফ্রেশ করুন</string>
     <string name="models_custom">কাস্টম প্রদানকারী যোগ করুন</string>
     <string name="models_route">প্রদানকারীর আইডি</string>

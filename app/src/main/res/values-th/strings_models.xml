@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="models_keys_title">โมเดลและคีย์ API</string>
-    <string name="models_intro">จัดการผู้ให้บริการและโมเดลใน Harness นี้ คีย์ API จะเก็บไว้ใน Harness</string>
+    <string name="models_intro">คีย์ API จะเก็บไว้ใน Harness</string>
+    <string name="models_search_providers">ค้นหาผู้ให้บริการ</string>
+    <string name="models_no_providers">ไม่พบผู้ให้บริการที่ตรงกัน</string>
+    <string name="models_search_models">ค้นหาโมเดลหรือผู้ให้บริการ</string>
+    <string name="models_key_unknown">ไม่ทราบสถานะคีย์</string>
+    <string name="models_key_saved_short">บันทึกคีย์แล้ว</string>
+    <string name="models_key_add">เพิ่มคีย์ API</string>
+    <string name="models_key_replace">เปลี่ยนคีย์ API</string>
+    <string name="models_auto">อัตโนมัติ</string>
     <string name="models_refresh">รีเฟรชผู้ให้บริการ</string>
     <string name="models_custom">เพิ่มผู้ให้บริการเอง</string>
     <string name="models_route">รหัสผู้ให้บริการ</string>
