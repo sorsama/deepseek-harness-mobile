@@ -63,7 +63,7 @@ data class SchemaArray(override val meta: SchemaMeta, val inner: SettingsSchema?
 /** Named fields, in the order the plugin declared them. */
 data class SchemaObject(override val meta: SchemaMeta, val fields: Map<String, SettingsSchema>) : SettingsSchema
 
-data class SchemaDict(override val meta: SchemaMeta, val inner: SettingsSchema?) : SettingsSchema
+data class SchemaDict(override val meta: SchemaMeta, val inner: SettingsSchema?, val key: SettingsSchema? = null) : SettingsSchema
 
 /** Any other Schemastery type (`tuple`, `intersect`, `any`, `function`, ...), or a cycle. */
 data class SchemaOther(override val meta: SchemaMeta, val type: String) : SettingsSchema
@@ -113,7 +113,7 @@ private class SchemaReader(private val refs: JsonObject) {
             "const" -> SchemaConst(meta, obj["value"] ?: JsonNull)
             "union" -> SchemaUnion(meta, members(obj["list"], visiting, depth))
             "array" -> SchemaArray(meta, resolve(obj["inner"], visiting, depth + 1))
-            "dict" -> SchemaDict(meta, resolve(obj["inner"], visiting, depth + 1))
+            "dict" -> SchemaDict(meta, resolve(obj["inner"], visiting, depth + 1), resolve(obj["sKey"], visiting, depth + 1))
             "object" -> SchemaObject(meta, fields(obj["dict"], visiting, depth))
             // A lazy node is its builder's result; one that was never built has no shape to show.
             "lazy" -> resolve(obj["inner"], visiting, depth + 1) ?: SchemaOther(meta, type)

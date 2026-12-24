@@ -153,4 +153,5 @@ data class LlmDiscoveredModel(
     @SerialName("contextWindow") val contextWindow: Int? = null,
     /** Maximum output tokens, when disclosed. */
     @SerialName("maxTokens") val maxTokens: Int? = null,
+    @SerialName("inputModalities") val inputModalities: List<String>? = null,
 )

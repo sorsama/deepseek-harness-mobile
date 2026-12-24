@@ -1,13 +1,20 @@
 package com.labteto.dshmobile.core.settings
 
 import com.labteto.dshmobile.core.wire.WireJson
+import com.labteto.dshmobile.core.wire.dto.AgentPresetEntry
+import com.labteto.dshmobile.core.wire.dto.AgentPresetListValue
 import com.labteto.dshmobile.core.wire.dto.ModelCatalog
 import com.labteto.dshmobile.core.wire.dto.ModelCatalogModel
 import com.labteto.dshmobile.core.wire.dto.ModelProviderGroup
+import com.labteto.dshmobile.core.wire.dto.PermissionCatalog
+import com.labteto.dshmobile.core.wire.dto.PresetOption
 import com.labteto.dshmobile.core.wire.dto.SettingsDescribeValue
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
 import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
+import com.labteto.dshmobile.core.wire.dto.WebProviderInfo
+import com.labteto.dshmobile.core.wire.dto.WebProviderList
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,9 +32,16 @@ class SettingsPagesTest {
     )
 
     @Test
-    fun `a harness that describes the five namespaces gets the five pages in order`() {
+    fun `a harness that describes the core namespaces gets the known pages in order`() {
         assertEquals(
-            listOf(SettingsPage.WebSearch, SettingsPage.Shell, SettingsPage.Subagents, SettingsPage.AgentLoop, SettingsPage.SessionLog),
+            listOf(
+                SettingsPage.WebSearch,
+                SettingsPage.Shell,
+                SettingsPage.Subagents,
+                SettingsPage.AgentLoop,
+                SettingsPage.SessionLog,
+                SettingsPage.Permissions,
+            ),
             settingsPages(describedFixture()),
         )
     }
@@ -42,13 +56,15 @@ class SettingsPagesTest {
     @Test
     fun `only the pages whose namespace is described are offered`() {
         assertEquals(emptyList(), settingsPages(SettingsDescribeValue(writable = true, hasDocument = false)))
-        assertEquals(listOf(SettingsPage.AgentLoop), settingsPages(describe("agent-loop", "permission")))
+        assertEquals(listOf(SettingsPage.AgentLoop, SettingsPage.Permissions), settingsPages(describe("agent-loop", "permission")))
+        assertEquals(listOf(SettingsPage.AgentLoop), settingsPages(describe("agent-loop")))
         assertEquals(listOf(SettingsPage.SessionLog), settingsPages(describe("session-log-deepseek")))
     }
 
     @Test
-    fun `web search needs its own namespace not just the selection`() {
-        assertEquals(emptyList(), settingsPages(describe("web", "web-deepseek-api")))
+    fun `web search mounts for web or web-search-deepseek but not web-deepseek-api alone`() {
+        assertEquals(emptyList(), settingsPages(describe("web-deepseek-api")))
+        assertEquals(listOf(SettingsPage.WebSearch), settingsPages(describe("web", "web-deepseek-api")))
         assertEquals(listOf(SettingsPage.WebSearch), settingsPages(describe("web-search-deepseek")))
     }
 
@@ -420,5 +436,126 @@ class SettingsPagesTest {
     @Test
     fun `a catalog model with no models yields no candidates`() {
         assertEquals(emptyList(), modelCandidates(listOf(ModelProviderGroup("p", "P", emptyList<ModelCatalogModel>())), emptyList()))
+    }
+
+    // -------------------------------------------------------------- 0.3 parity rules
+
+    @Test
+    fun `web provider options combine live providers, builtins, and missing configured ids`() {
+        val webRow = fixtureRow("web").copy(
+            value = obj("searchProvider" to str("custom-gone"), "fetchProvider" to str("http")),
+            base = obj("searchProvider" to JsonNull, "fetchProvider" to str("http")),
+            user = obj("searchProvider" to str("custom-gone")),
+        )
+        val live = WebProviderList(
+            search = listOf(
+                WebProviderInfo(id = "deepseek-search-api"),
+                WebProviderInfo(id = "tavily", title = "Tavily", description = obj("en" to str("Tavily search"), "zh" to str("塔维利搜索"))),
+            ),
+            fetch = listOf(
+                WebProviderInfo(id = "http"),
+                WebProviderInfo(id = "tavily", title = "Tavily"),
+            ),
+        )
+        val served = describedFixture().namespaces.associateBy { it.ns }
+        val searchOptions = WebSearchRules.providerOptions(
+            WebSearchRules.Capability.Search,
+            live,
+            selected = WebSearchRules.selectedProvider(webRow, WebSearchRules.Capability.Search),
+            served = served,
+        )
+        assertEquals(listOf("deepseek-search-api", "tavily", "custom-gone"), searchOptions.map { it.id })
+        assertTrue(searchOptions.last().missing)
+        assertEquals("Tavily search", WebSearchRules.resolveLocalizedText(searchOptions[1].description, listOf("en-US")))
+        assertEquals("塔维利搜索", WebSearchRules.resolveLocalizedText(searchOptions[1].description, listOf("zh-CN")))
+        assertTrue(WebSearchRules.supportsAuto(webRow, WebSearchRules.Capability.Search))
+        assertFalse(WebSearchRules.supportsAuto(webRow, WebSearchRules.Capability.Fetch))
+
+        val autoOps = WebSearchRules.selectProviderOps(webRow, WebSearchRules.Capability.Search, "")
+        assertEquals(listOf<SettingsPathOpView>(SettingsPathOpView.Unset(listOf("searchProvider"))), autoOps)
+        val setOps = WebSearchRules.selectProviderOps(webRow, WebSearchRules.Capability.Fetch, "tavily")
+        assertEquals(listOf<SettingsPathOpView>(SettingsPathOpView.Set(listOf("fetchProvider"), str("tavily"))), setOps)
+    }
+
+    @Test
+    fun `web billing detects advanced overrides and chooses unset when matching base`() {
+        val row = fixtureRow("web-deepseek-api").copy(
+            value = obj("searchBilling" to str("api-key"), "searchApiKeyEnv" to str("CUSTOM_KEY"), "searchBaseURL" to str("https://example.test")),
+            base = obj("searchBilling" to str("auto"), "baseURL" to str("https://api.deepseek.com/v1/tools")),
+            user = obj("searchBilling" to str("api-key"), "searchApiKeyEnv" to str("CUSTOM_KEY"), "searchBaseURL" to str("https://example.test")),
+        )
+        assertEquals(listOf("searchBaseURL", "searchApiKeyEnv"), WebSearchRules.billingAdvancedOverrides(row, WebSearchRules.Capability.Search))
+        assertEquals(emptyList(), WebSearchRules.billingAdvancedOverrides(row, WebSearchRules.Capability.Fetch))
+        assertEquals("api-key", WebSearchRules.billingValue(row, WebSearchRules.Capability.Search))
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Unset(listOf("searchBilling"))),
+            WebSearchRules.selectBillingOps(row, WebSearchRules.Capability.Search, "auto"),
+        )
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Set(listOf("searchBilling"), str("account"))),
+            WebSearchRules.selectBillingOps(row, WebSearchRules.Capability.Search, "account"),
+        )
+    }
+
+    @Test
+    fun `subagent defaultModel reads, formats candidates, and writes set or unset`() {
+        val schema = obj(
+            "uid" to num(4),
+            "refs" to obj(
+                "1" to obj("type" to str("string"), "meta" to obj()),
+                "2" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("provider" to num(1), "model" to num(1))),
+                "3" to obj("type" to str("boolean"), "meta" to obj()),
+                "4" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("enabled" to num(3), "defaultModel" to num(2))),
+            ),
+        )
+        val row = fixtureRow("subagent-model-selection-settings").copy(
+            schema = schema,
+            value = obj("enabled" to JsonPrimitive(false), "defaultModel" to obj("provider" to str("old-provider"), "model" to str("old-model"))),
+            user = obj("defaultModel" to obj("provider" to str("old-provider"), "model" to str("old-model"))),
+        )
+        assertTrue(hasSubagentDefaultModel(row))
+        assertFalse(hasSubagentDefaultModel(fixtureRow("subagent-model-selection-settings")))
+        assertEquals(gone, defaultSubagentRoute(row))
+        val candidates = defaultModelCandidates(catalog(), gone)
+        assertEquals(listOf(flash, pro, gone), candidates.map { it.route })
+        assertFalse(candidates.last().available)
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Unset(listOf("defaultModel"))),
+            subagentDefaultOps(null),
+        )
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Set(listOf("defaultModel"), obj("provider" to str("deepseek-official"), "model" to str("deepseek-flash")))),
+            subagentDefaultOps(flash),
+        )
+    }
+
+    @Test
+    fun `permissions and agent presets resolve namespaces and active defaults`() {
+        assertEquals("mobile-permission", permissionNamespace(listOf("permission", "mobile-permission")))
+        assertEquals("permission", permissionNamespace(listOf("permission")))
+        assertNull(permissionNamespace(listOf("agent-loop")))
+
+        val presetRow = emptyRow(SettingsNamespaces.AGENT_PRESET_REGISTRY, autoGenerate = false).copy(
+            value = obj("selectedDefault" to str("coder")),
+        )
+        val pages = settingsPages(describe("permission").let { it.copy(namespaces = it.namespaces + presetRow) })
+        assertEquals(listOf(SettingsPage.Permissions, SettingsPage.AgentPresets), pages)
+        assertEquals(listOf("permission"), pageNamespaces(SettingsPage.Permissions, listOf("permission")))
+        assertEquals(listOf("agent-preset-registry"), pageNamespaces(SettingsPage.AgentPresets, listOf("agent-preset-registry")))
+
+        val cat = PermissionCatalog(
+            options = listOf(PresetOption(value = "default", name = "Default")),
+            defaultOptions = listOf(PresetOption(value = "default", name = "Default"), PresetOption(value = "full-access", name = "Full access")),
+            defaultPreset = "default",
+        )
+        assertEquals(listOf("default", "full-access"), defaultPermissionOptions(cat).map { it.value })
+        assertEquals("default", currentDefaultPermission(fixtureRow("permission"), cat))
+        assertEquals("full-access", currentDefaultPermission(fixtureRow("permission").copy(value = obj("defaultPreset" to str("full-access"))), cat))
+
+        val presets = AgentPresetListValue(
+            presets = listOf(AgentPresetEntry(id = "general", name = "General", isDefault = true), AgentPresetEntry(id = "coder", name = "Coder", isDefault = false)),
+        )
+        assertEquals("coder", currentDefaultAgentPreset(presetRow, presets))
+        assertEquals("general", currentDefaultAgentPreset(presetRow.copy(value = obj()), presets))
     }
 }

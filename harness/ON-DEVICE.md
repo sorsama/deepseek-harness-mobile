@@ -66,8 +66,24 @@ repositories, and the app's previews, terminal and Files tab.
 
 A fresh harness has no API key, so the chat says *No model provider is ready yet, so messages
 can't be answered. Add an API key first.* Tap **Set up models** (also in Settings, **Models**).
-Pick the provider, paste the key, tap **Save**. The key goes to the harness on the phone and is
-not kept by the app. The provider then reads **Ready**.
+Pick a listed provider, enter the key and tap **Save**. The harness on the phone stores the key.
+
+### Use a custom provider on Android
+
+1. In **Models and API keys**, tap **Add a custom provider**. This option appears when the
+   connected harness supports custom providers and allows settings changes.
+2. Give it a unique **Provider ID** such as `my-gateway`. Choose the API protocol your provider
+   supports and enter its **Base URL**, including any required path such as `/v1`. Use an HTTPS
+   address you trust. The harness makes the requests, so the address must be reachable from it.
+3. Enter an API key if required. Tap **Find models** to search the provider's catalog and add
+   individual models or **Add all matches**. If discovery is unavailable, use **Add model** and
+   enter the exact model ID the provider accepts.
+4. Tap **Save**. Under **Default for new chats**, choose a model and, if supported, a reasoning
+   level. Existing chats keep their own model selection.
+
+Reopen a provider to edit or reorder its models, adjust token limits or change its retry policy.
+For providers with a built-in list, **Reset to defaults** removes your list override when you save.
+Before removing a provider you use as the default, choose another default for new chats.
 
 ## Your first task
 

@@ -1,9 +1,14 @@
 package com.labteto.dshmobile.core.settings
 
+import com.labteto.dshmobile.core.wire.dto.AgentPresetListValue
+import com.labteto.dshmobile.core.wire.dto.CUSTOM_PRESET
 import com.labteto.dshmobile.core.wire.dto.ModelProviderGroup
+import com.labteto.dshmobile.core.wire.dto.PermissionCatalog
+import com.labteto.dshmobile.core.wire.dto.PresetOption
 import com.labteto.dshmobile.core.wire.dto.SettingsDescribeValue
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
 import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
+import com.labteto.dshmobile.core.wire.dto.WebProviderList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -24,12 +29,18 @@ object SettingsNamespaces {
     const val SUBAGENT_MODELS = "subagent-model-selection-settings"
     const val AGENT_LOOP = "agent-loop"
     const val SESSION_LOG = "session-log-deepseek"
+    const val PERMISSION = "permission"
+    const val MOBILE_PERMISSION = "mobile-permission"
+    const val AGENT_PRESET_REGISTRY = "agent-preset-registry"
 
     /** The credential reference the search providers resolve when their section names none. */
     const val DEFAULT_KEY_REF = "DEEPSEEK_API_KEY"
 
     /** Every namespace a known page claims; the generic pages are for the rest. */
-    val CLAIMED = setOf(WEB, WEB_SEARCH, WEB_API, BASH, PWSH, SUBAGENT, SUBAGENT_MODELS, AGENT_LOOP, SESSION_LOG)
+    val CLAIMED = setOf(
+        WEB, WEB_SEARCH, WEB_API, BASH, PWSH, SUBAGENT, SUBAGENT_MODELS, AGENT_LOOP, SESSION_LOG,
+        PERMISSION, MOBILE_PERMISSION, AGENT_PRESET_REGISTRY,
+    )
 }
 
 /** One page of the Harness settings area. */
@@ -47,6 +58,10 @@ sealed interface SettingsPage {
 
     data object SessionLog : SettingsPage { override val key = "session-log" }
 
+    data object Permissions : SettingsPage { override val key = "permissions" }
+
+    data object AgentPresets : SettingsPage { override val key = "agent-presets" }
+
     /**
      * DeepSeek sign-in. Not a settings namespace: its state is the harness's account calls, so it is
      * never produced by [settingsPages]; the screen adds it when the harness has those calls.
@@ -58,8 +73,8 @@ sealed interface SettingsPage {
 }
 
 /**
- * The pages this harness offers, in the order the area lists them: the five the app knows, then
- * the namespaces it does not, which the harness allows a client to generate a page for.
+ * The pages this harness offers, in the order the area lists them: the known pages first, then
+ * the namespaces it does not know, which the harness allows a client to generate a page for.
  *
  * A known page is offered when the namespace the web client mounts it on is described, so a harness
  * built without a plugin shows no trace of it. A generic page also needs a field to show.
@@ -67,11 +82,13 @@ sealed interface SettingsPage {
 fun settingsPages(described: SettingsDescribeValue): List<SettingsPage> {
     val served = described.namespaces.associateBy { it.ns }
     val known = buildList {
-        if (SettingsNamespaces.WEB_SEARCH in served) add(SettingsPage.WebSearch)
+        if (SettingsNamespaces.WEB in served || SettingsNamespaces.WEB_SEARCH in served) add(SettingsPage.WebSearch)
         if (shellNamespace(served.keys) != null) add(SettingsPage.Shell)
         if (SettingsNamespaces.SUBAGENT in served || SettingsNamespaces.SUBAGENT_MODELS in served) add(SettingsPage.Subagents)
         if (SettingsNamespaces.AGENT_LOOP in served) add(SettingsPage.AgentLoop)
         if (SettingsNamespaces.SESSION_LOG in served) add(SettingsPage.SessionLog)
+        if (permissionNamespace(served.keys) != null) add(SettingsPage.Permissions)
+        if (SettingsNamespaces.AGENT_PRESET_REGISTRY in served) add(SettingsPage.AgentPresets)
     }
     val generic = described.namespaces
         .filter { it.ns !in SettingsNamespaces.CLAIMED && it.autoGenerate && settingsFields(it).isNotEmpty() }
@@ -88,10 +105,22 @@ fun pageNamespaces(page: SettingsPage, served: Collection<String>): List<String>
         SettingsPage.Subagents -> listOf(SettingsNamespaces.SUBAGENT, SettingsNamespaces.SUBAGENT_MODELS)
         SettingsPage.AgentLoop -> listOf(SettingsNamespaces.AGENT_LOOP)
         SettingsPage.SessionLog -> listOf(SettingsNamespaces.SESSION_LOG)
+        SettingsPage.Permissions -> listOfNotNull(permissionNamespace(served))
+        SettingsPage.AgentPresets -> listOf(SettingsNamespaces.AGENT_PRESET_REGISTRY)
         SettingsPage.Account -> emptyList()
         is SettingsPage.Generic -> listOf(page.ns)
     }
     return wanted.filter { it in served }
+}
+
+/**
+ * The permission-preset namespace to edit: the built-in Android runtime composes `mobile-permission`
+ * in place of upstream's `permission`.
+ */
+fun permissionNamespace(served: Collection<String>): String? = when {
+    SettingsNamespaces.MOBILE_PERMISSION in served -> SettingsNamespaces.MOBILE_PERMISSION
+    SettingsNamespaces.PERMISSION in served -> SettingsNamespaces.PERMISSION
+    else -> null
 }
 
 /**
@@ -149,10 +178,142 @@ object WebSearchRules {
     const val MESSAGES_SEARCH = "deepseek-official"
     const val HTTP_FETCH = "http"
 
-    private const val SEARCH = "searchProvider"
-    private const val FETCH = "fetchProvider"
-    private const val SEARCH_BILLING = "searchBilling"
-    private const val FETCH_BILLING = "fetchBilling"
+    const val SEARCH = "searchProvider"
+    const val FETCH = "fetchProvider"
+    const val SEARCH_BILLING = "searchBilling"
+    const val FETCH_BILLING = "fetchBilling"
+    val BILLING_MODES = listOf("auto", "account", "api-key")
+
+    enum class Capability { Search, Fetch }
+
+    data class ProviderOption(
+        val id: String,
+        val title: String? = null,
+        val description: JsonElement? = null,
+        val missing: Boolean = false,
+    )
+
+    fun fieldFor(capability: Capability): String = when (capability) {
+        Capability.Search -> SEARCH
+        Capability.Fetch -> FETCH
+    }
+
+    fun billingFieldFor(capability: Capability): String = when (capability) {
+        Capability.Search -> SEARCH_BILLING
+        Capability.Fetch -> FETCH_BILLING
+    }
+
+    /** Whether the deployment composes no provider for [capability], so Automatic selection is offered. */
+    fun supportsAuto(web: SettingsNamespaceView?, capability: Capability): Boolean =
+        web != null && stringIn(web.base, fieldFor(capability)).isNullOrEmpty()
+
+    /** The provider id currently selected for [capability], or empty when automatic/unset. */
+    fun selectedProvider(web: SettingsNamespaceView?, capability: Capability): String =
+        stringIn(web?.value, fieldFor(capability)).orEmpty()
+
+    /**
+     * Ordered provider choices for [capability]: official providers first, then plugin providers in
+     * registration order, plus a selected id the host no longer registers. When [listed] is absent
+     * (older hosts without `web/listProviders`), falls back to the served official sections.
+     */
+    fun providerOptions(
+        capability: Capability,
+        listed: WebProviderList?,
+        selected: String,
+        served: Map<String, SettingsNamespaceView>,
+    ): List<ProviderOption> {
+        val official = when (capability) {
+            Capability.Search -> listOf(SEARCH_API, MESSAGES_SEARCH)
+            Capability.Fetch -> listOf(HTTP_FETCH, FETCH_API)
+        }
+        val registered = when (capability) {
+            Capability.Search -> listed?.search
+            Capability.Fetch -> listed?.fetch
+        }
+        if (registered == null) {
+            val ids = buildList {
+                when (capability) {
+                    Capability.Search -> {
+                        if (SettingsNamespaces.WEB_API in served) add(SEARCH_API)
+                        if (SettingsNamespaces.WEB_SEARCH in served) add(MESSAGES_SEARCH)
+                    }
+                    Capability.Fetch -> {
+                        add(HTTP_FETCH)
+                        if (SettingsNamespaces.WEB_API in served) add(FETCH_API)
+                    }
+                }
+                if (selected.isNotEmpty() && selected !in this) add(selected)
+            }
+            return ids.map { ProviderOption(id = it) }
+        }
+        val ordered = official.flatMap { id -> registered.filter { it.id == id } } +
+            registered.filter { it.id !in official }
+        val options = ordered.map { ProviderOption(it.id, it.title, it.description, missing = false) }.toMutableList()
+        if (selected.isNotEmpty() && options.none { it.id == selected }) {
+            options += ProviderOption(id = selected, missing = true)
+        }
+        return options
+    }
+
+    /** Writes for choosing [targetId] (or empty for Automatic) for one capability. */
+    fun selectProviderOps(web: SettingsNamespaceView, capability: Capability, targetId: String): List<SettingsPathOpView> {
+        val field = fieldFor(capability)
+        val user = web.user as? JsonObject
+        val overridden = user?.containsKey(field) == true
+        val composed = stringIn(web.base, field).orEmpty()
+        return when {
+            targetId.isEmpty() || composed == targetId ->
+                if (overridden) listOf(SettingsPathOpView.Unset(listOf(field))) else emptyList()
+            stringIn(web.value, field) == targetId && overridden -> emptyList()
+            else -> listOf(SettingsPathOpView.Set(listOf(field), JsonPrimitive(targetId)))
+        }
+    }
+
+    /** Current billing value for [capability] in `web-deepseek-api`, defaulting to `auto`. */
+    fun billingValue(api: SettingsNamespaceView?, capability: Capability): String =
+        stringIn(api?.value, billingFieldFor(capability))?.takeIf { it in BILLING_MODES } ?: "auto"
+
+    /** YAML-only endpoint fields that override [capability] billing when non-empty. */
+    fun billingAdvancedOverrides(api: SettingsNamespaceView?, capability: Capability): List<String> {
+        val keys = when (capability) {
+            Capability.Search -> listOf("searchBaseURL", "searchApiKeyEnv")
+            Capability.Fetch -> listOf("fetchBaseURL", "fetchApiKeyEnv")
+        }
+        return keys.filter { !stringIn(api?.value, it).isNullOrBlank() }
+    }
+
+    /** Writes for choosing [billing] for [capability]; matching the deployment default clears the override. */
+    fun selectBillingOps(api: SettingsNamespaceView, capability: Capability, billing: String): List<SettingsPathOpView> {
+        val field = billingFieldFor(capability)
+        val user = api.user as? JsonObject
+        val overridden = user?.containsKey(field) == true
+        val composed = stringIn(api.base, field)?.takeIf { it in BILLING_MODES } ?: "auto"
+        return when {
+            composed == billing -> if (overridden) listOf(SettingsPathOpView.Unset(listOf(field))) else emptyList()
+            stringIn(api.value, field) == billing && overridden -> emptyList()
+            else -> listOf(SettingsPathOpView.Set(listOf(field), JsonPrimitive(billing)))
+        }
+    }
+
+    /** Resolve a plain string or locale map (`{"en": "...", "zh": "..."}`) for the active language tags. */
+    fun resolveLocalizedText(element: JsonElement?, languageTags: List<String>): String? = when (element) {
+        is JsonPrimitive -> element.contentOrNull?.takeIf { it.isNotBlank() }
+        is JsonObject -> {
+            val candidates = buildList {
+                languageTags.forEach { tag ->
+                    val lower = tag.lowercase()
+                    add(lower)
+                    val primary = lower.substringBefore('-').substringBefore('_')
+                    if (primary != lower) add(primary)
+                }
+                add("en")
+                add("")
+            }.distinct()
+            candidates.firstNotNullOfOrNull { key -> (element[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }
+                ?: element.values.firstNotNullOfOrNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { s -> s.isNotBlank() } }
+        }
+        else -> null
+    }
 
     /** The switch exists only while the harness serves the selection and the Search API's section. */
     fun switchAvailable(served: Map<String, SettingsNamespaceView>): Boolean =
@@ -349,10 +510,53 @@ fun routeToggle(stored: List<AllowedRoute>, enabled: Boolean, armed: Boolean, ro
     return RouteToggle.Write(ops, shown)
 }
 
+/** Whether the harness's `subagent-model-selection-settings` schema carries a `defaultModel` field (0.3+). */
+fun hasSubagentDefaultModel(view: SettingsNamespaceView?): Boolean =
+    (parseSettingsSchema(view?.schema) as? SchemaObject)?.fields?.containsKey("defaultModel") == true
+
+/** The stored default subagent route (`defaultModel`), or null when inheriting the parent agent's model. */
+fun defaultSubagentRoute(view: SettingsNamespaceView?): AllowedRoute? =
+    parseRoute((view?.value as? JsonObject)?.get("defaultModel"))
+
+/** Parse a single `{provider, model}` object, or null when missing or malformed. */
+fun parseRoute(element: JsonElement?): AllowedRoute? {
+    val row = element as? JsonObject ?: return null
+    val provider = (row["provider"] as? JsonPrimitive)?.contentOrNull
+    val model = (row["model"] as? JsonPrimitive)?.contentOrNull
+    return if (provider.isNullOrEmpty() || model.isNullOrEmpty()) null else AllowedRoute(provider, model)
+}
+
+/** Encode one route as `{provider, model}`. */
+fun routeJson(route: AllowedRoute): JsonObject =
+    JsonObject(mapOf("provider" to JsonPrimitive(route.provider), "model" to JsonPrimitive(route.model)))
+
+/** Candidates for the default subagent model picker, keeping a retired stored default visible. */
+fun defaultModelCandidates(groups: List<ModelProviderGroup>, stored: AllowedRoute?): List<ModelCandidate> =
+    modelCandidates(groups, listOfNotNull(stored))
+
+/** The mutation op setting or clearing `defaultModel`. */
+fun subagentDefaultOps(route: AllowedRoute?): List<SettingsPathOpView> =
+    if (route == null) listOf(SettingsPathOpView.Unset(listOf("defaultModel")))
+    else listOf(SettingsPathOpView.Set(listOf("defaultModel"), routeJson(route)))
+
 /** The writes for the switch itself: turning it off keeps the chosen models, as the harness's own page does. */
 fun modelSelectionSwitchOps(enable: Boolean): List<SettingsPathOpView> =
     listOf(SettingsPathOpView.Set(listOf("enabled"), JsonPrimitive(enable)))
 
-private fun routesJson(routes: List<AllowedRoute>): JsonElement = JsonArray(
-    routes.map { JsonObject(mapOf("provider" to JsonPrimitive(it.provider), "model" to JsonPrimitive(it.model))) },
-)
+private fun routesJson(routes: List<AllowedRoute>): JsonElement = JsonArray(routes.map(::routeJson))
+
+// ------------------------------------------------------------ permission & agent preset defaults
+
+/** Options offered for the new-session default permission preset (`custom` excluded). */
+fun defaultPermissionOptions(catalog: PermissionCatalog): List<PresetOption> =
+    catalog.defaultOptions.ifEmpty { catalog.options }.filterNot { it.value == CUSTOM_PRESET }
+
+/** The default permission preset currently in force, reading the settings row before the catalog fallback. */
+fun currentDefaultPermission(view: SettingsNamespaceView?, catalog: PermissionCatalog): String? =
+    ((view?.value as? JsonObject)?.get("defaultPreset") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: catalog.defaultPreset?.takeIf { it.isNotBlank() }
+
+/** The default agent preset currently in force, reading `selectedDefault` before the roster's `isDefault` flag. */
+fun currentDefaultAgentPreset(view: SettingsNamespaceView?, roster: AgentPresetListValue): String? =
+    ((view?.value as? JsonObject)?.get("selectedDefault") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: roster.presets.firstOrNull { it.isDefault }?.id

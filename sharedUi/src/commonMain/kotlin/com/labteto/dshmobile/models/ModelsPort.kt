@@ -98,8 +98,8 @@ suspend fun loadProviderDirectory(port: ModelsPort): DirectoryLoad {
         }
         val namespaces = settings.namespaces.associateBy { it.ns }
         var rows = joinRows(registered, configurable, namespaces)
+        val catalog = if (rows.any { it.isAccount } || DEFAULT_MODEL in namespaces) port.modelCatalog() else null
         if (rows.any { it.isAccount }) {
-            val catalog = port.modelCatalog()
             val signedIn = catalog is RpcResult.Ok &&
                 catalog.value.groups.any { it.id == ACCOUNT_PROVIDER && it.models.isNotEmpty() }
             // As the harness page does: the account route is listed only while its sign-in serves
@@ -115,7 +115,10 @@ suspend fun loadProviderDirectory(port: ModelsPort): DirectoryLoad {
             }
         }
         rows = rows.map { it.copy(credential = credentials[it.keyRef]) }
-        return DirectoryLoad.Loaded(ProviderDirectory(rows, settings.writable, credentialError, namespaces))
+        return DirectoryLoad.Loaded(ProviderDirectory(
+            rows, settings.writable, credentialError, namespaces,
+            (catalog as? RpcResult.Ok)?.value, (catalog as? RpcResult.Err)?.error?.message,
+        ))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

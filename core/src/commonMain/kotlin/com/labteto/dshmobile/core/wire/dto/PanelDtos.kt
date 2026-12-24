@@ -4,7 +4,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /** Browser-safe contracts, first transcribed at upstream 0d1f500. */
-@Serializable data class PermissionCatalog(val options: List<PresetOption> = emptyList())
+@Serializable data class PermissionCatalog(
+    val options: List<PresetOption> = emptyList(),
+    val defaultOptions: List<PresetOption> = emptyList(),
+    val defaultPreset: String? = null,
+)
 @Serializable data class WorkspaceUnarchiveSessionRequest(val sessionId: String)
 @Serializable data class WorkspaceFileRange(val offset: Int = 1, val limit: Int = 500)
 @Serializable data class WorkspaceByteRange(val offset: Long = 0, val length: Int = 262144)

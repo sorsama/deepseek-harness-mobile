@@ -98,6 +98,9 @@ internal fun ModelsSheet(
             onDismiss()
         },
     ) {
+        if (models == null || models.groups.any { it.models.isNotEmpty() }) {
+            com.labteto.dshmobile.ui.screens.models.ManageModelsEntry(onOpened = onDismiss)
+        }
         if (models == null) {
             Text(stringResource(R.string.common_loading), style = DsType.std14, color = colors.labelTertiary)
             return@DsBottomSheet

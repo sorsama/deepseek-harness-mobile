@@ -191,6 +191,8 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
                     val revision = (args.getOrNull(1) as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return@collect
                     controller.onDocumentUpdated(ns, revision)
                 }
+                "web/providers-changed" -> controller.loadWebProviders()
+                "credentials/reference-updated" -> controller.refreshCredentials()
             }
         }
     }
@@ -255,6 +257,7 @@ private fun SettingsAreaBody(
             }
             val known = accountPages + pages.filter { it !is SettingsPage.Generic }
             val generic = pages.filterIsInstance<SettingsPage.Generic>()
+            com.labteto.dshmobile.ui.screens.models.ModelsSettingsRow()
             if (known.isNotEmpty()) PageList(known) { onOpen(it.key) }
             if (generic.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.hs_section_more))

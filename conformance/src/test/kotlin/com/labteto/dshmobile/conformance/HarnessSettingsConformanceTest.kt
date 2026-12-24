@@ -74,7 +74,12 @@ class HarnessSettingsConformanceTest {
         val served = described.namespaces.map { it.ns }.toSet()
         assertEquals(SettingsNamespaces.AGENT_LOOP in served, SettingsPage.AgentLoop in pages)
         assertEquals(SettingsNamespaces.SESSION_LOG in served, SettingsPage.SessionLog in pages)
-        assertEquals(SettingsNamespaces.WEB_SEARCH in served, SettingsPage.WebSearch in pages)
+        assertEquals(SettingsNamespaces.WEB in served || SettingsNamespaces.WEB_SEARCH in served, SettingsPage.WebSearch in pages)
+        assertEquals(
+            SettingsNamespaces.PERMISSION in served || SettingsNamespaces.MOBILE_PERMISSION in served,
+            SettingsPage.Permissions in pages,
+        )
+        assertEquals(SettingsNamespaces.AGENT_PRESET_REGISTRY in served, SettingsPage.AgentPresets in pages)
     }
 
     @Test

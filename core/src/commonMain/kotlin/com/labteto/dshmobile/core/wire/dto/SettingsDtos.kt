@@ -141,3 +141,21 @@ sealed class SettingsPathOpView {
         @SerialName("path") val path: List<String>,
     ) : SettingsPathOpView()
 }
+
+// ---- web/listProviders (harness 0.3+) ----
+
+/** One registered search or fetch provider from `web/listProviders`. */
+@Serializable
+data class WebProviderInfo(
+    @SerialName("id") val id: String,
+    @SerialName("title") val title: String? = null,
+    /** Either a plain string or a locale map (`{"en": "...", "zh": "..."}`). */
+    @SerialName("description") val description: JsonElement? = null,
+)
+
+/** Registered search and fetch providers from `web/listProviders`. */
+@Serializable
+data class WebProviderList(
+    @SerialName("search") val search: List<WebProviderInfo> = emptyList(),
+    @SerialName("fetch") val fetch: List<WebProviderInfo> = emptyList(),
+)

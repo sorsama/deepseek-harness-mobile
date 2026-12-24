@@ -262,9 +262,11 @@ fun secretDraft(raw: String): DraftResult {
     return DraftResult.Write(JsonPrimitive(value))
 }
 
-/** A single choice: it must be one the field offers. */
-fun SettingsField.draftFromChoice(choice: JsonPrimitive): DraftResult {
+/** A single choice: it must be one the field offers (or `null` for a nullable union). */
+fun SettingsField.draftFromChoice(choice: JsonElement): DraftResult {
     val kind = kind as? FieldKind.Choice ?: return DraftResult.Invalid(FieldProblem.NotAnOption)
+    if (choice is JsonNull && kind.nullable) return DraftResult.Write(JsonNull)
+    if (choice !is JsonPrimitive) return DraftResult.Invalid(FieldProblem.NotAnOption)
     return if (kind.options.any { valuesEquivalent(it.value, choice) }) DraftResult.Write(choice)
     else DraftResult.Invalid(FieldProblem.NotAnOption)
 }

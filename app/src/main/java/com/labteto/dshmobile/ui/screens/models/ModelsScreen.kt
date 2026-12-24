@@ -39,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -137,7 +138,14 @@ fun ModelsScreen(
         }
     }
 
-    DsFullScreenDialog(onDismissRequest = page::hide, visibleState = page.state, onWindowReady = page::show) {
+    fun back() {
+        val state = controller?.state?.value
+        when {
+            state?.editor != null -> controller?.close()
+            state?.savingDefault != true -> page.hide()
+        }
+    }
+    DsFullScreenDialog(onDismissRequest = ::back, visibleState = page.state, onWindowReady = page::show) {
         SecureContent()
         val colors = DsTheme.colors
         val toast = rememberDsToast()
@@ -148,7 +156,7 @@ fun ModelsScreen(
             DsIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.common_back),
-                onClick = page::hide,
+                onClick = ::back,
                 tint = colors.labelPrimary,
             )
             Spacer(Modifier.width(DsSpacing.small))
@@ -159,11 +167,12 @@ fun ModelsScreen(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
+        val scroll = rememberScrollState()
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = DsSpacing.comfortable),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -177,7 +186,7 @@ fun ModelsScreen(
                     c == null -> Loading()
                     else -> {
                         val state by c.state.collectAsState()
-                        ModelsBody(state, c, hostLabel, toast.second)
+                        ModelsBody(state, c, hostLabel, toast.second, scroll)
                     }
                 }
             }
@@ -187,7 +196,13 @@ fun ModelsScreen(
 }
 
 @Composable
-private fun ModelsBody(state: ModelsState, controller: ModelsController, hostLabel: String, toast: (String) -> Unit) {
+private fun ModelsBody(
+    state: ModelsState,
+    controller: ModelsController,
+    hostLabel: String,
+    toast: (String) -> Unit,
+    scroll: androidx.compose.foundation.ScrollState,
+) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     Text(stringResource(R.string.models_intro), style = DsType.std14, color = colors.labelSecondary)
@@ -199,6 +214,7 @@ private fun ModelsBody(state: ModelsState, controller: ModelsController, hostLab
         if (noticeText != null) {
             haptics.confirm()
             toast(noticeText)
+            scroll.scrollTo(0)
             controller.dismissNotice()
         }
     }
@@ -213,20 +229,40 @@ private fun ModelsBody(state: ModelsState, controller: ModelsController, hostLab
         ModelsPhase.Ready -> {
             val directory = state.directory ?: return
             if (!directory.writable) Notice(stringResource(R.string.models_read_only), warning = false)
+            state.refreshError?.let { Notice(it, warning = true) }
+            directory.catalogError?.let { Notice(it, warning = true) }
+            if (state.refreshing) Loading()
+            if (state.editor == null) {
+                DsButton(stringResource(R.string.models_refresh), onClick = controller::load,
+                    enabled = !state.refreshing && !state.savingDefault, variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
+                DefaultModelPicker(directory, state, controller)
+            }
+            if (directory.writable && directory.customProtocols.isNotEmpty()) {
+                if (state.editor?.creating == true) {
+                    Surface(shape = DsShapes.block, color = colors.bgLayer1, border = BorderStroke(1.dp, colors.accent)) {
+                        Column(Modifier.padding(top = DsSpacing.comfortable)) {
+                            ProviderEditor(state.editing ?: return@Column, state, controller, hostLabel)
+                        }
+                    }
+                } else if (state.editor == null) {
+                    DsButton(stringResource(R.string.models_custom), onClick = controller::createProvider,
+                        enabled = !state.refreshing && !state.savingDefault, variant = DsButtonVariant.Outline)
+                }
+            }
             directory.credentialError?.let { Notice(stringResource(R.string.models_credentials_unknown), warning = true, detail = it) }
             if (directory.rows.isEmpty()) Notice(stringResource(R.string.models_empty), warning = false)
             if (directory.yours.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.models_section_yours))
-                directory.yours.forEach { row -> ProviderCard(row, state, controller, hostLabel) }
+                directory.yours.forEach { row -> key(row.provider) { ProviderCard(row, state, controller, hostLabel) } }
             }
             if (directory.addable.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.models_section_add))
                 Text(stringResource(R.string.models_add_hint), style = DsType.small13, color = colors.labelTertiary)
                 var query by remember { mutableStateOf("") }
-                if (directory.addable.size > 8) DsSearchField(query, { query = it }, stringResource(R.string.common_search))
+                if (directory.addable.size > 8 && state.editor == null) DsSearchField(query, { query = it }, stringResource(R.string.common_search))
                 val shown = directory.addable
                     .filter { query.isBlank() || it.displayName.contains(query.trim(), ignoreCase = true) || it.provider.contains(query.trim(), ignoreCase = true) }
-                // One plate for the whole catalog: a card per entry made a long list of identical boxes.
+                if (shown.isEmpty()) Text(stringResource(R.string.models_no_matches), style = DsType.small13, color = colors.labelSecondary)
                 if (shown.isNotEmpty()) Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = DsShapes.block,
@@ -236,7 +272,7 @@ private fun ModelsBody(state: ModelsState, controller: ModelsController, hostLab
                     Column {
                         shown.forEachIndexed { index, row ->
                             if (index > 0) androidx.compose.material3.HorizontalDivider(color = DsTheme.colors.borderL1, thickness = 1.dp)
-                            ProviderCard(row, state, controller, hostLabel, grouped = true)
+                            key(row.provider) { ProviderCard(row, state, controller, hostLabel, grouped = true) }
                         }
                     }
                 }
@@ -260,7 +296,7 @@ private fun ProviderCard(row: ProviderRow, state: ModelsState, controller: Model
     val open = state.editor?.provider == row.provider
     val status = row.status
     val statusText = statusText(status)
-    val canOpen = !row.isAccount && row.settingsNs.isNotEmpty()
+    val canOpen = !row.isAccount && row.settingsNs.isNotEmpty() && (state.editor == null || open)
     Column(
         Modifier
             .fillMaxWidth()
@@ -360,16 +396,17 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
     val haptics = rememberDsHaptics()
     val editor = state.editor ?: return
     // The key's only home: this composition. Not saveable on purpose; it is gone with the editor.
-    var key by remember(row.provider) { mutableStateOf("") }
-    var shown by remember(row.provider) { mutableStateOf(false) }
-    var endpointOpen by remember(row.provider) { mutableStateOf(row.baseUrl != null) }
+    var key by remember(editor.provider) { mutableStateOf("") }
+    var shown by remember(editor.provider) { mutableStateOf(false) }
+    var endpointOpen by remember(editor.provider) { mutableStateOf(row.baseUrl != null || editor.creating) }
     var confirmRemoveKey by remember { mutableStateOf(false) }
     var confirmRemoveProvider by remember { mutableStateOf(false) }
-    DisposableEffect(row.provider) { onDispose { key = "" } }
+    DisposableEffect(editor.provider) { onDispose { key = "" } }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(row.provider) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(editor.provider) { if (!editor.creating) runCatching { focus.requestFocus() } }
 
     val busy = editor.work != null
+    val editable = !busy && !editor.profileCommitted && state.directory?.writable == true
     val problem = keyProblemOf(key)
     val canSave = controller.canSave(key)
     fun save() {
@@ -385,8 +422,14 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
         Modifier.fillMaxWidth().padding(start = DsSpacing.comfortable, end = DsSpacing.comfortable, bottom = DsSpacing.comfortable),
         verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
     ) {
+        if (editor.creating || row.declared && row.family == ProviderFamily.PiAi) {
+            ProviderIdentity(editor, editable, controller)
+        }
+        if (editor.profileCommitted && !busy) Notice(stringResource(R.string.models_key_retry), warning = true)
         if (row.keyStored) Text(stringResource(R.string.models_key_saved_line), style = DsType.small13, color = colors.labelSecondary)
-        if (!row.keyWritable) {
+        if (row.keylessNativeAuth) {
+            Text(stringResource(R.string.models_keyless_oauth), style = DsType.small13, color = colors.labelTertiary)
+        } else if (!row.keyWritable) {
             Text(stringResource(R.string.models_key_from_env), style = DsType.small13, color = colors.labelTertiary)
         } else {
             val toolbar = LocalTextToolbar.current
@@ -458,6 +501,13 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                     color = colors.error,
                 )
             }
+            if (problem == null && !row.keyStored && row.nativeAuthEnv.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.models_native_auth_env, technicalDisplay(row.nativeAuthEnv.joinToString(", "))),
+                    style = DsType.caption11,
+                    color = colors.labelTertiary,
+                )
+            }
         }
 
         if (row.family != ProviderFamily.Other) {
@@ -483,7 +533,7 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                         value = editor.baseUrlDraft,
                         onValueChange = controller::setBaseUrl,
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy,
+                        enabled = editable,
                         singleLine = true,
                         label = { Text(stringResource(R.string.models_endpoint_label)) },
                         placeholder = { Text(row.defaultBaseUrl ?: "https://", style = DsType.body15, color = colors.labelCaption, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -494,9 +544,12 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                         textStyle = DsType.mono13.copy(color = colors.labelPrimary),
                         colors = fieldColors(),
                     )
-                    Text(
+                    if (!row.declared || !baseUrlLooksValid(editor.baseUrlDraft)) Text(
                         if (!baseUrlLooksValid(editor.baseUrlDraft)) stringResource(R.string.models_endpoint_invalid)
                         else row.defaultBaseUrl?.let { stringResource(R.string.models_endpoint_default, technicalDisplay(it)) }
+                            ?: row.baseUrlEnv.takeIf { it.isNotEmpty() }?.let {
+                                stringResource(R.string.models_endpoint_env, technicalDisplay(it.joinToString(", ")))
+                            }
                             ?: stringResource(R.string.models_endpoint_hint),
                         style = DsType.caption11,
                         color = if (!baseUrlLooksValid(editor.baseUrlDraft)) colors.error else colors.labelTertiary,
@@ -505,6 +558,15 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
             }
         }
 
+        if (!editor.profileCommitted && row.family != ProviderFamily.Other) {
+            if (editor.baseUrlDraft.trim().startsWith("http://", ignoreCase = true)) {
+                Notice(stringResource(R.string.models_plain_provider), warning = true)
+            }
+            ModelListEditor(editor, editable, controller, canDiscover = controller.canCheck() && problem == null && !busy,
+                onDiscover = { controller.check(key) })
+            RetryEditor(editor.profile, editable, controller)
+            state.problem(key.isNotBlank())?.takeUnless { it == com.labteto.dshmobile.models.ProfileProblem.Route }?.let { ProfileError(it) }
+        }
         EditorResultLine(editor.result, editor.work)
 
         FlowRow(
@@ -518,19 +580,9 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                 enabled = canSave,
                 size = DsButtonSize.Small,
             )
-            if (controller.canCheck()) {
-                DsButton(
-                    text = stringResource(if (editor.work == EditorWork.Checking) R.string.models_checking else R.string.models_check),
-                    onClick = {
-                        haptics.tap()
-                        controller.check(key)
-                    },
-                    enabled = !busy && problem == null,
-                    variant = DsButtonVariant.Outline,
-                    size = DsButtonSize.Small,
-                )
-            }
-            if (row.keyStored && row.keyWritable) {
+            DsButton(stringResource(R.string.common_cancel), onClick = controller::close, enabled = !busy,
+                variant = DsButtonVariant.Ghost, size = DsButtonSize.Small)
+            if (row.keyStored && row.keyWritable && !editor.profileCommitted) {
                 DsButton(
                     text = stringResource(if (editor.work == EditorWork.Removing) R.string.models_removing else R.string.models_remove_key),
                     onClick = {
@@ -542,7 +594,7 @@ private fun ProviderEditor(row: ProviderRow, state: ModelsState, controller: Mod
                     size = DsButtonSize.Small,
                 )
             }
-            if (row.removable) {
+            if (row.removable && state.directory?.writable == true && !editor.profileCommitted) {
                 DsButton(
                     text = stringResource(R.string.models_remove_provider),
                     onClick = {
@@ -646,7 +698,7 @@ private fun EditorResultLine(result: EditorResult?, work: EditorWork?) {
 }
 
 @Composable
-private fun fieldColors() = DsTheme.colors.let { colors ->
+internal fun fieldColors() = DsTheme.colors.let { colors ->
     OutlinedTextFieldDefaults.colors(
         focusedContainerColor = colors.bgLayer2,
         unfocusedContainerColor = colors.bgLayer2,

@@ -130,7 +130,7 @@ fun PermissionMenu(
  * presets it owns the wording of (see [permissionPresetDescriptionRes]), the harness's for the rest.
  */
 @Composable
-private fun PermissionCard(option: PresetOption, selected: Boolean, onSelect: () -> Unit) {
+fun PermissionCard(option: PresetOption, selected: Boolean, onSelect: () -> Unit) {
     val own = permissionPresetDescription(option.value, option.name)
     ChoiceCard(
         icon = permissionIcon(option.value),

@@ -3533,6 +3533,11 @@ class SessionStore(
         }
     }
 
+    suspend fun refreshModels() {
+        val id = synchronized(lock) { currentId } ?: return
+        loadModels(id)
+    }
+
     private suspend fun loadModels(sessionId: String) {
         val api = apiOrNull() ?: return
         // Host-scoped now, not session-scoped: the model catalog describes the generation's routable

@@ -6,8 +6,11 @@ import com.labteto.dshmobile.core.wire.dto.CredentialInfo
 import com.labteto.dshmobile.core.wire.dto.LlmConfigurableProvider
 import com.labteto.dshmobile.core.wire.dto.LlmDiscoveredModel
 import com.labteto.dshmobile.core.wire.dto.LlmModelDiscoveryRequest
+import com.labteto.dshmobile.core.wire.dto.LlmNativeAuth
 import com.labteto.dshmobile.core.wire.dto.LlmProviderInfo
 import com.labteto.dshmobile.core.wire.dto.ModelCatalog
+import com.labteto.dshmobile.core.wire.dto.ModelCatalogModel
+import com.labteto.dshmobile.core.wire.dto.ModelProviderGroup
 import com.labteto.dshmobile.core.wire.dto.ModelSelection
 import com.labteto.dshmobile.core.wire.dto.SettingsDescribeValue
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
@@ -15,6 +18,7 @@ import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -38,6 +42,7 @@ private class FakeHarness : ModelsPort {
     )
     var deepseek: JsonObject = buildJsonObject { put("apiKeyEnv", "DEEPSEEK_API_KEY") }
     var piUser: JsonObject = JsonObject(emptyMap())
+    var piSchema: JsonObject = JsonObject(emptyMap())
     var writable = true
     val stored = mutableMapOf<String, String>()
     val calls = mutableListOf<String>()
@@ -60,7 +65,7 @@ private class FakeHarness : ModelsPort {
     override suspend fun describeSettings(): RpcResult<SettingsDescribeValue> {
         calls += "describeSettings"
         val pi = SettingsNamespaceView(
-            ns = "llm-pi-ai", schema = JsonObject(emptyMap()),
+            ns = "llm-pi-ai", schema = piSchema,
             value = buildJsonObject { put("providers", piUser) },
             base = JsonObject(emptyMap()), user = buildJsonObject { put("providers", piUser) },
             applies = "live", revision = 7,
@@ -95,6 +100,10 @@ private class FakeHarness : ModelsPort {
             is SettingsPathOpView.Unset -> if (ns == "llm-pi-ai") {
                 val route = op.path[1]
                 if (op.path.size == 2) { piUser = JsonObject(piUser - route); live.removeAll { it.id == route } }
+                else if (op.path.size == 3) {
+                    val current = (piUser[route] as? JsonObject) ?: JsonObject(emptyMap())
+                    piUser = JsonObject(piUser + (route to JsonObject(current - op.path[2])))
+                }
             } else deepseek = JsonObject(deepseek - op.path.last())
         }
         return RpcResult.Ok(SettingsNamespaceView(ns, JsonObject(emptyMap()), JsonObject(emptyMap()), applies = "live", revision = 8))
@@ -137,6 +146,259 @@ class ModelsControllerTest {
             it.load()
             advanceUntilIdle()
         }
+
+    private fun customHarness() = FakeHarness().apply {
+        piSchema = Json.parseToJsonElement("""
+            {"uid":1,"refs":{
+              "1":{"type":"object","dict":{"providers":2}},
+              "2":{"type":"dict","inner":3},
+              "3":{"type":"object","dict":{"api":4,"models":7}},
+              "4":{"type":"union","list":[5,6]},
+              "5":{"type":"const","value":"openai-completions"},
+              "6":{"type":"const","value":"google-generative-ai"},
+              "7":{"type":"array","inner":8},
+              "8":{"type":"object","dict":{"input":9}},
+              "9":{"type":"array","inner":10},
+              "10":{"type":"union","list":[11,12]},
+              "11":{"type":"const","value":"text"},
+              "12":{"type":"const","value":"image"}
+            }}
+        """) as JsonObject
+    }
+
+    @Test fun `custom route is schema driven and a credential retry does not rewrite the profile`() = runTest {
+        val h = customHarness()
+        val c = controller(h)
+        c.createProvider()
+        val p = c.state.value.editor!!.profile
+        assertEquals(listOf("openai-completions", GEMINI), p.protocols)
+        assertFalse(c.canSave(FAKE_KEY))
+        c.updateProfile(p.copy(route = "my-gateway", displayName = "Gateway", override = listOf(ModelDraft("m", contextWindow = "1.5M"))))
+        c.setBaseUrl("https://gateway.example/v1")
+        h.refuseSet = RpcError("credentials/refused", "bad $FAKE_KEY")
+        c.save(FAKE_KEY)
+        advanceUntilIdle()
+        assertTrue(c.state.value.editor!!.profileCommitted)
+        assertFalse(c.state.value.toString().contains(FAKE_KEY))
+        assertEquals("MY_GATEWAY_API_KEY", h.piUser["my-gateway"].string("apiKeyEnv"))
+        assertTrue(h.piUser.toString().contains("\"contextWindow\":1500000"))
+        assertTrue(h.calls.single { it.startsWith("mutate:") }.endsWith("@7"))
+        h.refuseSet = null
+        c.save(FAKE_KEY)
+        advanceUntilIdle()
+        assertEquals(1, h.calls.count { it.startsWith("mutate:") })
+        assertEquals(FAKE_KEY, h.stored["MY_GATEWAY_API_KEY"])
+        assertEquals(ModelsNotice.Saved("Gateway", false), c.state.value.notice)
+    }
+
+    @Test fun `new routes reject collisions invalid inputs and unsupported edits`() = runTest {
+        val c = controller(customHarness())
+        c.createProvider()
+        val p = c.state.value.editor!!.profile.copy(override = listOf(ModelDraft("one")))
+        c.setBaseUrl("https://gateway.example/v1")
+        for (route in listOf("openai", "deepseek-account", "bad--id", "a.b", "UPPER", "constructor")) {
+            c.updateProfile(p.copy(route = route))
+            assertFalse(c.canSave(""), route)
+        }
+        c.updateProfile(p.copy(route = "local", api = GEMINI))
+        assertFalse(c.canSave(""))
+        assertTrue(c.canSave(FAKE_KEY))
+        c.updateProfile(p.copy(route = "local", override = listOf(ModelDraft("m"), ModelDraft(" m "))))
+        assertEquals(ProfileProblem.Duplicate, c.state.value.problem(false))
+        c.updateProfile(p.copy(route = "local", override = listOf(ModelDraft("m", maxTokens = "-1"))))
+        assertEquals(ProfileProblem.Capacity, c.state.value.problem(false))
+        c.updateProfile(p.copy(route = "local"))
+        for (url in listOf("https://", "ftp://server", "https://name:key@host", "http://host:99999", "http://host?key=x")) {
+            c.setBaseUrl(url)
+            assertFalse(c.canSave(""), url)
+        }
+        val readOnly = controller(customHarness().apply { writable = false })
+        readOnly.createProvider()
+        assertNull(readOnly.state.value.editor)
+    }
+
+    @Test fun `model edits preserve unknown flags and reset unsets the override`() = runTest {
+        val h = customHarness().apply {
+            piUser = Json.parseToJsonElement("""{"openai":{"models":[{"id":"old","extra":{"q":7}}],"other":1}}""") as JsonObject
+        }
+        val c = controller(h)
+        c.open("openai")
+        val p = c.state.value.editor!!.profile
+        c.updateProfile(p.copy(override = listOf(ModelDraft("new"), p.models.single().copy(name = "Updated"))))
+        c.save("")
+        advanceUntilIdle()
+        val mutation = h.calls.single { it.startsWith("mutate:") }
+        assertTrue(mutation.contains("set providers.openai.models="))
+        assertTrue(mutation.contains("\"extra\":{\"q\":7}"))
+        assertFalse(mutation.contains("other"))
+        c.open("openai")
+        c.updateProfile(c.state.value.editor!!.profile.copy(override = null))
+        c.save("")
+        advanceUntilIdle()
+        assertTrue("mutate:llm-pi-ai:unset providers.openai.models@7" in h.calls)
+    }
+
+    @Test fun `catalog import retains capacities and modalities and clears stale results`() = runTest {
+        val h = customHarness().apply {
+            discovered = RpcResult.Ok(listOf(LlmDiscoveredModel("v", "Vision", 8192, 512, listOf("text", "image")), LlmDiscoveredModel("v")))
+        }
+        val c = controller(h)
+        c.open("openai")
+        c.check("")
+        advanceUntilIdle()
+        assertEquals("openai", h.lastDiscovery?.provider)
+        val e = c.state.value.editor!!
+        val m = e.profile.fromDiscovery(e.discovered.single())
+        assertEquals("8192", m.contextWindow)
+        assertEquals("512", m.maxTokens)
+        assertEquals("""["text","image"]""", m.extras["input"].toString())
+        c.setBaseUrl("https://new.example/v1")
+        assertTrue(c.state.value.editor!!.discovered.isEmpty())
+        c.check("")
+        advanceUntilIdle()
+        assertNull(h.lastDiscovery?.provider)
+    }
+
+    @Test fun `changing the default clears the old effort and is fenced separately`() = runTest {
+        val h = FakeHarness()
+        val port = object : ModelsPort by h {
+            override suspend fun describeSettings() = RpcResult.Ok(SettingsDescribeValue(true, true, listOf(
+                SettingsNamespaceView(DEFAULT_MODEL, revision = 12, user = buildJsonObject { put("reasoningEffort", "high") }),
+            )))
+            override suspend fun modelCatalog() = RpcResult.Ok(ModelCatalog(
+                default = ModelSelection("old", "a", "high"),
+                groups = listOf(ModelProviderGroup("new", "New", listOf(ModelCatalogModel("b", "B")))),
+            ))
+        }
+        val c = controller(port)
+        c.setDefault(ModelSelection("new", "b"))
+        advanceUntilIdle()
+        assertTrue("""mutate:agent-default-model:set provider="new", set model="b", unset reasoningEffort@12""" in h.calls)
+    }
+
+    @Test fun `capacity parser only accepts positive whole token counts`() {
+        assertEquals(128000L, capacity("128K"))
+        assertEquals(2300000L, capacity("2.3m"))
+        for (text in listOf("0", "1.5", "0.0001K", "-2", "1e9", "99999999999999999")) assertNull(capacity(text))
+    }
+
+    @Test fun `removing a provider clears a stale new-chat default pointing at it`() = runTest {
+        val h = customHarness().apply {
+            piUser = buildJsonObject {
+                putJsonObject("custom-gw") {
+                    put("api", "openai-completions")
+                    put("baseURL", "https://gw.example/v1")
+                    put("apiKeyEnv", "CUSTOM_GW_API_KEY")
+                }
+            }
+            directory += LlmConfigurableProvider("custom-gw", "Custom GW", "llm-pi-ai", listOf("providers", "custom-gw"), declared = true)
+            live += LlmProviderInfo("custom-gw", "Custom GW")
+            stored["CUSTOM_GW_API_KEY"] = FAKE_KEY
+        }
+        val defaultUser = buildJsonObject {
+            put("provider", "custom-gw")
+            put("model", "m1")
+            put("reasoningEffort", "high")
+        }
+        val port = object : ModelsPort by h {
+            override suspend fun describeSettings(): RpcResult<SettingsDescribeValue> {
+                val base = (h.describeSettings() as RpcResult.Ok).value
+                return RpcResult.Ok(base.copy(namespaces = base.namespaces + SettingsNamespaceView(
+                    DEFAULT_MODEL, revision = 5, value = defaultUser, user = defaultUser,
+                )))
+            }
+        }
+        val c = controller(port)
+        c.open("custom-gw")
+        c.removeProvider()
+        advanceUntilIdle()
+        assertTrue("mutate:llm-pi-ai:unset providers.custom-gw@7" in h.calls)
+        assertTrue("mutate:agent-default-model:unset provider, unset model, unset reasoningEffort@5" in h.calls)
+        assertEquals(ModelsNotice.ProviderRemoved("Custom GW"), c.state.value.notice)
+    }
+
+    @Test fun `removing a derived key on a catalog provider with nativeAuth unsets apiKeyEnv`() = runTest {
+        val h = customHarness().apply {
+            directory += LlmConfigurableProvider(
+                "google", "Google", "llm-pi-ai", listOf("providers", "google"),
+                declared = false, nativeAuth = LlmNativeAuth(env = listOf("GEMINI_API_KEY"), oauth = false),
+            )
+            piUser = buildJsonObject { putJsonObject("google") { put("apiKeyEnv", "GOOGLE_API_KEY") } }
+            live += LlmProviderInfo("google", "Google")
+            stored["GOOGLE_API_KEY"] = FAKE_KEY
+        }
+        val c = controller(h)
+        c.open("google")
+        c.removeKey()
+        advanceUntilIdle()
+        assertTrue("unset:GOOGLE_API_KEY" in h.calls)
+        assertTrue("mutate:llm-pi-ai:unset providers.google.apiKeyEnv@7" in h.calls)
+        assertNull(h.piUser["google"].string("apiKeyEnv"))
+    }
+
+    @Test fun `keyless OAuth and native auth metadata propagate onto provider rows`() = runTest {
+        val h = FakeHarness().apply {
+            directory += LlmConfigurableProvider(
+                "openai-codex", "Codex", "llm-pi-ai", listOf("providers", "openai-codex"),
+                declared = false, nativeAuth = LlmNativeAuth(env = emptyList(), oauth = true),
+            )
+            directory += LlmConfigurableProvider(
+                "azure", "Azure", "llm-pi-ai", listOf("providers", "azure"),
+                declared = false, baseURLEnv = listOf("AZURE_OPENAI_BASE_URL"),
+                nativeAuth = LlmNativeAuth(env = listOf("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_BASE_URL"), oauth = false),
+            )
+        }
+        val dir = controller(h).state.value.directory!!
+        val codex = dir.rows.first { it.provider == "openai-codex" }
+        assertTrue(codex.keylessNativeAuth)
+        assertTrue(codex.nativeAuthEnv.isEmpty())
+        val azure = dir.rows.first { it.provider == "azure" }
+        assertFalse(azure.keylessNativeAuth)
+        assertEquals(listOf("AZURE_OPENAI_BASE_URL"), azure.baseUrlEnv)
+        assertEquals(listOf("AZURE_OPENAI_API_KEY"), azure.nativeAuthEnv)
+    }
+
+    @Test fun `switching an existing route with inherited models to Gemini validates inherited reasoning efforts`() = runTest {
+        val h = customHarness().apply {
+            piSchema = Json.parseToJsonElement("""
+                {"uid":1,"refs":{
+                  "1":{"type":"object","dict":{"providers":2}},
+                  "2":{"type":"dict","inner":3},
+                  "3":{"type":"object","dict":{"api":4,"models":7}},
+                  "4":{"type":"union","list":[5,6]},
+                  "5":{"type":"const","value":"openai-completions"},
+                  "6":{"type":"const","value":"google-generative-ai"},
+                  "7":{"type":"array","inner":8},
+                  "8":{"type":"object","dict":{"reasoningEfforts":9}},
+                  "9":{"type":"union","list":[10,11]},
+                  "10":{"type":"const","value":false},
+                  "11":{"type":"dict","sKey":12,"inner":15},
+                  "12":{"type":"union","list":[13,14]},
+                  "13":{"type":"const","value":"low"},
+                  "14":{"type":"const","value":"max"},
+                  "15":{"type":"string"}
+                }}
+            """) as JsonObject
+            directory += LlmConfigurableProvider("gw", "GW", "llm-pi-ai", listOf("providers", "gw"), declared = true)
+            live += LlmProviderInfo("gw", "GW")
+            stored["GW_API_KEY"] = FAKE_KEY
+            piUser = Json.parseToJsonElement("""{"gw":{"api":"openai-completions","baseURL":"https://gw.example/v1","apiKeyEnv":"GW_API_KEY"}}""") as JsonObject
+        }
+        val port = object : ModelsPort by h {
+            override suspend fun describeSettings(): RpcResult<SettingsDescribeValue> {
+                val base = (h.describeSettings() as RpcResult.Ok).value
+                val inherited = Json.parseToJsonElement("""{"providers":{"gw":{"models":[{"id":"m1","reasoningEfforts":{"max":"max"}}]}}}""") as JsonObject
+                return RpcResult.Ok(base.copy(namespaces = base.namespaces.map {
+                    if (it.ns == PI_AI) it.copy(base = inherited) else it
+                }))
+            }
+        }
+        val c = controller(port)
+        c.open("gw")
+        c.updateProfile(c.state.value.editor!!.profile.copy(api = GEMINI))
+        assertEquals(ProfileProblem.Efforts, c.state.value.problem(false))
+        assertFalse(c.canSave(""))
+    }
 
     // ---- the list --------------------------------------------------------------------------------
 
@@ -349,7 +611,7 @@ class ModelsControllerTest {
         c.removeProvider()
         advanceUntilIdle()
         val unsetKey = harness.calls.indexOf("unset:OPENAI_API_KEY")
-        val unsetProfile = harness.calls.indexOfFirst { it == "mutate:llm-pi-ai:unset providers.openai@null" }
+        val unsetProfile = harness.calls.indexOfFirst { it == "mutate:llm-pi-ai:unset providers.openai@7" }
         assertTrue(unsetKey in 0 until unsetProfile)
         assertEquals(ModelsNotice.ProviderRemoved("OpenAI"), c.state.value.notice)
         assertEquals(listOf("openai"), c.state.value.directory!!.addable.map { it.provider })

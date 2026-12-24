@@ -2,11 +2,17 @@ package com.labteto.dshmobile.core.settings
 
 import com.labteto.dshmobile.core.wire.RpcError
 import com.labteto.dshmobile.core.wire.RpcResult
+import com.labteto.dshmobile.core.wire.dto.AgentPresetEntry
+import com.labteto.dshmobile.core.wire.dto.AgentPresetListValue
 import com.labteto.dshmobile.core.wire.dto.CredentialInfo
 import com.labteto.dshmobile.core.wire.dto.ModelCatalog
+import com.labteto.dshmobile.core.wire.dto.PermissionCatalog
+import com.labteto.dshmobile.core.wire.dto.PresetOption
 import com.labteto.dshmobile.core.wire.dto.SettingsDescribeValue
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
 import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
+import com.labteto.dshmobile.core.wire.dto.WebProviderInfo
+import com.labteto.dshmobile.core.wire.dto.WebProviderList
 import com.labteto.dshmobile.core.wire.WireJson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +45,9 @@ class HarnessSettingsControllerTest {
         val keyRemovals = mutableListOf<String>()
         val credentialAsks = mutableListOf<List<String>>()
         var catalogCalls = 0
+        var webProvidersCalls = 0
+        var permissionCatalogCalls = 0
+        var agentPresetsCalls = 0
 
         var onDescribe: suspend () -> RpcResult<SettingsDescribeValue> = { RpcResult.Ok(describedFixture()) }
         var onMutate: suspend (Mutation) -> RpcResult<SettingsNamespaceView> = { error("no scripted answer for ${it.ns}") }
@@ -49,6 +58,9 @@ class HarnessSettingsControllerTest {
         var onCatalog: suspend () -> RpcResult<ModelCatalog> = {
             RpcResult.Ok(WireJson.decodeFromJsonElement(ModelCatalog.serializer(), (fixtureResult(SettingsFixtures.MODEL_CATALOG) as RpcResult.Ok).value))
         }
+        var onWebProviders: suspend () -> RpcResult<WebProviderList> = { RpcResult.Ok(WebProviderList()) }
+        var onPermissionCatalog: suspend () -> RpcResult<PermissionCatalog> = { RpcResult.Ok(PermissionCatalog()) }
+        var onAgentPresets: suspend () -> RpcResult<AgentPresetListValue> = { RpcResult.Ok(AgentPresetListValue()) }
 
         override suspend fun describe(): RpcResult<SettingsDescribeValue> {
             describeCalls++
@@ -80,6 +92,21 @@ class HarnessSettingsControllerTest {
             catalogCalls++
             return onCatalog()
         }
+
+        override suspend fun webProviders(): RpcResult<WebProviderList> {
+            webProvidersCalls++
+            return onWebProviders()
+        }
+
+        override suspend fun permissionCatalog(): RpcResult<PermissionCatalog> {
+            permissionCatalogCalls++
+            return onPermissionCatalog()
+        }
+
+        override suspend fun agentPresets(): RpcResult<AgentPresetListValue> {
+            agentPresetsCalls++
+            return onAgentPresets()
+        }
     }
 
     private fun TestScope.loaded(port: FakePort, cleartext: Boolean = false): HarnessSettingsController {
@@ -110,7 +137,14 @@ class HarnessSettingsControllerTest {
         assertEquals(SettingsPhase.Ready, state.phase)
         assertEquals(10, state.namespaces.size)
         assertEquals(
-            listOf(SettingsPage.WebSearch, SettingsPage.Shell, SettingsPage.Subagents, SettingsPage.AgentLoop, SettingsPage.SessionLog),
+            listOf(
+                SettingsPage.WebSearch,
+                SettingsPage.Shell,
+                SettingsPage.Subagents,
+                SettingsPage.AgentLoop,
+                SettingsPage.SessionLog,
+                SettingsPage.Permissions,
+            ),
             state.pages,
         )
         // Both search sections name the same reference, so the harness is asked about it once.
@@ -739,5 +773,62 @@ class HarnessSettingsControllerTest {
         advanceUntilIdle()
         assertEquals(first, controller.state.value.catalog)
         assertEquals(2, port.catalogCalls)
+    }
+
+    // -------------------------------------------------------------- nested paths & 0.3 loaders
+
+    @Test
+    fun `nested field set and reset send the multi-segment path`() = runTest {
+        val row = syntheticRow("plugin-x")
+        val port = FakePort().apply {
+            onDescribe = { RpcResult.Ok(SettingsDescribeValue(writable = true, hasDocument = true, namespaces = listOf(row))) }
+            onMutate = { RpcResult.Ok(row.copy(revision = row.revision + 1)) }
+        }
+        val controller = loaded(port)
+        val nested = settingsFields(controller.row("plugin-x")).single { it.key == "nested.a" }
+        controller.set(nested, str("updated"))
+        controller.reset(nested)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Set(listOf("nested", "a"), str("updated"))),
+            port.mutations[0].ops,
+        )
+        assertEquals(
+            listOf<SettingsPathOpView>(SettingsPathOpView.Unset(listOf("nested", "a"))),
+            port.mutations[1].ops,
+        )
+    }
+
+    @Test
+    fun `web providers, permission catalog, and agent presets load and refresh`() = runTest {
+        val port = FakePort().apply {
+            onWebProviders = { RpcResult.Ok(WebProviderList(search = listOf(WebProviderInfo(id = "tavily")))) }
+            onPermissionCatalog = { RpcResult.Ok(PermissionCatalog(defaultOptions = listOf(PresetOption(value = "default", name = "Default")))) }
+            onAgentPresets = { RpcResult.Ok(AgentPresetListValue(presets = listOf(AgentPresetEntry(id = "general", name = "General", isDefault = true)))) }
+        }
+        val controller = loaded(port)
+        controller.loadWebProviders()
+        controller.loadPermissionCatalog()
+        controller.loadAgentPresets()
+        advanceUntilIdle()
+
+        assertEquals(listOf("tavily"), assertIs<WebProvidersState.Ready>(controller.state.value.webProviders).providers.search.map { it.id })
+        assertEquals(listOf("default"), assertIs<PermissionCatalogState.Ready>(controller.state.value.permissionCatalog).catalog.defaultOptions.map { it.value })
+        assertEquals(listOf("general"), assertIs<AgentPresetsState.Ready>(controller.state.value.agentPresets).roster.presets.map { it.id })
+
+        controller.load()
+        advanceUntilIdle()
+        assertEquals(2, port.webProvidersCalls)
+        assertEquals(2, port.permissionCatalogCalls)
+        assertEquals(2, port.agentPresetsCalls)
+
+        val unsupportedPort = FakePort().apply {
+            onWebProviders = { err("gateway/invocation-unavailable") }
+        }
+        val older = loaded(unsupportedPort)
+        older.loadWebProviders()
+        advanceUntilIdle()
+        assertEquals(WebProvidersState.Unsupported, older.state.value.webProviders)
     }
 }

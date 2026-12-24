@@ -2,7 +2,9 @@ package com.labteto.dshmobile.models
 
 import com.labteto.dshmobile.core.wire.dto.CredentialInfo
 import com.labteto.dshmobile.core.wire.dto.LlmConfigurableProvider
+import com.labteto.dshmobile.core.wire.dto.LlmNativeAuth
 import com.labteto.dshmobile.core.wire.dto.LlmProviderInfo
+import com.labteto.dshmobile.core.wire.dto.ModelCatalog
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -67,6 +69,10 @@ data class ProviderRow(
     val baseUrl: String?,
     /** Endpoint the route uses when the profile sets none. */
     val defaultBaseUrl: String?,
+    /** Environment variables the adapter uses to build an endpoint when no base URL is set. */
+    val baseUrlEnv: List<String> = emptyList(),
+    /** Authentication the route performs when its profile names no credential reference. */
+    val nativeAuth: LlmNativeAuth? = null,
     /** Wire protocol the profile names (pi-ai routes). */
     val api: String?,
     /** The adapter only knows this route because configuration declared it. */
@@ -75,8 +81,10 @@ data class ProviderRow(
     val error: String?,
     /** For the account route: a sign-in is stored and serves models. */
     val accountSignedIn: Boolean = false,
+    /** A plugin may expose a single pi-ai profile in its own settings namespace. */
+    val adapterNs: String = settingsNs,
 ) {
-    val family: ProviderFamily get() = providerFamilyOf(settingsNs)
+    val family: ProviderFamily get() = providerFamilyOf(adapterNs)
     val isAccount: Boolean get() = provider == ACCOUNT_PROVIDER
 
     /** A key is stored for this provider. */
@@ -84,6 +92,15 @@ data class ProviderRow(
 
     /** The stored key can be replaced or removed from here (it is not from the harness's environment). */
     val keyWritable: Boolean get() = credential?.writable != false
+
+    /** A provider with no native key environment variables that authenticates through OAuth alone. */
+    val keylessNativeAuth: Boolean
+        get() = apiKeyEnv == null && nativeAuth != null && nativeAuth.env.isEmpty() && nativeAuth.oauth
+
+    /** Environment variables the route reads natively for credentials, excluding endpoint variables and OAuth tokens. */
+    val nativeAuthEnv: List<String>
+        get() = if (apiKeyEnv != null) emptyList() else nativeAuth?.env.orEmpty()
+            .filter { it !in baseUrlEnv && !it.contains("oauth", ignoreCase = true) }
 
     /** Whether the harness can use this provider for a request as it stands (`providerUsable`). */
     val usable: Boolean
@@ -127,7 +144,10 @@ data class ProviderDirectory(
     val credentialError: String?,
     /** Namespace views by id, kept for the revision a write is fenced on. */
     val namespaces: Map<String, SettingsNamespaceView>,
+    val catalog: ModelCatalog? = null,
+    val catalogError: String? = null,
 ) {
+    val customProtocols by lazy { namespaces[PI_AI]?.profileSchema()?.fields?.get("api").options() }
     /** The providers configured or live: the list the screen leads with. */
     val yours: List<ProviderRow> get() = rows.filter { !it.dormant }
 
@@ -170,6 +190,7 @@ internal fun joinRows(
 ): List<ProviderRow> {
     val live = registered.map { it.id }.toSet()
     val declared = directory.map { it.provider }.toSet()
+    val piFields by lazy { namespaces[PI_AI]?.profileSchema()?.fields?.keys.orEmpty() }
     val entries = directory.map { entry ->
         val ns = namespaces[entry.settingsNs]
         val profile = ns?.value?.at(entry.settingsPath)
@@ -190,9 +211,14 @@ internal fun joinRows(
             credential = null,
             baseUrl = profile.string("baseURL"),
             defaultBaseUrl = entry.defaultBaseURL,
+            baseUrlEnv = entry.baseURLEnv.orEmpty(),
+            nativeAuth = entry.nativeAuth,
             api = profile.string("api"),
             declared = entry.declared == true,
             error = entry.error,
+            adapterNs = if (entry.settingsPath.isEmpty() && providerFamilyOf(entry.settingsNs) == ProviderFamily.Other &&
+                entry.provider != ACCOUNT_PROVIDER && piFields.isNotEmpty() && ns?.profileSchema()?.fields?.keys == piFields
+            ) PI_AI else entry.settingsNs,
         )
     }
     // A live route nothing declares configurable: usable, but there is nothing to edit.
@@ -278,7 +304,12 @@ fun baseUrlLooksValid(draft: String): Boolean {
         value.startsWith("http://", ignoreCase = true) -> value.substring(7)
         else -> return false
     }
-    return rest.isNotEmpty() && !rest.startsWith("/") && rest.none { it.isWhitespace() }
+    if (rest.any { it.isWhitespace() || it.isISOControl() || it in "?#\\@" }) return false
+    val authority = rest.substringBefore('/')
+    val host = if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')
+    if (host.isBlank() || host == "[]" || !authority.startsWith(host)) return false
+    val suffix = authority.removePrefix(host)
+    return suffix.isEmpty() || (suffix.startsWith(':') && suffix.drop(1).toIntOrNull() in 1..65535)
 }
 
 // ------------------------------------------------------------------------------ link rule

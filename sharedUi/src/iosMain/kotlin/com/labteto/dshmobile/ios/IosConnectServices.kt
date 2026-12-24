@@ -172,7 +172,7 @@ internal class IosConnectNetwork(
         } catch (e: IllegalArgumentException) {
             return ProbeOutcome.Other(e.message ?: "not an address")
         }
-        return when (val result = api.sessionCanOpenWorkspacePath()) {
+        return when (val result = api.probeHarness()) {
             is RpcResult.Ok -> ProbeOutcome.Reachable(if (config == null) null else describeHome(api))
             is RpcResult.Err -> probeOutcomeOf(TransportFailures.of(result.error), relay = relay, detail = result.error.message)
         }

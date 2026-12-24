@@ -74,7 +74,17 @@ class EventTypeClassificationTest {
 
         // The legacy set is deliberately outside the harness's current vocabulary, so it is
         // excluded from the reverse check rather than being allowed to hide a stale entry.
-        val stale = (EventClassification.CLASSIFIED - declared - EventClassification.FOLDED_LEGACY).sorted()
+        // Compare each supported checkout against the exact vocabulary it shipped. Keep the
+        // reverse check strict for the current runtime and unknown future versions.
+        val manifest = source.parentFile.parentFile.resolve("package.json")
+        val version = if (manifest.isFile) Regex(""""version"\s*:\s*"([^"]+)"""").find(manifest.readText())?.groupValues?.get(1) else null
+        val since03 = setOf("workspace-root/change", "action-cards/decision")
+        val newer = when (version) {
+            "0.2.0-rc.1" -> since03 + setOf("job/registered", "job/settled", "team/mode", "working-directory/change")
+            "0.2.2-rc.5" -> since03
+            else -> emptySet()
+        }
+        val stale = (EventClassification.CLASSIFIED - declared - EventClassification.FOLDED_LEGACY - newer).sorted()
         assertEquals(
             "this client classifies these and the harness no longer declares them",
             emptyList<String>(), stale,

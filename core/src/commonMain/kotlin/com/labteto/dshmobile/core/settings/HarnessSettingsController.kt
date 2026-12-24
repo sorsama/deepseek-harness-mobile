@@ -3,11 +3,14 @@ package com.labteto.dshmobile.core.settings
 import com.labteto.dshmobile.core.wire.DshApiClient
 import com.labteto.dshmobile.core.wire.RpcError
 import com.labteto.dshmobile.core.wire.RpcResult
+import com.labteto.dshmobile.core.wire.dto.AgentPresetListValue
 import com.labteto.dshmobile.core.wire.dto.CredentialInfo
 import com.labteto.dshmobile.core.wire.dto.ModelCatalog
+import com.labteto.dshmobile.core.wire.dto.PermissionCatalog
 import com.labteto.dshmobile.core.wire.dto.SettingsDescribeValue
 import com.labteto.dshmobile.core.wire.dto.SettingsNamespaceView
 import com.labteto.dshmobile.core.wire.dto.SettingsPathOpView
+import com.labteto.dshmobile.core.wire.dto.WebProviderList
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +38,9 @@ interface HarnessSettingsPort {
     suspend fun setCredential(ref: String, value: String): RpcResult<Unit>
     suspend fun unsetCredential(ref: String): RpcResult<Unit>
     suspend fun modelCatalog(): RpcResult<ModelCatalog>
+    suspend fun webProviders(): RpcResult<WebProviderList> = RpcResult.Err(RpcError("capability-unavailable", "not available"))
+    suspend fun permissionCatalog(): RpcResult<PermissionCatalog> = RpcResult.Err(RpcError("capability-unavailable", "not available"))
+    suspend fun agentPresets(): RpcResult<AgentPresetListValue> = RpcResult.Err(RpcError("capability-unavailable", "not available"))
 }
 
 /** The port over a live harness client. */
@@ -51,6 +57,12 @@ open class DshHarnessSettingsPort(private val api: DshApiClient) : HarnessSettin
     override suspend fun unsetCredential(ref: String) = api.credentialsUnset(ref).unit()
 
     override suspend fun modelCatalog() = api.modelCatalog()
+
+    override suspend fun webProviders() = api.webListProviders()
+
+    override suspend fun permissionCatalog() = api.permissionCatalog()
+
+    override suspend fun agentPresets() = api.agentPresetList()
 
     private fun <T> RpcResult<T>.unit(): RpcResult<Unit> = when (this) {
         is RpcResult.Ok -> RpcResult.Ok(Unit)
@@ -87,6 +99,31 @@ sealed interface CatalogState {
     data class Failed(val failure: SettingsFailure) : CatalogState
 }
 
+/** Registered search and fetch providers from `web/listProviders` (0.3+). */
+sealed interface WebProvidersState {
+    data object Idle : WebProvidersState
+    data object Loading : WebProvidersState
+    data class Ready(val providers: WebProviderList) : WebProvidersState
+    data object Unsupported : WebProvidersState
+    data class Failed(val failure: SettingsFailure) : WebProvidersState
+}
+
+/** Permission presets from `permissionPresets/catalog`, read when the Permissions page opens. */
+sealed interface PermissionCatalogState {
+    data object Idle : PermissionCatalogState
+    data object Loading : PermissionCatalogState
+    data class Ready(val catalog: PermissionCatalog) : PermissionCatalogState
+    data class Failed(val failure: SettingsFailure) : PermissionCatalogState
+}
+
+/** Agent preset roster from `agentPresets/list`, read when the Agent presets page opens. */
+sealed interface AgentPresetsState {
+    data object Idle : AgentPresetsState
+    data object Loading : AgentPresetsState
+    data class Ready(val roster: AgentPresetListValue) : AgentPresetsState
+    data class Failed(val failure: SettingsFailure) : AgentPresetsState
+}
+
 /** One thing worth saying once, then forgetting. */
 sealed interface SettingsNotice {
     data object KeySaved : SettingsNotice
@@ -116,6 +153,9 @@ data class HarnessSettingsState(
     val credentialWork: Set<String> = emptySet(),
     val credentialFailures: Map<String, FieldFailure> = emptyMap(),
     val catalog: CatalogState = CatalogState.Idle,
+    val webProviders: WebProvidersState = WebProvidersState.Idle,
+    val permissionCatalog: PermissionCatalogState = PermissionCatalogState.Idle,
+    val agentPresets: AgentPresetsState = AgentPresetsState.Idle,
     val notice: SettingsNotice? = null,
 ) {
     /** The pages this harness offers. */
@@ -150,6 +190,9 @@ class HarnessSettingsController(
     private val locks = HashMap<String, Mutex>()
     private var loading: Job? = null
     private var catalogJob: Job? = null
+    private var webProvidersJob: Job? = null
+    private var permissionCatalogJob: Job? = null
+    private var agentPresetsJob: Job? = null
     private val serial = atomic(0L)
 
     private fun lockFor(ns: String): Mutex = locks.getOrPut(ns) { Mutex() }
@@ -170,6 +213,9 @@ class HarnessSettingsController(
                 // A page that showed the model list reads it again with everything else: a key saved
                 // since (here or on the Models page) is what makes models appear.
                 if (_state.value.catalog !is CatalogState.Idle) loadCatalog()
+                if (_state.value.webProviders !is WebProvidersState.Idle) loadWebProviders()
+                if (_state.value.permissionCatalog !is PermissionCatalogState.Idle) loadPermissionCatalog()
+                if (_state.value.agentPresets !is AgentPresetsState.Idle) loadAgentPresets()
             }
             is RpcResult.Err -> {
                 val failure = result.error.toSettingsFailure()
@@ -229,7 +275,7 @@ class HarnessSettingsController(
         val secret = (value as? JsonPrimitive)?.contentOrNull?.takeIf { field.kind is FieldKind.Secret }
         write(
             field.ns,
-            listOf(SettingsPathOpView.Set(listOf(field.key), value)),
+            listOf(SettingsPathOpView.Set(field.path, value)),
             mapOf(field.id to if (secret != null) JsonNull else value),
             secret = secret,
         )
@@ -237,7 +283,7 @@ class HarnessSettingsController(
 
     /** Clear one field's override, so it goes back to the deployment's value. */
     fun reset(field: SettingsField) =
-        write(field.ns, listOf(SettingsPathOpView.Unset(listOf(field.key))), mapOf(field.id to null))
+        write(field.ns, listOf(SettingsPathOpView.Unset(field.path)), mapOf(field.id to null))
 
     /**
      * Clear the override of every one of [keys] that carries one, in one write: a control that is
@@ -344,6 +390,63 @@ class HarnessSettingsController(
                 is RpcResult.Ok -> _state.update { it.copy(catalog = CatalogState.Ready(result.value)) }
                 is RpcResult.Err -> _state.update {
                     if (it.catalog is CatalogState.Ready) it else it.copy(catalog = CatalogState.Failed(result.error.toSettingsFailure()))
+                }
+            }
+        }
+    }
+
+    /** Read registered search and fetch providers (`web/listProviders`, 0.3+). Older hosts answer Unsupported. */
+    fun loadWebProviders() {
+        if (webProvidersJob?.isActive == true) return
+        if (_state.value.webProviders !is WebProvidersState.Ready) {
+            _state.update { it.copy(webProviders = WebProvidersState.Loading) }
+        }
+        webProvidersJob = scope.launch {
+            when (val result = attempt { port.webProviders() }) {
+                is RpcResult.Ok -> _state.update { it.copy(webProviders = WebProvidersState.Ready(result.value)) }
+                is RpcResult.Err -> {
+                    val failure = result.error.toSettingsFailure()
+                    _state.update { current ->
+                        when {
+                            failure == SettingsFailure.Unavailable -> current.copy(webProviders = WebProvidersState.Unsupported)
+                            current.webProviders is WebProvidersState.Ready -> current
+                            else -> current.copy(webProviders = WebProvidersState.Failed(failure))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Read the permission presets catalog (`permissionPresets/catalog`) for the Permissions page. */
+    fun loadPermissionCatalog() {
+        if (permissionCatalogJob?.isActive == true) return
+        if (_state.value.permissionCatalog !is PermissionCatalogState.Ready) {
+            _state.update { it.copy(permissionCatalog = PermissionCatalogState.Loading) }
+        }
+        permissionCatalogJob = scope.launch {
+            when (val result = attempt { port.permissionCatalog() }) {
+                is RpcResult.Ok -> _state.update { it.copy(permissionCatalog = PermissionCatalogState.Ready(result.value)) }
+                is RpcResult.Err -> _state.update {
+                    if (it.permissionCatalog is PermissionCatalogState.Ready) it
+                    else it.copy(permissionCatalog = PermissionCatalogState.Failed(result.error.toSettingsFailure()))
+                }
+            }
+        }
+    }
+
+    /** Read the agent preset roster (`agentPresets/list`) for the Agent presets page. */
+    fun loadAgentPresets() {
+        if (agentPresetsJob?.isActive == true) return
+        if (_state.value.agentPresets !is AgentPresetsState.Ready) {
+            _state.update { it.copy(agentPresets = AgentPresetsState.Loading) }
+        }
+        agentPresetsJob = scope.launch {
+            when (val result = attempt { port.agentPresets() }) {
+                is RpcResult.Ok -> _state.update { it.copy(agentPresets = AgentPresetsState.Ready(result.value)) }
+                is RpcResult.Err -> _state.update {
+                    if (it.agentPresets is AgentPresetsState.Ready) it
+                    else it.copy(agentPresets = AgentPresetsState.Failed(result.error.toSettingsFailure()))
                 }
             }
         }

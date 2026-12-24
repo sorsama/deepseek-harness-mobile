@@ -82,7 +82,7 @@ internal fun knownFieldText(ns: String, key: String): FieldText? = when {
  * description the plugin sent. Addresses and paths are not guessed at; only what the schema says counts.
  */
 internal fun fallbackFieldText(field: SettingsField): FieldText =
-    FieldText(label = humanizeSettingsName(field.key))
+    FieldText(label = humanizeSettingsName(field.leafKey))
 
 @StringRes
 internal fun pageTitleRes(page: SettingsPage): Int? = when (page) {
@@ -91,6 +91,8 @@ internal fun pageTitleRes(page: SettingsPage): Int? = when (page) {
     SettingsPage.Subagents -> R.string.hs_page_subagents
     SettingsPage.AgentLoop -> R.string.hs_page_agent_loop
     SettingsPage.SessionLog -> R.string.hs_page_session_log
+    SettingsPage.Permissions -> R.string.hs_page_permissions
+    SettingsPage.AgentPresets -> R.string.hs_page_agent_presets
     SettingsPage.Account -> R.string.acct_title
     is SettingsPage.Generic -> null
 }
@@ -102,6 +104,8 @@ internal fun pageSummaryRes(page: SettingsPage): Int? = when (page) {
     SettingsPage.Subagents -> R.string.hs_page_subagents_desc
     SettingsPage.AgentLoop -> R.string.hs_page_agent_loop_desc
     SettingsPage.SessionLog -> R.string.hs_page_session_log_desc
+    SettingsPage.Permissions -> R.string.hs_page_permissions_desc
+    SettingsPage.AgentPresets -> R.string.hs_page_agent_presets_desc
     SettingsPage.Account -> R.string.acct_summary
     is SettingsPage.Generic -> null
 }

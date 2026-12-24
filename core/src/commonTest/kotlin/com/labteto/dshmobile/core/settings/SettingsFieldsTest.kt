@@ -162,9 +162,9 @@ class SettingsFieldsTest {
     @Test
     fun `the generic form covers every field type the app edits`() {
         val byKey = settingsFields(syntheticRow()).associateBy { it.key }
-        // Hidden fields are never listed.
+        // Hidden fields are never listed; nested objects flatten to dot-separated paths.
         assertFalse("secretHidden" in byKey)
-        assertEquals(listOf("ratio", "label", "enabledFlag", "mode", "tags", "token", "nested", "weird", "pinned", "slug"), byKey.keys.toList())
+        assertEquals(listOf("ratio", "label", "enabledFlag", "mode", "tags", "token", "nested.a", "weird", "pinned", "slug"), byKey.keys.toList())
 
         val ratio = assertIs<FieldKind.Number>(byKey.getValue("ratio").kind)
         assertEquals(0.0, ratio.min)
@@ -192,17 +192,94 @@ class SettingsFieldsTest {
         assertTrue(byKey.getValue("token").secretSet)
 
         assertIs<FieldKind.Text>(byKey.getValue("slug").kind)
+
+        val nested = byKey.getValue("nested.a")
+        assertIs<FieldKind.Text>(nested.kind)
+        assertEquals(listOf("nested", "a"), nested.path)
+        assertEquals("Nested", nested.group)
+        assertEquals("a", nested.leafKey)
+        assertEquals(JsonPrimitive("z"), nested.value)
     }
 
     @Test
     fun `types the app cannot edit are shown read only with their value instead of dropped`() {
         val byKey = settingsFields(syntheticRow()).associateBy { it.key }
-        assertEquals(FieldKind.ReadOnly("object"), byKey.getValue("nested").kind)
         assertEquals(FieldKind.ReadOnly("tuple"), byKey.getValue("weird").kind)
         // A field the plugin marks disabled is displayed, not edited.
         assertEquals(FieldKind.ReadOnly("string"), byKey.getValue("pinned").kind)
         assertEquals(JsonPrimitive("fixed"), byKey.getValue("pinned").value)
-        assertEquals(obj("a" to str("z")), byKey.getValue("nested").value)
+        // An empty or disabled object stays read-only instead of flattening away.
+        val emptyNestedRow = SettingsNamespaceView(
+            ns = "plugin-obj",
+            schema = obj(
+                "uid" to num(3),
+                "refs" to obj(
+                    "1" to obj("type" to str("object"), "meta" to obj(), "dict" to obj()),
+                    "2" to obj("type" to str("object"), "meta" to obj("disabled" to JsonPrimitive(true)), "dict" to obj("x" to num(1))),
+                    "3" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("empty" to num(1), "locked" to num(2))),
+                ),
+            ),
+            value = obj("empty" to obj(), "locked" to obj("x" to obj())),
+            revision = 0,
+        )
+        val nestedKinds = settingsFields(emptyNestedRow).associate { it.key to it.kind }
+        assertEquals(FieldKind.ReadOnly("object"), nestedKinds.getValue("empty"))
+        assertEquals(FieldKind.ReadOnly("object"), nestedKinds.getValue("locked"))
+    }
+
+    @Test
+    fun `nested overrides check leaf presence and nested secret paths are recognized`() {
+        val row = SettingsNamespaceView(
+            ns = "connection",
+            schema = obj(
+                "uid" to num(4),
+                "refs" to obj(
+                    "1" to obj("type" to str("number"), "meta" to obj("min" to num(100), "default" to num(500))),
+                    "2" to obj("type" to str("string"), "meta" to obj()),
+                    "3" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("backoffBaseMs" to num(1), "token" to num(2))),
+                    "4" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("recovery" to num(3))),
+                ),
+            ),
+            value = obj("recovery" to obj("backoffBaseMs" to num(500))),
+            base = obj("recovery" to obj("backoffBaseMs" to num(500))),
+            user = obj("recovery" to obj()),
+            secrets = listOf(com.labteto.dshmobile.core.wire.dto.SettingsSecretView(listOf("recovery", "token"), set = true)),
+            revision = 1,
+        )
+        val cleared = settingsFields(row).associateBy { it.key }
+        val backoff = cleared.getValue("recovery.backoffBaseMs")
+        assertEquals(listOf("recovery", "backoffBaseMs"), backoff.path)
+        assertEquals("Recovery", backoff.group)
+        assertEquals("backoffBaseMs", backoff.leafKey)
+        assertFalse(backoff.overridden)
+        val token = cleared.getValue("recovery.token")
+        assertEquals(FieldKind.Secret, token.kind)
+        assertTrue(token.secretSet)
+
+        val overridden = settingsFields(row.copy(user = obj("recovery" to obj("backoffBaseMs" to num(800))))).associateBy { it.key }
+        assertTrue(overridden.getValue("recovery.backoffBaseMs").overridden)
+    }
+
+    @Test
+    fun `a union of literals with null becomes a nullable choice`() {
+        val row = SettingsNamespaceView(
+            ns = "plugin-null",
+            schema = obj(
+                "uid" to num(5),
+                "refs" to obj(
+                    "1" to obj("type" to str("const"), "meta" to obj(), "value" to str("auto")),
+                    "2" to obj("type" to str("const"), "meta" to obj(), "value" to str("manual")),
+                    "3" to obj("type" to str("const"), "meta" to obj(), "value" to JsonNull),
+                    "4" to obj("type" to str("union"), "meta" to obj(), "list" to kotlinx.serialization.json.JsonArray(listOf(num(1), num(2), num(3)))),
+                    "5" to obj("type" to str("object"), "meta" to obj(), "dict" to obj("mode" to num(4))),
+                ),
+            ),
+            value = obj("mode" to JsonNull),
+            revision = 0,
+        )
+        val choice = assertIs<FieldKind.Choice>(settingsFields(row).single().kind)
+        assertTrue(choice.nullable)
+        assertEquals(listOf("auto", "manual"), choice.options.map { it.value.content })
     }
 
     @Test

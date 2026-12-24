@@ -46,6 +46,7 @@ class ModelSetupMonitor @Inject constructor(
     private val connection: ConnectionManager,
     private val clientFactory: HarnessClientFactory,
     private val hostsStore: HostsStore,
+    private val sessions: com.labteto.dshmobile.data.SessionStore,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -119,6 +120,7 @@ class ModelSetupMonitor @Inject constructor(
      * answers stay on screen until the new ones land, rather than flashing back to "not known".
      */
     fun changed() {
+        scope.launch { sessions.refreshModels() }
         refreshConnected()
         val ports = _builtIn.value.keys
         if (ports.isNotEmpty()) scope.launch { ports.forEach { probeBuiltIn(it) } }

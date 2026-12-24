@@ -282,6 +282,17 @@ fun ModelsSettingsRow(viewModel: ModelSetupViewModel = hiltViewModel()) {
     }
 }
 
+/** Keep provider management reachable when a usable model is already selected. */
+@Composable
+fun ManageModelsEntry(onOpened: () -> Unit, viewModel: ModelSetupViewModel = hiltViewModel()) {
+    com.labteto.dshmobile.ui.components.DsButton(
+        stringResource(R.string.models_keys_title),
+        onClick = { onOpened(); viewModel.monitor.open(ModelsRequest.Connected) },
+        variant = com.labteto.dshmobile.ui.components.DsButtonVariant.Ghost,
+        size = com.labteto.dshmobile.ui.components.DsButtonSize.Small,
+    )
+}
+
 /** In the model picker, when it has nothing to offer: why, and the way to fix it. */
 @Composable
 fun ModelsPickerEntry(onOpened: () -> Unit = {}, viewModel: ModelSetupViewModel = hiltViewModel()) {

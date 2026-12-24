@@ -1,7 +1,9 @@
 package com.labteto.dshmobile.ui.screens.harnesssettings
 
 import com.labteto.dshmobile.R
+import com.labteto.dshmobile.core.settings.FieldKind
 import com.labteto.dshmobile.core.settings.FieldTraits
+import com.labteto.dshmobile.core.settings.SettingsField
 import com.labteto.dshmobile.core.settings.SettingsNamespaces
 import com.labteto.dshmobile.core.settings.SettingsPage
 import org.junit.Assert.assertEquals
@@ -75,7 +77,16 @@ class HarnessSettingsTextTest {
 
     @Test
     fun `the page names and one line summaries are the app's own for the known pages`() {
-        val known = listOf(SettingsPage.Account, SettingsPage.WebSearch, SettingsPage.Shell, SettingsPage.Subagents, SettingsPage.AgentLoop, SettingsPage.SessionLog)
+        val known = listOf(
+            SettingsPage.Account,
+            SettingsPage.WebSearch,
+            SettingsPage.Shell,
+            SettingsPage.Subagents,
+            SettingsPage.AgentLoop,
+            SettingsPage.Permissions,
+            SettingsPage.AgentPresets,
+            SettingsPage.SessionLog,
+        )
         known.forEach {
             assertNotNull(it.key, pageTitleRes(it))
             assertNotNull(it.key, pageSummaryRes(it))
@@ -86,6 +97,25 @@ class HarnessSettingsTextTest {
         assertNull(pageSummaryRes(SettingsPage.Generic("plugin-x")))
         assertEquals("Plugin x", genericPageTitle(SettingsPage.Generic("plugin-x")))
         assertEquals("Web search deepseek", genericPageTitle(SettingsPage.Generic("web-search-deepseek")))
+    }
+
+    @Test
+    fun `nested generic fields label themselves from their leaf key`() {
+        val field = SettingsField(
+            ns = "connection",
+            key = "recovery.backoffBaseMs",
+            path = listOf("recovery", "backoffBaseMs"),
+            kind = FieldKind.Number(min = 100.0, max = null, step = null),
+            value = null,
+            baseValue = null,
+            overridden = false,
+            secretSet = false,
+            required = false,
+            description = "Base delay",
+        )
+        val text = fallbackFieldText(field)
+        assertEquals("Backoff base ms", text.label)
+        assertNull(text.hint)
     }
 
     @Test

@@ -62,6 +62,21 @@ class ModelCatalogPathTest {
         fun envelope(path: String): JsonObject = WireJson.parseToJsonElement(bodies[paths.indexOf(path)]).jsonObject
     }
 
+    @Test fun `reachability uses session list after the desktop opener was removed`() = runTest {
+        val host = Host(mapOf(
+            "/api/session/canOpenWorkspacePath" to { notFound() },
+            "/api/session/list" to { body -> ok(rpcId(body), """{"ok":true,"value":{"items":[]}}""") },
+        ))
+        assertEquals(RpcResult.Ok(Unit), DshApiClient(host).probeHarness())
+        assertEquals(listOf("/api/session/canOpenWorkspacePath", "/api/session/list"), host.paths)
+    }
+
+    @Test fun `a refused probe never falls back to reading sessions`() = runTest {
+        val host = Host(mapOf("/api/session/canOpenWorkspacePath" to { throw RpcTransportException(401, "HTTP 401: Unauthorized") }))
+        assertEquals("unauthenticated", (DshApiClient(host).probeHarness() as RpcResult.Err).error.code)
+        assertEquals(listOf("/api/session/canOpenWorkspacePath"), host.paths)
+    }
+
     @Test fun `a 0-2-3 host serves the catalog from models catalog`() = runTest {
         val host = Host(mapOf(
             "/api/models/catalog" to { body -> ok(rpcId(body), alpha4Catalog) },

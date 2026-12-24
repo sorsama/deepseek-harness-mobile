@@ -347,6 +347,24 @@ private fun ChoiceField(
     Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
         FieldHeader(label, field.overridden)
         hint?.let { Text(it, style = DsType.small13, color = DsTheme.colors.labelTertiary) }
+        if (kind.nullable) {
+            val noneSelected = shown == null || shown is JsonNull
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = DsSpacing.touchTarget)
+                    .selectable(selected = noneSelected, enabled = writable, role = Role.RadioButton) {
+                        if (!noneSelected) {
+                            (field.draftFromChoice(JsonNull) as? DraftResult.Write)?.let { onSet(it.value) }
+                        }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = noneSelected, onClick = null, enabled = writable, colors = radioColors())
+                Spacer(Modifier.width(DsSpacing.medium))
+                Text(stringResource(R.string.hs_choice_none), style = DsType.std14, color = DsTheme.colors.labelPrimary, modifier = Modifier.weight(1f))
+            }
+        }
         kind.options.forEach { option ->
             val selected = valuesEquivalent(option.value, shown)
             Row(

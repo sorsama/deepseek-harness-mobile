@@ -390,6 +390,16 @@ class DshApiClient(
     suspend fun sessionCanOpenWorkspacePath(): RpcResult<Boolean> =
         call("session/canOpenWorkspacePath", JsonObject(emptyMap()), Boolean.serializer())
 
+    /** Preserve the lightweight legacy probe. Harness 0.3 removed the desktop opener. */
+    suspend fun probeHarness(): RpcResult<Unit> {
+        val legacy = sessionCanOpenWorkspacePath()
+        val response = if (legacy is RpcResult.Err && legacy.error.code == "capability-unavailable") sessionList() else legacy
+        return when (response) {
+            is RpcResult.Ok -> RpcResult.Ok(Unit)
+            is RpcResult.Err -> response
+        }
+    }
+
     // ------------------------------------------------------------------ sessions
 
     /**
@@ -736,6 +746,10 @@ class DshApiClient(
                 if (expectedRevision != null) put("expectedRevision", JsonPrimitive(expectedRevision))
             },
         )
+
+    /** `web/listProviders` — lists the search and fetch providers registered with the web service (0.3+). */
+    suspend fun webListProviders(): RpcResult<com.labteto.dshmobile.core.wire.dto.WebProviderList> =
+        callEmpty("web/listProviders")
 
     // ------------------------------------------------------------------ credentials
 

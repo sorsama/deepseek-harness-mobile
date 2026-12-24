@@ -215,7 +215,12 @@ class SettingsDraftsTest {
         val mode = settingsFields(syntheticRow()).single { it.key == "mode" }
         assertEquals(DraftResult.Write(JsonPrimitive("slow")), mode.draftFromChoice(JsonPrimitive("slow")))
         assertEquals(invalid(FieldProblem.NotAnOption), mode.draftFromChoice(JsonPrimitive("medium")))
+        assertEquals(invalid(FieldProblem.NotAnOption), mode.draftFromChoice(JsonNull))
         assertEquals(invalid(FieldProblem.NotAnOption), label.draftFromChoice(JsonPrimitive("a")))
+
+        val nullableMode = mode.copy(kind = (mode.kind as FieldKind.Choice).copy(nullable = true))
+        assertEquals(DraftResult.Write(JsonNull), nullableMode.draftFromChoice(JsonNull))
+        assertEquals(DraftResult.Write(JsonPrimitive("fast")), nullableMode.draftFromChoice(JsonPrimitive("fast")))
     }
 
     @Test
