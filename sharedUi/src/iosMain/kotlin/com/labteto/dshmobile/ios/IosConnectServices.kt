@@ -62,8 +62,9 @@ import platform.Foundation.NSProcessInfo
  * Darwin HTTP client for probes and sign-in, the Darwin mux socket for the live connection,
  * NSUserDefaults and the Keychain for what is remembered (IosConnectStore.kt, IosKeychain.kt).
  *
- * They are the same sequences the Android adapters run over OkHttp: one unary `session/canOpenWorkspacePath`
- * call decides what answered, then `ConnectionLoop` opens the mux and reads the ready frame.
+ * They are the same sequences the Android adapters run over OkHttp: `probeHarness` (`desktopFiles/canOpen`,
+ * falling back on 404 to `session/canOpenWorkspacePath` and then `session/list`) decides what answered, then
+ * `ConnectionLoop` opens the mux and reads the ready frame.
  */
 
 /** What the iOS Connect screen offers today; see [ConnectFeatures]. */
@@ -118,10 +119,11 @@ internal class IosConnectNetwork(
 ) : ConnectNetwork {
 
     /**
-     * One unary call, `session/canOpenWorkspacePath`, which is what the Android probe asks too: no arguments, served
-     * by every harness, and its failures arrive classified (refused, timeout, DNS, 403 for the `Host` fence, 401 for
-     * no browser session, not a harness, TLS). [preflight] is Android's raw-socket check that separates a drop from a
-     * refusal; `NSURLSession` reports the two apart by itself, so it is not made here.
+     * Reachability probe via `DshApiClient.probeHarness` (`desktopFiles/canOpen`, with 404-only fallback to
+     * `session/canOpenWorkspacePath` and `session/list`), matching Android's probe. Failures arrive classified
+     * (refused, timeout, DNS, 403 for the `Host` fence, 401 for no browser session, not a harness, TLS).
+     * [preflight] is Android's raw-socket check that separates a drop from a refusal; `NSURLSession` reports the
+     * two apart by itself, so it is not made here.
      */
     override suspend fun probeOutcome(
         host: String,

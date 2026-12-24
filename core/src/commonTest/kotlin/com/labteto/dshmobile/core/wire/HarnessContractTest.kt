@@ -73,6 +73,8 @@ class HarnessContractTest {
     @Test
     fun aHarnessAnswersTheReachabilityProbe() = test { client ->
         val api = DshApiClient(client.rpc(rig.plainUrl))
+        assertEquals(RpcResult.Ok(Unit), api.probeHarness())
+        assertEquals(RpcResult.Ok(true), api.canOpenWorkspacePath())
         assertEquals(RpcResult.Ok(true), api.sessionCanOpenWorkspacePath())
     }
 

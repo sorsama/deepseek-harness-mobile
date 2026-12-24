@@ -89,6 +89,20 @@ data class HostCreateDirectoryValue(
 )
 
 /**
+ * Request of `desktopFiles/open` (harness 0.2.3-alpha.3 and later).
+ *
+ * Native file actions left the `session` Remote namespace for `desktopFiles` on the
+ * `workspace-files` plugin: the path is already resolved to a Host filesystem path and is
+ * verified through the composed filesystem rather than taking a `sessionId`.
+ */
+@Serializable
+data class DesktopFileOpenRequest(
+    @SerialName("path") val path: String,
+    @SerialName("action") val action: String? = null,
+    @SerialName("application") val application: String? = null,
+)
+
+/**
  * Named arguments of `session/openWorkspacePath`.
  *
  * This replaces `host.openPath`, and the move is not only a rename: the path is now resolved
@@ -101,7 +115,7 @@ data class SessionOpenWorkspacePathRequest(
     @SerialName("path") val path: String,
 )
 
-/** Value of `session/openWorkspacePath`. */
+/** Value of `desktopFiles/open` and `session/openWorkspacePath`. */
 @Serializable
 data class HostOpenPathValue(
     @SerialName("opened") val opened: Boolean = true,

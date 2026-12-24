@@ -529,7 +529,7 @@ engine and planner, and every other screen.
 | Port | Android | iOS |
 |---|---|---|
 | `ConnectStore`: remembered harnesses and the Connect settings | `HostsStore` through `AndroidConnectStore` (Preferences DataStore, unchanged) | `UserDefaultsConnectStore`: `NSUserDefaults`, the same `HostConfig` JSON |
-| `ConnectNetwork`: probe, sweep, relay browse, subnet | `DiscoveryEngine` and `MdnsDiscovery` | the Darwin client: one `session/canOpenWorkspacePath` call, classified; no sweep, no browse |
+| `ConnectNetwork`: probe, sweep, relay browse, subnet | `DiscoveryEngine` and `MdnsDiscovery` | the Darwin client: `probeHarness` (`desktopFiles/canOpen`, with 404 fallback to `session/canOpenWorkspacePath` / `session/list`), classified; no sweep, no browse |
 | `ConnectionLink`: the live connection | `ConnectionManager` | `IosConnectionLink`: `ConnectionLoop` over `DarwinMuxSocket` (both are a `HarnessConnection`, below) |
 | `HarnessSignIn`: launch token to browser session | `HarnessSessionStore` | `IosHarnessSignIn`: the exchange over `NSURLSession`; the session goes to the **Keychain** |
 | `LoopbackHarness`: the harness on this device | `TermuxLoopbackHarness` | none (`NoLoopbackHarness`) |
@@ -722,9 +722,9 @@ address field takes a bare host, `host:port`, an `http(s)://` URL with a reverse
 the default port is 3080 (the Android app's `parseHostInput`, which is the same code). A connect is the Android app's
 own sequence, over the Darwin client:
 
-1. one unary `session/canOpenWorkspacePath` call, which is what `DiscoveryEngine.probe` asks. Every
-   harness serves it and its failures arrive classified: refused, timeout, DNS, 403 (the `Host` fence),
-   401 (no browser session), not a harness, TLS;
+1. `probeHarness` (`desktopFiles/canOpen` on harness 0.3+, falling back on 404 to `session/canOpenWorkspacePath`
+   and `session/list`), which is what `DiscoveryEngine.probeOutcome` asks. Its failures arrive classified:
+   refused, timeout, DNS, 403 (the `Host` fence), 401 (no browser session), not a harness, TLS;
 2. the readiness handshake through `ConnectionLoop`: open `/api/remote.mux`, open `$events`, read `ready`.
 
 A harness that answers 401 is remembered, and the connection-lost surface offers **Sign in**: the launch token (or the

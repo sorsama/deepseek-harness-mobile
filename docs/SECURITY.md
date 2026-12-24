@@ -534,7 +534,8 @@ with one exception:
 - **The Browser tab** loads the pages you type or tap, and whatever those pages
   load, directly from the phone (see **The workspace Browser tab**).
 - **Scanning** probes only your own device's IPv4 /24 — with a TCP connect
-  followed by one argument-free `session/canOpenWorkspacePath` call in
+  followed by a reachability probe (`desktopFiles/canOpen`, falling back on 404
+  to `session/canOpenWorkspacePath` and `session/list`) in
   local-network mode, or by `/relay/health` in relay mode. Relay mode browses mDNS `_dsh._tcp` first and only sweeps if that
   finds nothing.
 

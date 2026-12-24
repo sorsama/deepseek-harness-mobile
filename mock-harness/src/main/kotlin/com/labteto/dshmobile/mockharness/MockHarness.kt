@@ -125,6 +125,7 @@ class MockHarness(
     private val binaryHandlers = ConcurrentHashMap<String, (JsonElement) -> Pair<JsonElement, ByteArray>>()
     private val failHandlers = ConcurrentHashMap<String, (JsonElement) -> RpcErrorData>()
     private val asyncHandlers = ConcurrentHashMap<String, suspend (JsonElement) -> JsonElement>()
+    private val notFoundMethods = ConcurrentHashMap.newKeySet<String>()
     private val pendingQuestions = ConcurrentHashMap<String, PendingQuestion>()
 
     /**
@@ -173,8 +174,18 @@ class MockHarness(
     private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
 
     init {
-        // The probe every reachability check makes: no arguments, and every deployment composes
-        // the Session Controller that serves it.
+        // Desktop file-opener reachability probes: `desktopFiles/canOpen` from harness 0.2.3-alpha.3
+        // (0.3+) and `session/canOpenWorkspacePath` through 0.2.2. Tests that model one generation
+        // exclusively call [onNotFound] on the other to produce the real gateway HTTP 404.
+        on("desktopFiles/canOpen") { JsonPrimitive(true) }
+        requestRemote(
+            "desktopFiles",
+            "open",
+            required = setOf("path"),
+            optional = setOf("action", "application"),
+        ) {
+            buildJsonObject { put("opened", true) }
+        }
         on("session/canOpenWorkspacePath") { JsonPrimitive(true) }
         // The one thing a host publishes that a probe cannot read from the ready frame: its home. A client that
         // names a host (a Recent card) asks for it with one directory listing, and a harness that does not answer
@@ -462,9 +473,11 @@ class MockHarness(
      * to the `ok` value of the response. Replaces any previous handler for the method.
      */
     fun on(method: String, handler: (JsonElement) -> JsonElement) {
+        notFoundMethods.remove(method)
         okHandlers[method] = handler
         failHandlers.remove(method)
         asyncHandlers.remove(method)
+        binaryHandlers.remove(method)
     }
 
     /**
@@ -472,9 +485,11 @@ class MockHarness(
      * `ok: false` error of the response. Replaces any previous handler for the method.
      */
     fun onFail(method: String, handler: (JsonElement) -> RpcErrorData) {
+        notFoundMethods.remove(method)
         failHandlers[method] = handler
         okHandlers.remove(method)
         asyncHandlers.remove(method)
+        binaryHandlers.remove(method)
     }
 
     /**
@@ -482,9 +497,24 @@ class MockHarness(
      * Replaces any previous handler for the method.
      */
     fun sessionHistory(method: String, handler: suspend (JsonElement) -> JsonElement) {
+        notFoundMethods.remove(method)
         asyncHandlers[method] = handler
         okHandlers.remove(method)
         failHandlers.remove(method)
+        binaryHandlers.remove(method)
+    }
+
+    /**
+     * Answer `POST /api/<method>` with HTTP 404 `not found`, as the real gateway carrier does when
+     * no route claims that endpoint (e.g. `session/canOpenWorkspacePath` on harness 0.3, or
+     * `desktopFiles/canOpen` on harness 0.2.2).
+     */
+    fun onNotFound(method: String) {
+        okHandlers.remove(method)
+        binaryHandlers.remove(method)
+        failHandlers.remove(method)
+        asyncHandlers.remove(method)
+        notFoundMethods.add(method)
     }
 
     /**
@@ -517,7 +547,9 @@ class MockHarness(
         handler: (JsonObject) -> JsonElement,
     ) {
         val endpoint = "$namespace/$method"
+        notFoundMethods.remove(endpoint)
         okHandlers.remove(endpoint)
+        binaryHandlers.remove(endpoint)
         asyncHandlers.remove(endpoint)
         failHandlers.remove(endpoint)
         okHandlers[endpoint] = { payload ->
@@ -589,6 +621,7 @@ class MockHarness(
         handler: (JsonObject) -> Pair<JsonElement, ByteArray>,
     ) {
         val endpoint = "$namespace/$method"
+        notFoundMethods.remove(endpoint)
         okHandlers.remove(endpoint)
         asyncHandlers.remove(endpoint)
         failHandlers.remove(endpoint)
@@ -904,6 +937,10 @@ class MockHarness(
             return
         }
         val pathMethod = pathMethodOverride ?: parameters["method"] ?: ""
+        if (pathMethod in notFoundMethods) {
+            respondText("not found", status = HttpStatusCode.NotFound)
+            return
+        }
         val body = runCatching { receiveText() }.getOrDefault("")
         val envelope = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
         val rpcId = (envelope?.get("rpcId") as? JsonPrimitive)?.contentOrNull

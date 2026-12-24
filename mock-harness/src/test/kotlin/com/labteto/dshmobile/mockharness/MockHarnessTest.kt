@@ -53,18 +53,42 @@ class MockHarnessTest {
     @Test
     fun theProbeCallAnswers() {
         // `host.describe` is gone. What a reachability probe calls now is an argument-free
-        // Session Controller method, and what it proves is only that the endpoint speaks the
+        // desktop-opener method (`desktopFiles/canOpen` from 0.2.3-alpha.3 / 0.3+, or the legacy
+        // `session/canOpenWorkspacePath` through 0.2.2), proving only that the endpoint speaks the
         // protocol — the host facts come from the ready frame instead.
-        val response = post(
-            "/api/session/canOpenWorkspacePath",
-            envelope("session/canOpenWorkspacePath"),
+        for (method in listOf("desktopFiles/canOpen", "session/canOpenWorkspacePath")) {
+            val response = post("/api/$method", envelope(method))
+            assertEquals(200, response.statusCode())
+            val body = Json.parseToJsonElement(response.body()).jsonObject
+            assertEquals("server-response", body["type"]!!.jsonPrimitive.content)
+            val result = body["result"]!!.jsonObject
+            assertTrue("$method ok", result["ok"]!!.jsonPrimitive.boolean)
+            assertTrue("$method value", result["value"]!!.jsonPrimitive.boolean)
+        }
+    }
+
+    @Test
+    fun desktopFilesOpenAndNotFoundRoutesMatchGatewayBehaviour() {
+        val opened = post(
+            "/api/desktopFiles/open",
+            envelope("desktopFiles/open", """{"args":{"request":{"path":"/tmp/readme.md"}}}"""),
         )
-        assertEquals(200, response.statusCode())
-        val body = Json.parseToJsonElement(response.body()).jsonObject
-        assertEquals("server-response", body["type"]!!.jsonPrimitive.content)
-        val result = body["result"]!!.jsonObject
-        assertTrue(result["ok"]!!.jsonPrimitive.boolean)
-        assertTrue(result["value"]!!.jsonPrimitive.boolean)
+        assertEquals(200, opened.statusCode())
+        val openedResult = Json.parseToJsonElement(opened.body()).jsonObject["result"]!!.jsonObject
+        assertTrue(openedResult["ok"]!!.jsonPrimitive.boolean)
+        assertTrue(openedResult["value"]!!.jsonObject["opened"]!!.jsonPrimitive.boolean)
+
+        // Marking a method absent yields a plain carrier 404, as the real gateway does for a
+        // removed or uncomposed Remote; re-registering restores 200.
+        harness.onNotFound("session/canOpenWorkspacePath")
+        try {
+            val missing = post("/api/session/canOpenWorkspacePath", envelope("session/canOpenWorkspacePath"))
+            assertEquals(404, missing.statusCode())
+        } finally {
+            harness.on("session/canOpenWorkspacePath") { Json.parseToJsonElement("true") }
+        }
+        val restored = post("/api/session/canOpenWorkspacePath", envelope("session/canOpenWorkspacePath"))
+        assertEquals(200, restored.statusCode())
     }
 
     @Test

@@ -57,6 +57,10 @@ class HandshakeConformanceTest {
     @Test
     fun `a launch token opens the api`() = runBlocking {
         assertTrue("the cookie should be a dsh-auth session", client.cookie.startsWith("dsh-auth-"))
+        when (val result = client.api.probeHarness()) {
+            is RpcResult.Ok -> Unit
+            is RpcResult.Err -> error("authenticated probeHarness failed: ${result.error}")
+        }
         when (val result = client.api.sessionList()) {
             is RpcResult.Ok -> Unit
             is RpcResult.Err -> error("authenticated session/list failed: ${result.error}")
@@ -79,12 +83,17 @@ class HandshakeConformanceTest {
     /** Without a session the harness answers 401, which the client reads as a missing session. */
     @Test
     fun `an unauthenticated call is unauthenticated, not a broken connection`() = runBlocking {
-        when (val result = client.anonymous().sessionList()) {
-            is RpcResult.Ok -> error("the harness answered an unauthenticated call")
-            is RpcResult.Err -> {
-                assertEquals("unauthenticated", result.error.code)
-                assertEquals(TransportFailure.UNAUTHENTICATED, TransportFailures.of(result.error))
-                assertEquals(401, TransportFailures.statusOf(result.error))
+        for ((name, result) in listOf(
+            "probeHarness" to client.anonymous().probeHarness(),
+            "session/list" to client.anonymous().sessionList(),
+        )) {
+            when (result) {
+                is RpcResult.Ok -> error("the harness answered an unauthenticated $name call")
+                is RpcResult.Err -> {
+                    assertEquals("$name error code", "unauthenticated", result.error.code)
+                    assertEquals("$name failure kind", TransportFailure.UNAUTHENTICATED, TransportFailures.of(result.error))
+                    assertEquals("$name HTTP status", 401, TransportFailures.statusOf(result.error))
+                }
             }
         }
     }

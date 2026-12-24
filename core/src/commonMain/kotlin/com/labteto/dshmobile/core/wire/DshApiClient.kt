@@ -373,8 +373,16 @@ class DshApiClient(
             is RpcResult.Err -> result
         }
 
+    /** `desktopFiles/open` — open or reveal a verified Host path on the serving desktop (harness 0.2.3-alpha.3 and later). */
+    suspend fun desktopFilesOpen(request: DesktopFileOpenRequest): RpcResult<HostOpenPathValue> =
+        callRequest("desktopFiles/open", request)
+
+    /** `desktopFiles/canOpen` — whether this deployment can reach a native desktop (harness 0.2.3-alpha.3 and later). */
+    suspend fun desktopFilesCanOpen(): RpcResult<Boolean> =
+        call("desktopFiles/canOpen", JsonObject(emptyMap()), Boolean.serializer())
+
     /**
-     * `session/openWorkspacePath` — open a path with the OS default application.
+     * `session/openWorkspacePath` — open a path with the OS default application (through harness 0.2.2).
      *
      * This replaces `host.openPath`, and the session is not decoration: the host resolves a
      * relative path against that session's workspace and refuses a browser-chosen absolute
@@ -386,14 +394,59 @@ class DshApiClient(
             com.labteto.dshmobile.core.wire.dto.SessionOpenWorkspacePathRequest(sessionId, path),
         )
 
-    /** `session/canOpenWorkspacePath` — whether this deployment can reach a native desktop. */
+    /** `session/canOpenWorkspacePath` — whether this deployment can reach a native desktop (through harness 0.2.2). */
     suspend fun sessionCanOpenWorkspacePath(): RpcResult<Boolean> =
         call("session/canOpenWorkspacePath", JsonObject(emptyMap()), Boolean.serializer())
 
-    /** Preserve the lightweight legacy probe. Harness 0.3 removed the desktop opener. */
+    /**
+     * Whether this deployment can hand a workspace path to a native desktop, from whichever Remote
+     * the host exports.
+     *
+     * Harness 0.2.3-alpha.3 moved native file actions from `session/canOpenWorkspacePath` to
+     * `desktopFiles/canOpen`. The new path is asked first, and the legacy one only when the host
+     * reports the new method absent (`capability-unavailable`).
+     */
+    suspend fun canOpenWorkspacePath(): RpcResult<Boolean> {
+        val current = desktopFilesCanOpen()
+        if (current !is RpcResult.Err || current.error.code != "capability-unavailable") return current
+        return sessionCanOpenWorkspacePath()
+    }
+
+    /**
+     * Open or reveal a workspace path on the serving desktop, from whichever Remote the host
+     * exports.
+     *
+     * Asks `desktopFiles/open` (harness 0.2.3-alpha.3+) first and falls back to
+     * `session/openWorkspacePath` only on `capability-unavailable`.
+     */
+    suspend fun openWorkspacePath(
+        sessionId: String,
+        path: String,
+        action: String? = null,
+        application: String? = null,
+    ): RpcResult<HostOpenPathValue> {
+        val current = desktopFilesOpen(DesktopFileOpenRequest(path = path, action = action, application = application))
+        if (current !is RpcResult.Err || current.error.code != "capability-unavailable") return current
+        return sessionOpenWorkspacePath(sessionId, path)
+    }
+
+    /**
+     * Reachability proof across harness generations.
+     *
+     * Asks the lightweight boolean desktop-opener probes first (`desktopFiles/canOpen` on harness
+     * 0.2.3-alpha.3+, then `session/canOpenWorkspacePath` on older hosts) and falls back to
+     * `session/list` only if neither is exported (for example a minimal profile without
+     * `workspace-files`). Each step falls back strictly on `capability-unavailable` (HTTP 404 or
+     * absent-method gateway codes); any refusal (401/403), fault, or unreadable response is
+     * returned as it came so it is never hidden behind a second call.
+     */
     suspend fun probeHarness(): RpcResult<Unit> {
-        val legacy = sessionCanOpenWorkspacePath()
-        val response = if (legacy is RpcResult.Err && legacy.error.code == "capability-unavailable") sessionList() else legacy
+        val opener = canOpenWorkspacePath()
+        val response = if (opener is RpcResult.Err && opener.error.code == "capability-unavailable") {
+            sessionList()
+        } else {
+            opener
+        }
         return when (response) {
             is RpcResult.Ok -> RpcResult.Ok(Unit)
             is RpcResult.Err -> response

@@ -35,7 +35,7 @@ core/           Kotlin Multiplatform — shared logic in commonMain, no Android
 app/            Android UI
   connection/   HostsStore (remembered hosts + settings, DataStore),
                   DiscoveryEngine (Wi-Fi subnet sweep +
-                  session/canOpenWorkspacePath probe), ConnectionManager
+                  `probeHarness` reachability probe), ConnectionManager
                   (owns the ConnectionLoop, exposes the host event flow
                   and the current generation), ConnectionService
                   (foreground service), KeepAliveWorker (15-min fallback)

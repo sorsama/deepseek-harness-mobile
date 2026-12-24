@@ -7,6 +7,14 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ### Fixed
 
+- **Direct connections work again against DeepSeek Harness 0.3.** Harness 0.3 moved the desktop
+  file-opener calls from `session/canOpenWorkspacePath` and `session/openWorkspacePath` to
+  `desktopFiles/canOpen` and `desktopFiles/open`, answering HTTP 404 to the old names — which made
+  direct local and LAN probes report "Port 3080 is occupied by something else, not a harness" while
+  relay connections kept working. The app now asks `desktopFiles/canOpen` (and `desktopFiles/open`)
+  first, falling back strictly on absent-method (404) answers to the legacy `session/*` calls and
+  then `session/list` so both Harness 0.2.x and 0.3.x connect directly without masking auth or
+  non-harness errors. (#191)
 - **Tapping an expanded subagent card again now collapses it.** In the Subagents sheet, tapping the
   currently open child reopened its transcript instead of closing it, and closing the transcript
   left the previous conversation and mode state behind so the card stayed open. Tapping the open

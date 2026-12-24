@@ -154,7 +154,11 @@ class EndpointCatalogueConformanceTest {
         // `session/modelCatalog` before it. The client asks the first and takes the second only on
         // a missing-method answer, so the verdict is on the call it really makes.
         check("models/catalog or session/modelCatalog", client.api.modelCatalog())
-        check("session/canOpenWorkspacePath", client.api.sessionCanOpenWorkspacePath())
+        // Desktop file actions moved from `session/canOpenWorkspacePath` to `desktopFiles/canOpen`
+        // in 0.2.3-alpha.3. Both the direct capability wrapper and the reachability probe ask the
+        // new path first and fall back only on a missing-method answer.
+        check("desktopFiles/canOpen or session/canOpenWorkspacePath", client.api.canOpenWorkspacePath())
+        check("probeHarness", client.api.probeHarness())
         check("agentPresets/list", client.api.agentPresetList())
         check("permissionPresets/catalog", client.api.permissionCatalog())
         check("pluginInventory/list", client.api.pluginInventoryList())
@@ -197,6 +201,9 @@ class EndpointCatalogueConformanceTest {
         )
 
         // Session-addressed writes, aimed at things that do not exist.
+        // An empty path fails `verifyDesktopPath` with `gateway/bad-request` after descriptor
+        // validation, proving the wire shape on 0.2.2 and 0.3+ without invoking a native opener.
+        check("desktopFiles/open or session/openWorkspacePath", client.api.openWorkspacePath(sessionId, ""))
         check("session/rename", client.api.sessionRename(SessionRenameRequest(sessionId, "conformance")))
         check("session/cancel", client.api.sessionCancel(SessionCancelRequest(sessionId)))
         check("session/fork", client.api.sessionFork(SessionForkRequest(missing)))

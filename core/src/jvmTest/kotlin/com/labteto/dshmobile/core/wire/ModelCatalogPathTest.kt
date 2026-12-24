@@ -62,19 +62,41 @@ class ModelCatalogPathTest {
         fun envelope(path: String): JsonObject = WireJson.parseToJsonElement(bodies[paths.indexOf(path)]).jsonObject
     }
 
-    @Test fun `reachability uses session list after the desktop opener was removed`() = runTest {
+    @Test fun `reachability prefers desktopFiles canOpen on harness 0-3`() = runTest {
         val host = Host(mapOf(
+            "/api/desktopFiles/canOpen" to { body -> ok(rpcId(body), """{"ok":true,"value":false}""") },
+            "/api/session/canOpenWorkspacePath" to { notFound() },
+        ))
+        assertEquals(RpcResult.Ok(Unit), DshApiClient(host).probeHarness())
+        assertEquals(listOf("/api/desktopFiles/canOpen"), host.paths)
+    }
+
+    @Test fun `reachability falls back to session canOpenWorkspacePath on harness 0-2`() = runTest {
+        val host = Host(mapOf(
+            "/api/desktopFiles/canOpen" to { notFound() },
+            "/api/session/canOpenWorkspacePath" to { body -> ok(rpcId(body), """{"ok":true,"value":true}""") },
+        ))
+        assertEquals(RpcResult.Ok(Unit), DshApiClient(host).probeHarness())
+        assertEquals(listOf("/api/desktopFiles/canOpen", "/api/session/canOpenWorkspacePath"), host.paths)
+    }
+
+    @Test fun `reachability falls back to session list when neither desktop opener is exported`() = runTest {
+        val host = Host(mapOf(
+            "/api/desktopFiles/canOpen" to { notFound() },
             "/api/session/canOpenWorkspacePath" to { notFound() },
             "/api/session/list" to { body -> ok(rpcId(body), """{"ok":true,"value":{"items":[]}}""") },
         ))
         assertEquals(RpcResult.Ok(Unit), DshApiClient(host).probeHarness())
-        assertEquals(listOf("/api/session/canOpenWorkspacePath", "/api/session/list"), host.paths)
+        assertEquals(
+            listOf("/api/desktopFiles/canOpen", "/api/session/canOpenWorkspacePath", "/api/session/list"),
+            host.paths,
+        )
     }
 
-    @Test fun `a refused probe never falls back to reading sessions`() = runTest {
-        val host = Host(mapOf("/api/session/canOpenWorkspacePath" to { throw RpcTransportException(401, "HTTP 401: Unauthorized") }))
+    @Test fun `a refused probe never falls back to legacy or session endpoints`() = runTest {
+        val host = Host(mapOf("/api/desktopFiles/canOpen" to { throw RpcTransportException(401, "HTTP 401: Unauthorized") }))
         assertEquals("unauthenticated", (DshApiClient(host).probeHarness() as RpcResult.Err).error.code)
-        assertEquals(listOf("/api/session/canOpenWorkspacePath"), host.paths)
+        assertEquals(listOf("/api/desktopFiles/canOpen"), host.paths)
     }
 
     @Test fun `a 0-2-3 host serves the catalog from models catalog`() = runTest {

@@ -163,6 +163,63 @@ jobs:
             conformance/build/reports/tests
             conformance/build/conformance-logs
 
+  # Conformance against Harness 0.3 (0.3.0-rc.4), running alongside the 0.2.2-rc.5 baseline above
+  # so moved/removed 0.3 Remotes (such as `desktopFiles/canOpen` replacing `session/canOpenWorkspacePath`
+  # and `models/catalog` replacing `session/modelCatalog`) stay verified on both OkHttp and Ktor.
+  harness-conformance-030:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: 22a53e17f6b4c38096bfa655da76c46f2f9887b3
+          path: build/harness-0.3.0-rc.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+          run_install: false
+      - name: Build pinned harness (0.3.0-rc.4)
+        working-directory: build/harness-0.3.0-rc.4
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build:native-system
+          pnpm run build:lib
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Real harness conformance (0.3.0-rc.4)
+        env:
+          DSH_HARNESS_SRC: ${{ github.workspace }}/build/harness-0.3.0-rc.4
+        run: ./gradlew :conformance:test --stacktrace
+      - name: Keep the OkHttp pass's report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p conformance/build/reports/tests/okhttp-pass
+          cp -r conformance/build/reports/tests/test/. conformance/build/reports/tests/okhttp-pass/ || true
+      - name: Real harness conformance (0.3.0-rc.4, Ktor transport)
+        if: ${{ !cancelled() }}
+        env:
+          DSH_HARNESS_SRC: ${{ github.workspace }}/build/harness-0.3.0-rc.4
+        run: ./gradlew :conformance:test -Pdsh.transport=ktor --stacktrace
+      - name: Upload conformance results (0.3.0-rc.4)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-conformance-030-results
+          path: |
+            conformance/build/reports/tests
+            conformance/build/conformance-logs
+
   # The first place the iOS app actually runs: the shared Kotlin tests on an iOS simulator, the
   # SwiftUI + Compose Multiplatform app built, installed and driven in one, and an unsigned device
   # .ipa produced. Everything here needs macOS and Xcode, and every step is a check: a step that
