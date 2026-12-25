@@ -44,6 +44,7 @@
     <string name="chat_context_tools">Инструменты</string>
     <string name="chat_context_used">Использовано %1$d%% контекста</string>
     <string name="chat_copy_message">Скопировать сообщение</string>
+    <string name="chat_quote_message">Цитировать сообщение</string>
     <string name="chat_details_title">Сведения</string>
     <string name="chat_empty_hint">Отправьте сообщение, чтобы начать новый ход.</string>
     <string name="chat_empty_title">Начните работу со своим harness</string>

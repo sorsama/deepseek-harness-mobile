@@ -44,6 +44,7 @@
     <string name="chat_context_tools">الأدوات</string>
     <string name="chat_context_used">استُخدم %1$d%% من السياق</string>
     <string name="chat_copy_message">نسخ الرسالة</string>
+    <string name="chat_quote_message">اقتباس الرسالة</string>
     <string name="chat_details_title">التفاصيل</string>
     <string name="chat_empty_hint">أرسل رسالة لبدء جولة جديدة.</string>
     <string name="chat_empty_title">ابدأ العمل مع harness الخاص بك</string>
