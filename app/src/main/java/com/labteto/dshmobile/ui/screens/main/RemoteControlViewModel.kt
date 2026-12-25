@@ -11,6 +11,9 @@ import com.labteto.dshmobile.connection.HostConfig
 import com.labteto.dshmobile.connection.HostsStore
 import com.labteto.dshmobile.connection.ProbeOutcome
 import com.labteto.dshmobile.connection.ProbeTimeouts
+import com.labteto.dshmobile.models.AccountMonitor
+import com.labteto.dshmobile.models.AccountRequest
+import com.labteto.dshmobile.models.AccountStatus
 import com.labteto.dshmobile.models.ModelReadiness
 import com.labteto.dshmobile.models.ModelSetupMonitor
 import com.labteto.dshmobile.models.ModelsRequest
@@ -41,6 +44,7 @@ class RemoteControlViewModel @Inject constructor(
     private val termux: TermuxHarnessController,
     private val discoveryEngine: DiscoveryEngine,
     private val modelSetupMonitor: ModelSetupMonitor,
+    private val accountMonitor: AccountMonitor,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = hostsStore.settings.stateIn(
@@ -58,6 +62,10 @@ class RemoteControlViewModel @Inject constructor(
     val connectionState: StateFlow<ConnectionUiState> = connectionManager.state
 
     val modelReadiness: StateFlow<ModelReadiness> = modelSetupMonitor.connected
+
+    val accountStatus: StateFlow<AccountStatus> = accountMonitor.connected
+
+    val canSignInOnPhone: StateFlow<Boolean> = accountMonitor.connectedCanSignInOnPhone
 
     val termuxInstalled: Boolean get() = termux.termuxInstalled
 
@@ -110,10 +118,15 @@ class RemoteControlViewModel @Inject constructor(
 
     fun refreshModelReadiness() {
         modelSetupMonitor.refreshConnected()
+        accountMonitor.refreshConnected()
     }
 
     fun openModels() {
         modelSetupMonitor.open(ModelsRequest.Connected)
+    }
+
+    fun openAccount(autoStart: Boolean) {
+        accountMonitor.open(AccountRequest.Connected(autoStart = autoStart))
     }
 
     fun refreshLoopback() {

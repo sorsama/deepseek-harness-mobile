@@ -47,6 +47,7 @@ class AccountControllerTest {
         var onCancel: suspend (String) -> RpcResult<AccountView> = { ok(AccountFixtures.STATE_CANCELLED) }
         var onSignOut: suspend () -> RpcResult<AccountView> = { ok(AccountFixtures.STATE_AFTER_SIGN_OUT) }
         var onRunning: suspend () -> RpcResult<Boolean> = { RpcResult.Ok(false) }
+        var onInitDefaultModel: suspend () -> RpcResult<Unit> = { RpcResult.Ok(Unit) }
 
         override suspend fun state(): RpcResult<AccountView> { calls += "state"; return onState() }
         override suspend fun profile(): RpcResult<AccountProfileOutcome?> { calls += "profile"; return onProfile() }
@@ -65,6 +66,7 @@ class AccountControllerTest {
         override suspend fun cancelSignIn(attemptId: String): RpcResult<AccountView> { cancels += attemptId; return onCancel(attemptId) }
         override suspend fun signOut(): RpcResult<AccountView> { calls += "signOut"; return onSignOut() }
         override suspend fun hasRunningTasks(): RpcResult<Boolean> = onRunning()
+        override suspend fun initializeDefaultModel(): RpcResult<Unit> { calls += "initializeDefaultModel"; return onInitDefaultModel() }
     }
 
     private class Harness(val port: FakePort, val controller: AccountController, val changes: () -> Int)
@@ -795,6 +797,47 @@ class AccountControllerTest {
         // This is the spelling the store's probe uses to retire and to restore the Account feature.
         val refused = RpcResult.Err(accountRefusal(AccountFixtures.SERVICE_UNAVAILABLE)).withAccountCapability() as RpcResult.Err
         assertEquals("capability-unavailable", refused.error.code)
+    }
+
+    @Test
+    fun `completing sign-in initializes the default model before notifying listeners`() = runTest {
+        val events = mutableListOf<String>()
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_WAITING) }
+            onInitDefaultModel = {
+                events += "init"
+                RpcResult.Ok(Unit)
+            }
+        }
+        val controller = AccountController(port, this) { events += "changed" }
+        controller.load()
+        advanceUntilIdle()
+        assertTrue(events.isEmpty())
+
+        port.onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+        controller.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf("init", "changed"), events)
+
+        // Signing out notifies listeners without re-initializing the default model.
+        controller.signOut()
+        advanceUntilIdle()
+        assertEquals(listOf("init", "changed", "changed"), events)
+    }
+
+    @Test
+    fun `a default model initialization failure does not break sign-in or block listeners`() = runTest {
+        val port = FakePort().apply {
+            onState = { ok(AccountFixtures.STATE_SIGNED_OUT) }
+            onInitDefaultModel = { throw IllegalStateException("offline") }
+        }
+        val h = loaded(port)
+        port.onState = { ok(AccountFixtures.STATE_SIGNED_IN) }
+        h.controller.refresh()
+        advanceUntilIdle()
+        assertTrue(h.controller.state.value.snapshot!!.signedIn)
+        assertNull(h.controller.state.value.actionFailure)
+        assertEquals(1, h.changes())
     }
 }
 

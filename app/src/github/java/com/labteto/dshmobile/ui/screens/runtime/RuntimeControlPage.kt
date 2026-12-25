@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
+import com.labteto.dshmobile.models.AccountRequest
+import com.labteto.dshmobile.models.AccountStatus
+import com.labteto.dshmobile.models.ModelsRequest
 import com.labteto.dshmobile.runtime.BuiltInHarnessHost
 import com.labteto.dshmobile.runtime.BuiltInHarnessState
 import com.labteto.dshmobile.runtime.RuntimeAction
@@ -71,7 +74,10 @@ import com.labteto.dshmobile.runtime.UpdateOutcome
 import com.labteto.dshmobile.runtime.UpdatePhase
 import com.labteto.dshmobile.runtime.formatBytes
 import com.labteto.dshmobile.runtime.runtimeIssueText
+import com.labteto.dshmobile.termux.StartSignIn
+import com.labteto.dshmobile.ui.screens.harnesssettings.AccountHostViewModel
 import com.labteto.dshmobile.ui.screens.main.technicalDisplay
+import com.labteto.dshmobile.ui.screens.models.ModelSetupViewModel
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import com.labteto.dshmobile.runtime.runtimeActionLabel
@@ -216,6 +222,10 @@ internal fun RuntimeControlPage(
                         verticalArrangement = Arrangement.spacedBy(DsSpacing.comfortable),
                     ) {
                         StatusSection(state, port, onStart, onStop, onRestart, onSetUp, onAction)
+
+                        if (runtime is RuntimeState.Running && runtime.signIn == StartSignIn.SIGNED_IN) {
+                            BuiltInAccountSection(port = runtime.port)
+                        }
 
                         if (state.installed != null) {
                             Section(stringResource(R.string.runtime_section_options)) {
@@ -507,6 +517,111 @@ internal fun RuntimeControlPage(
 /** Reports where this element starts inside the scrolling column, for scrolling to it. */
 private fun Modifier.onTop(report: (Int) -> Unit): Modifier =
     this.onGloballyPositioned { report(it.positionInParent().y.toInt()) }
+
+/**
+ * DeepSeek account sign-in and model setup right inside the built-in harness control page,
+ * matching the desktop app so users never have to hunt for account sign-in.
+ */
+@Composable
+private fun BuiltInAccountSection(port: Int) {
+    val colors = DsTheme.colors
+    val haptics = rememberDsHaptics()
+    val scope = rememberCoroutineScope()
+    val accountMonitor = androidx.hilt.navigation.compose.hiltViewModel<AccountHostViewModel>().monitor
+    val modelMonitor = androidx.hilt.navigation.compose.hiltViewModel<ModelSetupViewModel>().monitor
+    val known by accountMonitor.builtIn.collectAsStateWithLifecycle()
+    val status = known[port] ?: AccountStatus.Unknown
+
+    LaunchedEffect(port) { accountMonitor.probeBuiltIn(port) }
+    LifecycleResumeEffect(port) {
+        scope.launch { accountMonitor.probeBuiltIn(port) }
+        onPauseOrDispose { }
+    }
+    if (status == AccountStatus.Unavailable) return
+
+    Section(stringResource(R.string.acct_title)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = DsSpacing.xsmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StateDot(
+                when (status) {
+                    AccountStatus.SignedIn -> StateDotState.Done
+                    AccountStatus.SigningIn -> StateDotState.Running
+                    else -> StateDotState.Idle
+                },
+                size = 8.dp,
+            )
+            Spacer(Modifier.width(DsSpacing.compact))
+            Text(
+                stringResource(
+                    when (status) {
+                        AccountStatus.SignedIn -> R.string.acct_signed_in
+                        AccountStatus.SigningIn -> R.string.acct_progress_title
+                        else -> R.string.acct_signed_out_title
+                    },
+                ),
+                style = DsType.std14Strong,
+                color = colors.labelPrimary,
+            )
+        }
+        Text(
+            stringResource(
+                when (status) {
+                    AccountStatus.SignedIn -> R.string.acct_summary
+                    AccountStatus.SigningIn -> R.string.acct_progress_browser
+                    else -> R.string.acct_signed_out_body
+                },
+            ),
+            style = DsType.small13,
+            color = colors.labelSecondary,
+            modifier = Modifier.padding(bottom = DsSpacing.xsmall),
+        )
+        RowOfButtons {
+            when (status) {
+                AccountStatus.SignedIn -> {
+                    DsConnectButton(
+                        text = stringResource(R.string.acct_title),
+                        onClick = {
+                            haptics.tap()
+                            accountMonitor.open(AccountRequest.BuiltIn(port, autoStart = false))
+                        },
+                        variant = ConnectButtonVariant.Outline,
+                    )
+                }
+                AccountStatus.SigningIn -> {
+                    DsConnectButton(
+                        text = stringResource(R.string.acct_title),
+                        onClick = {
+                            haptics.tap()
+                            accountMonitor.open(AccountRequest.BuiltIn(port, autoStart = false))
+                        },
+                        variant = ConnectButtonVariant.Primary,
+                    )
+                }
+                else -> {
+                    DsConnectButton(
+                        text = stringResource(R.string.acct_sign_in_deepseek),
+                        onClick = {
+                            haptics.tap()
+                            accountMonitor.open(AccountRequest.BuiltIn(port, autoStart = true))
+                        },
+                        variant = ConnectButtonVariant.Primary,
+                    )
+                }
+            }
+            DsConnectButton(
+                text = stringResource(R.string.models_keys_title),
+                onClick = {
+                    haptics.tap()
+                    modelMonitor.open(ModelsRequest.BuiltIn(port))
+                },
+                variant = ConnectButtonVariant.Outline,
+            )
+        }
+        Spacer(Modifier.height(DsSpacing.xsmall))
+    }
+}
 
 @Composable
 private fun StatusSection(

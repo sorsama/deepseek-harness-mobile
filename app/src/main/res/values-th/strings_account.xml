@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">ยังไม่ได้ลงชื่อเข้าใช้</string>
     <string name="acct_signed_out_body">ลงชื่อเข้าใช้ด้วยบัญชี DeepSeek ของคุณเพื่อใช้บน harness นี้ โปรเจกต์และไฟล์ของคุณยังอยู่ที่เดิม</string>
     <string name="acct_sign_in">ลงชื่อเข้าใช้</string>
+    <string name="acct_sign_in_deepseek">ลงชื่อเข้าใช้ DeepSeek</string>
+    <string name="acct_built_in_hint">ลงชื่อเข้าใช้ด้วยบัญชี DeepSeek ของคุณหรือเพิ่มคีย์ API เพื่อให้ harness ตอบได้</string>
     <string name="acct_sign_in_again">ลงชื่อเข้าใช้อีกครั้ง</string>
     <string name="acct_session_ended">การลงชื่อเข้าใช้ DeepSeek ของคุณสิ้นสุดแล้ว ลงชื่อเข้าใช้อีกครั้งเพื่อใช้งานต่อ</string>
 

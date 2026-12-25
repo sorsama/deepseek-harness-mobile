@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">Вход не выполнен</string>
     <string name="acct_signed_out_body">Войдите с аккаунтом DeepSeek, чтобы использовать его на этом harness. Ваши проекты и файлы останутся на месте.</string>
     <string name="acct_sign_in">Войти</string>
+    <string name="acct_sign_in_deepseek">Войти в DeepSeek</string>
+    <string name="acct_built_in_hint">Войдите с аккаунтом DeepSeek или добавьте API-ключ, чтобы harness мог отвечать.</string>
     <string name="acct_sign_in_again">Войти снова</string>
     <string name="acct_session_ended">Вход в DeepSeek завершился. Войдите снова, чтобы продолжить им пользоваться.</string>
 

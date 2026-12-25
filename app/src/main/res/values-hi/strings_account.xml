@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">साइन इन नहीं है</string>
     <string name="acct_signed_out_body">इस harness पर इस्तेमाल करने के लिए अपने DeepSeek खाते से साइन इन करें। आपके प्रोजेक्ट और फ़ाइलें वहीं रहती हैं जहाँ हैं।</string>
     <string name="acct_sign_in">साइन इन करें</string>
+    <string name="acct_sign_in_deepseek">DeepSeek में साइन इन करें</string>
+    <string name="acct_built_in_hint">अपने DeepSeek खाते से साइन इन करें या API कुंजी जोड़ें, ताकि harness जवाब दे सके।</string>
     <string name="acct_sign_in_again">फिर से साइन इन करें</string>
     <string name="acct_session_ended">आपका DeepSeek साइन-इन ख़त्म हो गया। इस्तेमाल जारी रखने के लिए फिर से साइन इन करें।</string>
 

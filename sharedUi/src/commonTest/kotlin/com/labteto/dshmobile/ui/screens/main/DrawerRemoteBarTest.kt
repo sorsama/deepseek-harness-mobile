@@ -31,7 +31,7 @@ class DrawerRemoteBarTest {
     )
 
     @Test
-    fun `remoteModeOf classifies local, lan and relay hosts`() {
+    fun `remoteModeOf classifies local lan and relay hosts`() {
         assertEquals(RemoteMode.Lan, remoteModeOf(null))
         assertEquals(RemoteMode.Local, remoteModeOf(host("phone", host = "127.0.0.1", isLoopback = true)))
         assertEquals(RemoteMode.Lan, remoteModeOf(host("lan", host = "192.168.1.20")))
@@ -76,7 +76,7 @@ class DrawerRemoteBarTest {
     }
 
     @Test
-    fun `orderSwitchableHosts pins active host first, sorts others by recency and deduplicates by baseUrl`() {
+    fun `orderSwitchableHosts pins active host first sorts others by recency and deduplicates by baseUrl`() {
         val local = host("local", host = "127.0.0.1", isLoopback = true, lastConnectedAt = 100L)
         val lanOlder = host("lan-old", host = "10.0.0.5", lastConnectedAt = 200L)
         val lanNewest = host("lan-new", host = "10.0.0.9", lastConnectedAt = 500L)

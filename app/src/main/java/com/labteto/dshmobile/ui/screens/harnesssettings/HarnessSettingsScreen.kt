@@ -136,8 +136,13 @@ fun HarnessSettingsScreen(onClose: () -> Unit) {
         host?.let {
             AccountController(
                 StoreAccountPort(store, it), scope,
-                // The chat usage card shows this account's balance: have it read again now rather than on its own timer.
-                onSignInChanged = { scope.launch { store.refreshQuota(recheck = true) } },
+                // The chat usage card and model picker reflect this account: refresh both right away.
+                onSignInChanged = {
+                    scope.launch {
+                        store.refreshQuota(recheck = true)
+                        store.refreshModels()
+                    }
+                },
             )
         }
     }

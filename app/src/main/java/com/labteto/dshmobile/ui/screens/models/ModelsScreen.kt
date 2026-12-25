@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
+import com.labteto.dshmobile.models.AccountStatus
 import com.labteto.dshmobile.models.EditorResult
 import com.labteto.dshmobile.models.EditorWork
 import com.labteto.dshmobile.models.KeyProblem
@@ -108,12 +109,17 @@ fun ModelsScreen(
     target: suspend () -> ModelsTarget?,
     onClose: () -> Unit,
     onChanged: () -> Unit = {},
+    accountStatus: AccountStatus = AccountStatus.Unknown,
+    canSignInOnPhone: Boolean = false,
+    onOpenAccount: ((autoStart: Boolean) -> Unit)? = null,
+    accountRevision: Int = 0,
 ) {
     val page = rememberPageVisibility(onClose)
     val scope = rememberCoroutineScope()
     var controller by remember { mutableStateOf<ModelsController?>(null) }
     var unreachable by remember { mutableStateOf(false) }
     var hostLabel by remember { mutableStateOf("") }
+    var loadedAccountRevision by remember { mutableStateOf(accountRevision) }
     LaunchedEffect(Unit) {
         val resolved = target()
         if (resolved == null) {
@@ -121,6 +127,13 @@ fun ModelsScreen(
         } else {
             hostLabel = resolved.hostLabel
             controller = ModelsController(resolved.port, scope, resolved.cleartext, onChanged = onChanged).also { it.load() }
+        }
+    }
+    LaunchedEffect(controller, accountRevision) {
+        val active = controller ?: return@LaunchedEffect
+        if (accountRevision != loadedAccountRevision) {
+            loadedAccountRevision = accountRevision
+            active.load()
         }
     }
 
@@ -217,7 +230,16 @@ fun ModelsScreen(
                         picking = false
                     }
                     else -> ProviderList(
-                        directory, state, c, list, query, onQuery = { query = it }, onPick = { picking = true },
+                        directory,
+                        state,
+                        c,
+                        list,
+                        query,
+                        onQuery = { query = it },
+                        onPick = { picking = true },
+                        accountStatus = accountStatus,
+                        canSignInOnPhone = canSignInOnPhone,
+                        onOpenAccount = onOpenAccount,
                     )
                 }
             }

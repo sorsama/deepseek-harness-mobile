@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">Not signed in</string>
     <string name="acct_signed_out_body">Sign in with your DeepSeek account to use it on this harness. Your projects and files stay where they are.</string>
     <string name="acct_sign_in">Sign in</string>
+    <string name="acct_sign_in_deepseek">Sign in to DeepSeek</string>
+    <string name="acct_built_in_hint">Sign in with your DeepSeek account or add an API key so the harness can answer.</string>
     <string name="acct_sign_in_again">Sign in again</string>
     <string name="acct_session_ended">Your DeepSeek sign-in ended. Sign in again to keep using it.</string>
 

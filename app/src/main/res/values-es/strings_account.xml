@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">Sin sesión iniciada</string>
     <string name="acct_signed_out_body">Inicia sesión con tu cuenta de DeepSeek para usarla en este harness. Tus proyectos y archivos se quedan donde están.</string>
     <string name="acct_sign_in">Iniciar sesión</string>
+    <string name="acct_sign_in_deepseek">Iniciar sesión en DeepSeek</string>
+    <string name="acct_built_in_hint">Inicia sesión con tu cuenta de DeepSeek o añade una clave de API para que el harness pueda responder.</string>
     <string name="acct_sign_in_again">Iniciar sesión otra vez</string>
     <string name="acct_session_ended">Tu sesión de DeepSeek terminó. Inicia sesión otra vez para seguir usándola.</string>
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,15 +24,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.connection.AppSettings
 import com.labteto.dshmobile.connection.ConnectStage
+import com.labteto.dshmobile.models.AccountRequest
+import com.labteto.dshmobile.models.AccountStatus
+import com.labteto.dshmobile.models.canSignIn
 import com.labteto.dshmobile.runtime.RuntimeAction
 import com.labteto.dshmobile.runtime.RuntimeState
 import com.labteto.dshmobile.runtime.runtimeActionLabel
+import com.labteto.dshmobile.termux.StartSignIn
 import com.labteto.dshmobile.ui.components.DsButton
 import com.labteto.dshmobile.ui.components.DsButtonSize
 import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsCard
 import com.labteto.dshmobile.ui.components.StateDot
 import com.labteto.dshmobile.ui.components.StateDotState
+import com.labteto.dshmobile.ui.screens.harnesssettings.AccountHostViewModel
 import com.labteto.dshmobile.ui.screens.runtime.BuiltInControlsViewModel
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeControlPage
 import com.labteto.dshmobile.ui.screens.runtime.RuntimeSetupPage
@@ -54,12 +60,17 @@ fun remoteLocalHarnessSection(
     onSetAutoStart: (Boolean) -> Unit,
 ): Boolean {
     val host = hiltViewModel<BuiltInControlsViewModel>().host
+    val accountMonitor = hiltViewModel<AccountHostViewModel>().monitor
     val state by host.state.collectAsStateWithLifecycle()
+    val builtInAccounts by accountMonitor.builtIn.collectAsStateWithLifecycle()
     if (!state.supported) return false
 
     val colors = DsTheme.colors
     val context = LocalContext.current
     val runtime = state.runtime
+    val runningPort = (runtime as? RuntimeState.Running)?.takeIf { it.signIn == StartSignIn.SIGNED_IN }?.port
+    LaunchedEffect(runningPort) { if (runningPort != null) accountMonitor.probeBuiltIn(runningPort) }
+    val accountStatus = if (runningPort != null) builtInAccounts[runningPort] ?: AccountStatus.Unknown else AccountStatus.Unknown
     var controlsOpen by rememberSaveable { mutableStateOf(false) }
     var controlsAtLog by rememberSaveable { mutableStateOf(false) }
     var setupOpen by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +161,22 @@ fun remoteLocalHarnessSection(
                     )
                 }
                 is RuntimeState.Running -> {
+                    if (runningPort != null && accountStatus.canSignIn) {
+                        DsButton(
+                            text = stringResource(R.string.acct_sign_in_deepseek),
+                            onClick = {
+                                accountMonitor.open(
+                                    AccountRequest.BuiltIn(
+                                        runningPort,
+                                        autoStart = accountStatus == AccountStatus.SignedOut,
+                                    ),
+                                )
+                            },
+                            enabled = !busy,
+                            variant = DsButtonVariant.Primary,
+                            size = DsButtonSize.Small,
+                        )
+                    }
                     DsButton(
                         text = runtimeActionLabel(RuntimeAction.Restart),
                         onClick = restart,

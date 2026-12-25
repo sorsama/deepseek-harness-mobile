@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">لم تسجّل الدخول</string>
     <string name="acct_signed_out_body">سجّل الدخول بحساب DeepSeek لتستخدمه على هذا الـ harness. تبقى مشاريعك وملفاتك في مكانها.</string>
     <string name="acct_sign_in">تسجيل الدخول</string>
+    <string name="acct_sign_in_deepseek">تسجيل الدخول إلى DeepSeek</string>
+    <string name="acct_built_in_hint">سجّل الدخول بحساب DeepSeek أو أضف مفتاح API حتى يتمكن الـ harness من الرد.</string>
     <string name="acct_sign_in_again">تسجيل الدخول مرة أخرى</string>
     <string name="acct_session_ended">انتهى تسجيل دخولك إلى DeepSeek. سجّل الدخول مرة أخرى لتواصل استخدامه.</string>
 

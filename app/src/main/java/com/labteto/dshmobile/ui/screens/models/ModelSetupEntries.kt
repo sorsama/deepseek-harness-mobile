@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,9 +53,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.usage.ModelSetupProblem
+import com.labteto.dshmobile.models.AccountMonitor
+import com.labteto.dshmobile.models.AccountRequest
+import com.labteto.dshmobile.models.AccountStatus
 import com.labteto.dshmobile.models.ModelReadiness
 import com.labteto.dshmobile.models.ModelSetupMonitor
 import com.labteto.dshmobile.models.ModelsRequest
+import com.labteto.dshmobile.models.available
+import com.labteto.dshmobile.models.canSignIn
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.clickable
 import com.labteto.dshmobile.ui.components.rememberDsHaptics
@@ -67,21 +76,40 @@ import com.labteto.dshmobile.ui.theme.DsType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
-/** Hands the entry points their one dependency. */
+/** Hands the entry points their shared monitors. */
 @HiltViewModel
-class ModelSetupViewModel @Inject constructor(val monitor: ModelSetupMonitor) : ViewModel()
+class ModelSetupViewModel @Inject constructor(
+    val monitor: ModelSetupMonitor,
+    val account: AccountMonitor,
+) : ViewModel()
 
 /**
  * The end of the built-in harness set-up and its Connect card: whether the harness on this phone
- * can answer yet, read from the harness itself, with the way to the Models screen when it cannot.
- * Asked again each time the harness comes up signed in; nothing is shown while it is not.
+ * can answer yet, read from the harness itself, with direct ways to sign in to DeepSeek or open
+ * the Models screen. Asked again each time the harness comes up signed in; nothing is shown while
+ * it is not.
  */
 @Composable
 fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifier, viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
+    val account = viewModel.account
+    val haptics = rememberDsHaptics()
     val known by monitor.builtIn.collectAsStateWithLifecycle()
-    LaunchedEffect(port, signedIn) { if (signedIn) monitor.probeBuiltIn(port) }
+    val knownAccount by account.builtIn.collectAsStateWithLifecycle()
+    LaunchedEffect(port, signedIn) {
+        if (signedIn) {
+            coroutineScope {
+                launch { monitor.probeBuiltIn(port) }
+                launch { account.probeBuiltIn(port) }
+            }
+        }
+    }
     val readiness = if (signedIn) known[port] ?: ModelReadiness.Unknown else ModelReadiness.Unknown
+    val accountStatus = if (signedIn) knownAccount[port] ?: AccountStatus.Unknown else AccountStatus.Unknown
+    val showSignIn = accountStatus.canSignIn
+    val openAccount = {
+        account.open(AccountRequest.BuiltIn(port, autoStart = accountStatus == AccountStatus.SignedOut))
+    }
 
     AnimatedVisibility(
         visible = signedIn,
@@ -90,19 +118,66 @@ fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifie
         modifier = modifier,
     ) {
         AnimatedContent(
-            targetState = readiness,
+            targetState = readiness to showSignIn,
             transitionSpec = { fadeIn(DsAnimations.fade) togetherWith fadeOut(DsAnimations.fade) using SizeTransform(clip = false) { _, _ -> DsAnimations.expand } },
             label = "builtInModels",
-        ) { shown ->
+        ) { (shown, canSignIn) ->
             when (shown) {
-                ModelReadiness.Ready -> Text(
-                    stringResource(R.string.models_hint_ready),
-                    style = DsType.small13,
-                    color = DsTheme.colors.success,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                ModelReadiness.NoneUsable -> SetupPlate(stringResource(R.string.models_hint_none), warning = true) { monitor.open(ModelsRequest.BuiltIn(port)) }
-                ModelReadiness.Unknown -> SetupPlate(stringResource(R.string.models_hint_unknown), warning = false) { monitor.open(ModelsRequest.BuiltIn(port)) }
+                ModelReadiness.Ready -> Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                ) {
+                    Text(
+                        stringResource(R.string.models_hint_ready),
+                        style = DsType.small13,
+                        color = DsTheme.colors.success,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    if (canSignIn) {
+                        DsConnectButton(
+                            text = stringResource(R.string.acct_sign_in_deepseek),
+                            onClick = {
+                                haptics.tap()
+                                openAccount()
+                            },
+                            variant = ConnectButtonVariant.Outline,
+                        )
+                    }
+                }
+                ModelReadiness.NoneUsable -> if (canSignIn) {
+                    SetupPlate(
+                        text = stringResource(R.string.acct_built_in_hint),
+                        warning = true,
+                        primaryLabel = stringResource(R.string.acct_sign_in_deepseek),
+                        onPrimary = openAccount,
+                        secondaryLabel = stringResource(R.string.models_open),
+                        onSecondary = { monitor.open(ModelsRequest.BuiltIn(port)) },
+                    )
+                } else {
+                    SetupPlate(
+                        text = stringResource(R.string.models_hint_none),
+                        warning = true,
+                        primaryLabel = stringResource(R.string.models_open),
+                        onPrimary = { monitor.open(ModelsRequest.BuiltIn(port)) },
+                    )
+                }
+                ModelReadiness.Unknown -> if (canSignIn) {
+                    SetupPlate(
+                        text = stringResource(R.string.acct_built_in_hint),
+                        warning = false,
+                        primaryLabel = stringResource(R.string.acct_sign_in_deepseek),
+                        onPrimary = openAccount,
+                        secondaryLabel = stringResource(R.string.models_open),
+                        onSecondary = { monitor.open(ModelsRequest.BuiltIn(port)) },
+                    )
+                } else {
+                    SetupPlate(
+                        text = stringResource(R.string.models_hint_unknown),
+                        warning = false,
+                        primaryLabel = stringResource(R.string.models_open),
+                        onPrimary = { monitor.open(ModelsRequest.BuiltIn(port)) },
+                    )
+                }
             }
         }
     }
@@ -110,8 +185,8 @@ fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifie
 
 /**
  * In the chat: a calm bar above the conversation when the last turn failed for want of a key (from
- * its failure code), or when the connected harness has no provider that can answer. One button to the
- * Models screen.
+ * its failure code), or when the connected harness has no provider that can answer. Offers one-tap
+ * DeepSeek sign-in on loopback harnesses alongside the Models screen.
  *
  * It is a bar pinned above the transcript, not a row of it, so it is in view wherever the reader has
  * scrolled to (a row at the top of a long conversation is never seen at the newest message, which is
@@ -122,15 +197,28 @@ fun BuiltInModelsHint(port: Int, signedIn: Boolean, modifier: Modifier = Modifie
 @Composable
 fun ChatModelSetupNotice(problem: ModelSetupProblem?, viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
+    val account = viewModel.account
     val readiness by monitor.connected.collectAsStateWithLifecycle()
+    val accountStatus by account.connected.collectAsStateWithLifecycle()
+    val canSignInOnPhone by account.connectedCanSignInOnPhone.collectAsStateWithLifecycle()
     // A turn that names a key problem may be the first sign that readiness changed.
-    LaunchedEffect(problem) { if (problem != null) monitor.refreshConnected() }
+    LaunchedEffect(problem) {
+        if (problem != null) {
+            monitor.refreshConnected()
+            account.refreshConnected()
+        }
+    }
     val text = when (problem) {
         ModelSetupProblem.MissingKey -> stringResource(R.string.models_chat_missing_key)
         ModelSetupProblem.InvalidKey -> stringResource(R.string.models_chat_invalid_key)
         ModelSetupProblem.SignIn -> stringResource(R.string.models_chat_sign_in)
         ModelSetupProblem.NoProvider -> stringResource(R.string.models_chat_no_provider)
         null -> if (readiness == ModelReadiness.NoneUsable) stringResource(R.string.models_chat_none_ready) else null
+    }
+    val onSignIn: (() -> Unit)? = if (canSignInOnPhone && accountStatus.canSignIn) {
+        { account.open(AccountRequest.Connected(autoStart = accountStatus == AccountStatus.SignedOut)) }
+    } else {
+        null
     }
     AnimatedVisibility(
         visible = text != null,
@@ -140,7 +228,12 @@ fun ChatModelSetupNotice(problem: ModelSetupProblem?, viewModel: ModelSetupViewM
         // Held through the exit so the words do not vanish before the bar folds away.
         var last by remember { mutableStateOf("") }
         if (text != null) last = text
-        SetupNotice(last, onOpen = { monitor.open(ModelsRequest.Connected) })
+        SetupNotice(
+            text = last,
+            onOpen = { monitor.open(ModelsRequest.Connected) },
+            onSignIn = onSignIn,
+            preferSignIn = problem == ModelSetupProblem.SignIn,
+        )
     }
 }
 
@@ -156,13 +249,19 @@ internal fun setupNoticeIsCompact(fullHeightDp: Float, screenHeightDp: Float): B
     screenHeightDp > 0f && fullHeightDp > screenHeightDp * SETUP_NOTICE_MAX_SHARE
 
 /**
- * The bar itself. Full: an icon and the words (they wrap), then the button. Folded: the icon, the
- * first line of the words and the button on one line; a tap on the words shows all of them and a
- * second tap folds them again. Whether it is folded is measured, not guessed from the text size: the
- * words are laid out at the width they will have, and their real height decides.
+ * The bar itself. Full: an icon and the words (they wrap), then the button(s). Folded: the icon, the
+ * first line of the words and the primary button on one line; a tap on the words shows all of them
+ * and a second tap folds them again. Whether it is folded is measured, not guessed from the text
+ * size: the words are laid out at the width they will have, and their real height decides.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SetupNotice(text: String, onOpen: () -> Unit) {
+private fun SetupNotice(
+    text: String,
+    onOpen: () -> Unit,
+    onSignIn: (() -> Unit)? = null,
+    preferSignIn: Boolean = false,
+) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     val measurer = rememberTextMeasurer()
@@ -180,14 +279,13 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                 words + DsSpacing.touchTarget + DsSpacing.small * 3
             }
             val folded = setupNoticeIsCompact(fullHeight.value, screenHeightDp)
-            val button: @Composable (Modifier) -> Unit = { modifier ->
-                // Signing in to the DeepSeek account is a browser flow on the harness; the screen
-                // can still add a key for another provider, so the button stays.
+            val compactButton: @Composable (Modifier) -> Unit = { modifier ->
+                val useSignIn = onSignIn != null && preferSignIn
                 DsConnectButton(
-                    text = stringResource(R.string.models_open),
+                    text = stringResource(if (useSignIn) R.string.acct_sign_in_deepseek else R.string.models_open),
                     onClick = {
                         haptics.tap()
-                        onOpen()
+                        if (useSignIn) onSignIn() else onOpen()
                     },
                     modifier = modifier,
                 )
@@ -214,7 +312,38 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
-                    button(Modifier)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                        verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                    ) {
+                        if (onSignIn != null) {
+                            DsConnectButton(
+                                text = stringResource(R.string.acct_sign_in_deepseek),
+                                onClick = {
+                                    haptics.tap()
+                                    onSignIn()
+                                },
+                                variant = ConnectButtonVariant.Primary,
+                            )
+                            DsConnectButton(
+                                text = stringResource(R.string.models_open),
+                                onClick = {
+                                    haptics.tap()
+                                    onOpen()
+                                },
+                                variant = ConnectButtonVariant.Outline,
+                            )
+                        } else {
+                            DsConnectButton(
+                                text = stringResource(R.string.models_open),
+                                onClick = {
+                                    haptics.tap()
+                                    onOpen()
+                                },
+                                variant = ConnectButtonVariant.Primary,
+                            )
+                        }
+                    }
                 }
             } else {
                 Row(
@@ -244,7 +373,7 @@ private fun SetupNotice(text: String, onOpen: () -> Unit) {
                         )
                         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.warnLabel, modifier = Modifier.size(16.dp))
                     }
-                    button(Modifier.widthIn(max = barWidth * 0.45f))
+                    compactButton(Modifier.widthIn(max = barWidth * 0.45f))
                 }
             }
         }
@@ -297,15 +426,48 @@ fun ManageModelsEntry(onOpened: () -> Unit, viewModel: ModelSetupViewModel = hil
 @Composable
 fun ModelsPickerEntry(onOpened: () -> Unit = {}, viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
-    SetupPlate(stringResource(R.string.models_picker_none), warning = true) {
-        onOpened()
-        monitor.open(ModelsRequest.Connected)
+    val account = viewModel.account
+    val accountStatus by account.connected.collectAsStateWithLifecycle()
+    val canSignInOnPhone by account.connectedCanSignInOnPhone.collectAsStateWithLifecycle()
+    if (canSignInOnPhone && accountStatus.canSignIn) {
+        SetupPlate(
+            text = stringResource(R.string.acct_built_in_hint),
+            warning = true,
+            primaryLabel = stringResource(R.string.acct_sign_in_deepseek),
+            onPrimary = {
+                onOpened()
+                account.open(AccountRequest.Connected(autoStart = accountStatus == AccountStatus.SignedOut))
+            },
+            secondaryLabel = stringResource(R.string.models_open),
+            onSecondary = {
+                onOpened()
+                monitor.open(ModelsRequest.Connected)
+            },
+        )
+    } else {
+        SetupPlate(
+            text = stringResource(R.string.models_picker_none),
+            warning = true,
+            primaryLabel = stringResource(R.string.models_open),
+            onPrimary = {
+                onOpened()
+                monitor.open(ModelsRequest.Connected)
+            },
+        )
     }
 }
 
-/** A sentence and the "Set up models" button, in one plate. */
+/** A sentence and one or two action buttons, in one plate. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SetupPlate(text: String, warning: Boolean, onOpen: () -> Unit) {
+private fun SetupPlate(
+    text: String,
+    warning: Boolean,
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
+) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
     Surface(
@@ -316,14 +478,29 @@ private fun SetupPlate(text: String, warning: Boolean, onOpen: () -> Unit) {
     ) {
         Column(Modifier.padding(DsSpacing.medium), verticalArrangement = Arrangement.spacedBy(DsSpacing.small)) {
             Text(text, style = DsType.small13, color = if (warning) colors.warnLabel else colors.labelSecondary)
-            DsConnectButton(
-                text = stringResource(R.string.models_open),
-                onClick = {
-                    haptics.tap()
-                    onOpen()
-                },
-                variant = if (warning) ConnectButtonVariant.Primary else ConnectButtonVariant.Outline,
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DsSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(DsSpacing.small),
+            ) {
+                DsConnectButton(
+                    text = primaryLabel,
+                    onClick = {
+                        haptics.tap()
+                        onPrimary()
+                    },
+                    variant = if (warning || secondaryLabel != null) ConnectButtonVariant.Primary else ConnectButtonVariant.Outline,
+                )
+                if (secondaryLabel != null && onSecondary != null) {
+                    DsConnectButton(
+                        text = secondaryLabel,
+                        onClick = {
+                            haptics.tap()
+                            onSecondary()
+                        },
+                        variant = ConnectButtonVariant.Outline,
+                    )
+                }
+            }
         }
     }
 }
@@ -335,8 +512,40 @@ private fun SetupPlate(text: String, warning: Boolean, onOpen: () -> Unit) {
 @Composable
 fun ModelsScreenHost(viewModel: ModelSetupViewModel = hiltViewModel()) {
     val monitor = viewModel.monitor
+    val account = viewModel.account
     val request by monitor.request.collectAsStateWithLifecycle()
     val shown = request ?: return
+    val builtInAccount by account.builtIn.collectAsStateWithLifecycle()
+    val connectedAccount by account.connected.collectAsStateWithLifecycle()
+    val connectedOnPhone by account.connectedCanSignInOnPhone.collectAsStateWithLifecycle()
+    val accountRevision by account.revision.collectAsStateWithLifecycle()
+
+    LaunchedEffect(shown) {
+        when (shown) {
+            ModelsRequest.Connected -> account.refreshConnected()
+            is ModelsRequest.BuiltIn -> account.probeBuiltIn(shown.port)
+        }
+    }
+
+    val accountStatus = when (shown) {
+        ModelsRequest.Connected -> connectedAccount
+        is ModelsRequest.BuiltIn -> builtInAccount[shown.port] ?: AccountStatus.Unknown
+    }
+    val canSignInOnPhone = when (shown) {
+        ModelsRequest.Connected -> connectedOnPhone
+        is ModelsRequest.BuiltIn -> true
+    }
+    val onOpenAccount: ((Boolean) -> Unit)? = if (accountStatus.available) {
+        { autoStart ->
+            when (shown) {
+                ModelsRequest.Connected -> account.open(AccountRequest.Connected(autoStart))
+                is ModelsRequest.BuiltIn -> account.open(AccountRequest.BuiltIn(shown.port, autoStart))
+            }
+        }
+    } else {
+        null
+    }
+
     // Keyed on the request: a new request is a new page with a fresh read.
     androidx.compose.runtime.key(shown) {
         ModelsScreen(
@@ -348,6 +557,10 @@ fun ModelsScreenHost(viewModel: ModelSetupViewModel = hiltViewModel()) {
             },
             onClose = monitor::closed,
             onChanged = monitor::changed,
+            accountStatus = accountStatus,
+            canSignInOnPhone = canSignInOnPhone,
+            onOpenAccount = onOpenAccount,
+            accountRevision = accountRevision,
         )
     }
 }

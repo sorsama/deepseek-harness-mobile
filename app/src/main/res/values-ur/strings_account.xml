@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">سائن اِن نہیں ہے</string>
     <string name="acct_signed_out_body">اس harness پر استعمال کے لیے اپنے DeepSeek اکاؤنٹ سے سائن اِن کریں۔ آپ کے پروجیکٹ اور فائلیں وہیں رہتی ہیں جہاں ہیں۔</string>
     <string name="acct_sign_in">سائن اِن کریں</string>
+    <string name="acct_sign_in_deepseek">DeepSeek میں سائن اِن کریں</string>
+    <string name="acct_built_in_hint">اپنے DeepSeek اکاؤنٹ سے سائن اِن کریں یا API کی شامل کریں تاکہ harness جواب دے سکے۔</string>
     <string name="acct_sign_in_again">دوبارہ سائن اِن کریں</string>
     <string name="acct_session_ended">آپ کا DeepSeek سائن اِن ختم ہو گیا۔ استعمال جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔</string>
 

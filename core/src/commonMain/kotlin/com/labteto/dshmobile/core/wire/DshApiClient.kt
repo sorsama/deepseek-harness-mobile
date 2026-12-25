@@ -513,6 +513,35 @@ class DshApiClient(
         return sessionModelCatalog()
     }
 
+    /** `models/initializeDefaultModel` — selects the first account model after sign-in when no API key is set (harness 0.2.3-alpha.4 and later). */
+    suspend fun modelsInitializeDefaultModel(): RpcResult<Unit> =
+        when (val result = callEmpty<JsonElement>("models/initializeDefaultModel")) {
+            is RpcResult.Ok -> RpcResult.Ok(Unit)
+            is RpcResult.Err -> result
+        }
+
+    /** `session/initializeDefaultModel` — the same call, where it lived through harness 0.2.2. */
+    suspend fun sessionInitializeDefaultModel(): RpcResult<Unit> =
+        when (val result = callEmpty<JsonElement>("session/initializeDefaultModel")) {
+            is RpcResult.Ok -> RpcResult.Ok(Unit)
+            is RpcResult.Err -> result
+        }
+
+    /**
+     * Select the first available DeepSeek account model after sign-in when no provider API key is
+     * configured, from whichever Remote the host exports.
+     *
+     * Harness 0.2.3-alpha.4 moved this call off the Session controller to the Model controller
+     * alongside `models/catalog`: `models/initializeDefaultModel` is asked first, and
+     * `session/initializeDefaultModel` only when the host reports the new path absent
+     * (`capability-unavailable`).
+     */
+    suspend fun initializeDefaultModel(): RpcResult<Unit> {
+        val current = modelsInitializeDefaultModel()
+        if (current !is RpcResult.Err || current.error.code != "capability-unavailable") return current
+        return sessionInitializeDefaultModel()
+    }
+
     /** `session/selectModel` — selects the complete model selection for this session. */
     suspend fun sessionSelectModel(request: SessionSelectModelRequest): RpcResult<SessionSelectModelValue> =
         callRequest("session/selectModel", request)

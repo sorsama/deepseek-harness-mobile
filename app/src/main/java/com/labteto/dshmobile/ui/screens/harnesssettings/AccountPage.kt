@@ -97,10 +97,27 @@ import java.time.Instant
  * the phone (see [SignInRoute]). For any other harness the page says so and starts nothing.
  */
 @Composable
-internal fun AccountPageScreen(controller: AccountController, route: SignInRoute, onClose: () -> Unit) {
+internal fun AccountPageScreen(
+    controller: AccountController,
+    route: SignInRoute,
+    onClose: () -> Unit,
+    autoStart: Boolean = false,
+) {
     val state by controller.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val progress = state.snapshot?.progress
+
+    // One-tap sign-in from the in-app harness or Models screen: start browser sign-in automatically
+    // once the first state read confirms the harness is signed out and idle.
+    var autoStarted by remember(controller, autoStart) { mutableStateOf(false) }
+    LaunchedEffect(autoStart, state.phase, state.snapshot, state.working, route) {
+        if (!autoStart || autoStarted || state.phase != AccountPhase.Ready) return@LaunchedEffect
+        autoStarted = true
+        val snapshot = state.snapshot ?: return@LaunchedEffect
+        if (!snapshot.signedIn && snapshot.progress == null && state.working == null && route is SignInRoute.OnThisPhone) {
+            controller.startSignIn(route.callbackOrigin)
+        }
+    }
 
     // Back from the browser, or from anywhere: read the harness again at once.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { controller.refresh() }
@@ -132,7 +149,7 @@ internal fun AccountPageScreen(controller: AccountController, route: SignInRoute
 }
 
 @Composable
-private fun AccountSkeleton() {
+internal fun AccountSkeleton() {
     val colors = DsTheme.colors
     val loading = stringResource(R.string.common_loading)
     Column(

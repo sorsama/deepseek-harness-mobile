@@ -218,6 +218,9 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         // Models and API keys, over whatever is on screen and across a route change underneath it.
         com.labteto.dshmobile.ui.screens.models.ModelsScreenHost()
 
+        // DeepSeek account sign-in, above Models and built-in harness pages so browser round-trips survive route changes.
+        com.labteto.dshmobile.ui.screens.harnesssettings.AccountScreenHost()
+
         }
         }
     }

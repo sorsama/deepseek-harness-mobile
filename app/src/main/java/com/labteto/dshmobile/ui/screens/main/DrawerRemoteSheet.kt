@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -52,7 +53,10 @@ import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.connection.HostConfig
 import com.labteto.dshmobile.core.DshCore
 import com.labteto.dshmobile.distribution.remoteLocalHarnessSection
+import com.labteto.dshmobile.models.AccountStatus
 import com.labteto.dshmobile.models.ModelReadiness
+import com.labteto.dshmobile.models.available
+import com.labteto.dshmobile.models.canSignIn
 import com.labteto.dshmobile.termux.HarnessControl
 import com.labteto.dshmobile.termux.TermuxPaths
 import com.labteto.dshmobile.ui.LocalSessionStore
@@ -109,6 +113,8 @@ internal fun DrawerRemoteSheet(
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
     val readiness by viewModel.modelReadiness.collectAsStateWithLifecycle()
+    val accountStatus by viewModel.accountStatus.collectAsStateWithLifecycle()
+    val canSignInOnPhone by viewModel.canSignInOnPhone.collectAsStateWithLifecycle()
     val harnessSettingsAvailable by store.harnessSettingsAvailable.collectAsStateWithLifecycle()
     val accountAvailable by store.accountAvailable.collectAsStateWithLifecycle()
     val hostInfo by store.hostInfo.collectAsStateWithLifecycle()
@@ -359,6 +365,30 @@ internal fun DrawerRemoteSheet(
                                 }
                             },
                         )
+                        if (accountStatus.available) {
+                            HorizontalDivider(color = colors.borderL1)
+                            val showSignInTitle = canSignInOnPhone && accountStatus.canSignIn
+                            RemoteActionRow(
+                                icon = Icons.Outlined.Person,
+                                title = stringResource(if (showSignInTitle) R.string.acct_sign_in_deepseek else R.string.acct_title),
+                                subtitle = when (accountStatus) {
+                                    AccountStatus.SignedIn -> stringResource(R.string.acct_signed_in)
+                                    AccountStatus.SigningIn -> stringResource(R.string.acct_progress_title)
+                                    else -> stringResource(R.string.acct_summary)
+                                },
+                                subtitleColor = when (accountStatus) {
+                                    AccountStatus.SignedIn -> colors.success
+                                    AccountStatus.SigningIn -> colors.accent
+                                    else -> colors.labelTertiary
+                                },
+                                onClick = {
+                                    hideSheet {
+                                        onDismiss()
+                                        viewModel.openAccount(autoStart = canSignInOnPhone && accountStatus == AccountStatus.SignedOut)
+                                    }
+                                },
+                            )
+                        }
                         if (harnessSettingsAvailable != false || accountAvailable != false) {
                             HorizontalDivider(color = colors.borderL1)
                             RemoteActionRow(

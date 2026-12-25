@@ -38,6 +38,8 @@ interface AccountPort {
     suspend fun cancelSignIn(attemptId: String): RpcResult<AccountView>
     suspend fun signOut(): RpcResult<AccountView>
     suspend fun hasRunningTasks(): RpcResult<Boolean>
+    /** Select the first available account model after sign-in when no API key is configured. */
+    suspend fun initializeDefaultModel(): RpcResult<Unit> = RpcResult.Ok(Unit)
 }
 
 /**
@@ -62,6 +64,7 @@ open class DshAccountPort(
     override suspend fun cancelSignIn(attemptId: String) = with { it.accountCancelSignIn(attemptId) }
     override suspend fun signOut() = with { it.accountSignOut(client()) }
     override suspend fun hasRunningTasks() = with { it.accountHasRunningTasks() }
+    override suspend fun initializeDefaultModel() = with { it.initializeDefaultModel() }
 }
 
 /** Where the first read of the page stands. */
@@ -219,7 +222,16 @@ class AccountController(
             detailsKey = next.credentialKey
             if (next.signedIn) loadDetails()
         }
-        if (changed) onSignInChanged()
+        if (changed) {
+            if (!before.signedIn && next.signedIn) {
+                scope.launch {
+                    attempt { port.initializeDefaultModel() }
+                    onSignInChanged()
+                }
+            } else {
+                onSignInChanged()
+            }
+        }
     }
 
     // ------------------------------------------------------------------ profile, balance, notices

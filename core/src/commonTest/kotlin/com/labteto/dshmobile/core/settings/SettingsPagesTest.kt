@@ -441,7 +441,7 @@ class SettingsPagesTest {
     // -------------------------------------------------------------- 0.3 parity rules
 
     @Test
-    fun `web provider options combine live providers, builtins, and missing configured ids`() {
+    fun `web provider options combine live providers builtins and missing configured ids`() {
         val webRow = fixtureRow("web").copy(
             value = obj("searchProvider" to str("custom-gone"), "fetchProvider" to str("http")),
             base = obj("searchProvider" to JsonNull, "fetchProvider" to str("http")),
@@ -498,7 +498,7 @@ class SettingsPagesTest {
     }
 
     @Test
-    fun `subagent defaultModel reads, formats candidates, and writes set or unset`() {
+    fun `subagent defaultModel reads formats candidates and writes set or unset`() {
         val schema = obj(
             "uid" to num(4),
             "refs" to obj(

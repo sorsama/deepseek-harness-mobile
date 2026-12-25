@@ -191,4 +191,34 @@ class ModelCatalogPathTest {
             assertEquals("only the new path was asked", listOf("/api/models/catalog"), host.paths)
         }
     }
+
+    @Test fun `initializeDefaultModel prefers models namespace on harness 0-2-3 and later`() = runTest {
+        val host = Host(mapOf(
+            "/api/models/initializeDefaultModel" to { body -> ok(rpcId(body), """{"ok":true,"value":null}""") },
+            "/api/session/initializeDefaultModel" to { notFound() },
+        ))
+        assertEquals(RpcResult.Ok(Unit), DshApiClient(host).initializeDefaultModel())
+        assertEquals(listOf("/api/models/initializeDefaultModel"), host.paths)
+    }
+
+    @Test fun `initializeDefaultModel falls back to session namespace on harness 0-2-2 and older`() = runTest {
+        val host = Host(mapOf(
+            "/api/models/initializeDefaultModel" to { notFound() },
+            "/api/session/initializeDefaultModel" to { body -> ok(rpcId(body), """{"ok":true,"value":null}""") },
+        ))
+        assertEquals(RpcResult.Ok(Unit), DshApiClient(host).initializeDefaultModel())
+        assertEquals(listOf("/api/models/initializeDefaultModel", "/api/session/initializeDefaultModel"), host.paths)
+    }
+
+    @Test fun `initializeDefaultModel returns refusals without trying the legacy path`() = runTest {
+        val host = Host(mapOf(
+            "/api/models/initializeDefaultModel" to { body ->
+                ok(rpcId(body), """{"ok":false,"error":{"code":"models/provider-models-unavailable","message":"no models","details":{}}}""")
+            },
+            "/api/session/initializeDefaultModel" to { body -> ok(rpcId(body), """{"ok":true,"value":null}""") },
+        ))
+        val error = (DshApiClient(host).initializeDefaultModel() as RpcResult.Err).error
+        assertEquals("models/provider-models-unavailable", error.code)
+        assertEquals(listOf("/api/models/initializeDefaultModel"), host.paths)
+    }
 }

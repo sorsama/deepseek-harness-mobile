@@ -9,6 +9,8 @@
     <string name="acct_signed_out_title">Non connecté</string>
     <string name="acct_signed_out_body">Connectez-vous avec votre compte DeepSeek pour l\'utiliser sur ce harness. Vos projets et vos fichiers restent où ils sont.</string>
     <string name="acct_sign_in">Se connecter</string>
+    <string name="acct_sign_in_deepseek">Se connecter à DeepSeek</string>
+    <string name="acct_built_in_hint">Connectez-vous avec votre compte DeepSeek ou ajoutez une clé API pour que le harness puisse répondre.</string>
     <string name="acct_sign_in_again">Se reconnecter</string>
     <string name="acct_session_ended">Votre connexion à DeepSeek s\'est terminée. Reconnectez-vous pour continuer à l\'utiliser.</string>
 

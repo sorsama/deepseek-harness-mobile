@@ -49,13 +49,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.labteto.dshmobile.R
+import com.labteto.dshmobile.models.ACCOUNT_PROVIDER
+import com.labteto.dshmobile.models.AccountStatus
 import com.labteto.dshmobile.models.DEFAULT_MODEL
 import com.labteto.dshmobile.models.ModelsController
 import com.labteto.dshmobile.models.ModelsState
 import com.labteto.dshmobile.models.ProviderDirectory
 import com.labteto.dshmobile.models.ProviderRow
 import com.labteto.dshmobile.models.ProviderStatus
+import com.labteto.dshmobile.models.canSignIn
 import com.labteto.dshmobile.models.status
+import com.labteto.dshmobile.ui.components.DsButton
+import com.labteto.dshmobile.ui.components.DsButtonVariant
 import com.labteto.dshmobile.ui.components.DsIcons
 import com.labteto.dshmobile.ui.components.DsSearchField
 import com.labteto.dshmobile.ui.components.FeatherIcons
@@ -80,6 +85,9 @@ internal fun ProviderList(
     query: String,
     onQuery: (String) -> Unit,
     onPick: () -> Unit,
+    accountStatus: AccountStatus = AccountStatus.Unknown,
+    canSignInOnPhone: Boolean = false,
+    onOpenAccount: ((autoStart: Boolean) -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
@@ -93,9 +101,18 @@ internal fun ProviderList(
     }
     val searching = query.isNotBlank()
     val showDefault = directory.catalog != null && DEFAULT_MODEL in directory.namespaces
+    val showAccountSignIn = canSignInOnPhone && onOpenAccount != null && accountStatus.canSignIn &&
+        directory.rows.none { it.isAccount } && !searching
     LazyColumn(state = list, contentPadding = PaddingValues(bottom = DsSpacing.xlarge)) {
         if (showDefault) item(key = "default") {
             DefaultSummary(directory, enabled, onPick, controller::open)
+        }
+        if (showAccountSignIn) item(key = "deepseek-account-signin") {
+            AccountSignInCard(
+                signingIn = accountStatus == AccountStatus.SigningIn,
+                enabled = enabled,
+                onClick = { onOpenAccount(accountStatus == AccountStatus.SignedOut) },
+            )
         }
         if (state.cleartext || !directory.writable || state.refreshError != null ||
             directory.catalogError != null || directory.credentialError != null
@@ -127,10 +144,18 @@ internal fun ProviderList(
         if (yours.isNotEmpty()) {
             item(key = "configured") { ListHeading(stringResource(R.string.models_section_yours)) }
             itemsIndexed(yours, key = { _, row -> "provider/" + row.provider }) { index, row ->
-                ProviderItem(row, index, yours.size, enabled, directory.credentialError != null, controller::open)
+                ProviderItem(
+                    row = row,
+                    index = index,
+                    count = yours.size,
+                    enabled = enabled,
+                    credentialsUnknown = directory.credentialError != null,
+                    onOpen = controller::open,
+                    onOpenAccount = onOpenAccount,
+                )
             }
         }
-        if (yours.isEmpty() && addable.isEmpty()) item {
+        if (yours.isEmpty() && addable.isEmpty() && !showAccountSignIn) item {
             Text(
                 stringResource(if (searching) R.string.models_no_providers else R.string.models_empty),
                 Modifier.padding(vertical = DsSpacing.comfortable), style = DsType.body15, color = colors.labelSecondary,
@@ -162,8 +187,85 @@ internal fun ProviderList(
                 }
             }
             itemsIndexed(addable, key = { _, row -> "provider/" + row.provider }) { index, row ->
-                ProviderItem(row, index + offset, addable.size + offset, enabled, directory.credentialError != null, controller::open)
+                ProviderItem(
+                    row = row,
+                    index = index + offset,
+                    count = addable.size + offset,
+                    enabled = enabled,
+                    credentialsUnknown = directory.credentialError != null,
+                    onOpen = controller::open,
+                    onOpenAccount = onOpenAccount,
+                )
             }
+        }
+    }
+}
+
+/** One-tap DeepSeek account sign-in card on loopback harnesses, matching the desktop app. */
+@Composable
+private fun AccountSignInCard(
+    signingIn: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = DsTheme.colors
+    val haptics = rememberDsHaptics()
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = DsSpacing.medium),
+        shape = DsShapes.block,
+        color = colors.bgLayer1,
+        border = BorderStroke(1.dp, colors.accentBorder),
+    ) {
+        Column(
+            Modifier.padding(DsSpacing.comfortable),
+            verticalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
+            ) {
+                ProviderMark(
+                    displayName = "DeepSeek",
+                    providerId = ACCOUNT_PROVIDER,
+                    tone = ProviderMarkTone.Accent,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DsSpacing.tiny)) {
+                    Text(
+                        stringResource(R.string.acct_name_fallback),
+                        style = DsType.base16Strong,
+                        color = colors.labelPrimary,
+                    )
+                    if (signingIn) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.xsmall),
+                        ) {
+                            StateDot(StateDotState.Running, size = 7.dp)
+                            Text(
+                                stringResource(R.string.acct_progress_title),
+                                style = DsType.small13Strong,
+                                color = colors.accent,
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.acct_signed_out_body),
+                            style = DsType.small13,
+                            color = colors.labelSecondary,
+                        )
+                    }
+                }
+            }
+            DsButton(
+                text = stringResource(if (signingIn) R.string.acct_title else R.string.acct_sign_in_deepseek),
+                onClick = {
+                    haptics.tap()
+                    onClick()
+                },
+                enabled = enabled,
+                variant = DsButtonVariant.Primary,
+                allowWrap = true,
+            )
         }
     }
 }
@@ -258,15 +360,20 @@ private fun ProviderItem(
     enabled: Boolean,
     credentialsUnknown: Boolean,
     onOpen: (String) -> Unit,
+    onOpenAccount: ((autoStart: Boolean) -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
+    val openable = row.canOpen || (row.isAccount && onOpenAccount != null)
     Column(Modifier.groupRow(index, count)) {
         if (index > 0) HorizontalDivider(Modifier.padding(start = 64.dp, end = 1.dp), color = colors.borderL1)
         Row(
             Modifier.fillMaxWidth().then(
-                if (!row.canOpen) Modifier.semantics(mergeDescendants = true) {}
-                else Modifier.clickable(enabled, role = Role.Button) { haptics.tap(); onOpen(row.provider) }
+                if (!openable) Modifier.semantics(mergeDescendants = true) {}
+                else Modifier.clickable(enabled, role = Role.Button) {
+                    haptics.tap()
+                    if (row.isAccount) onOpenAccount?.invoke(false) else onOpen(row.provider)
+                }
             ).padding(horizontal = DsSpacing.comfortable, vertical = DsSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DsSpacing.medium),
@@ -277,7 +384,7 @@ private fun ProviderItem(
                 if (!row.dormant) ProviderStatusLine(row, credentialsUnknown)
                 row.error?.let { Text(stringResource(R.string.models_provider_error, it), style = DsType.small13, color = colors.warnText) }
             }
-            if (row.canOpen) Icon(
+            if (openable) Icon(
                 if (row.dormant) DsIcons.Add else DsIcons.ChevronRight, null, Modifier.size(20.dp),
                 tint = if (row.dormant) colors.accent else colors.labelSecondary,
             )
