@@ -9,6 +9,22 @@ question surfaces are additive. Where 0.1.7 changed a shape the app still reads 
 0.1.6 one too; [0.12.0 contract additions](#0120-contract-additions-harness-017)
 lists both.
 
+## 0.27.0 contract changes (harness 0.3.0-rc.4)
+
+- **Desktop file-opener moves and direct reachability probe.** Harness 0.2.3-alpha.3 moved native
+  file opening from `session/canOpenWorkspacePath` and `session/openWorkspacePath` to
+  `desktopFiles/canOpen` and `desktopFiles/open`. The app asks `desktopFiles/canOpen` first,
+  falling back strictly on `capability-unavailable` (HTTP 404 or absent-method gateway codes) to
+  `session/canOpenWorkspacePath` and then `session/list` for minimal profiles without workspace
+  file openers, without masking 401/403, transport, or non-harness answers.
+- **Default model initialization after DeepSeek sign-in.** After completing DeepSeek account
+  sign-in, the app calls `models/initializeDefaultModel` (Harness 0.2.3-alpha.4 and later), falling
+  back strictly on `capability-unavailable` to `session/initializeDefaultModel` (Harness 0.2.2 and
+  older), so the harness selects the first available `deepseek-account` model when no provider API
+  key is configured.
+- **Web search and fetch providers.** `web/listProviders` returns the registered search and fetch
+  providers (with localized titles and descriptions) for the Web search settings page.
+
 ## 0.2.3 contract changes (harness 0.2.3-alpha.4)
 
 - The model catalog moved off the Session controller to a Model controller. `models/catalog`

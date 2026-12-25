@@ -5,6 +5,40 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-25
+
+### Added
+
+- **One-tap Sign in to DeepSeek for the in-app harness.** The built-in harness on this phone (and
+  loopback harnesses) now offers direct **Sign in to DeepSeek** buttons on the Connect card, setup
+  wizard completion screen, built-in harness Manage page, sidebar Remote Control sheet, Models and
+  API keys screen, and in-chat setup prompts, matching the desktop app. Signing in starts browser
+  authentication immediately, survives route transitions, and automatically selects the first
+  DeepSeek Account model via `models/initializeDefaultModel` (falling back to
+  `session/initializeDefaultModel` on Harness 0.2.x) when no API key is configured.
+- **DeepSeek Harness 0.3 provider, model, and settings parity.** Supports the full custom provider
+  lifecycle across OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini
+  — including model discovery, credentials, custom model editing, capacities, modalities, reasoning
+  efforts, retry configuration, native/keyless auth handling, and new-chat defaults with stale-default
+  cleanup on deletion. Also adds separate Web search/fetch provider selection (`web/listProviders`)
+  with localized billing controls, Subagent `defaultModel` selection, default Permissions preset
+  settings, default Agent presets settings, and nested object / nullable union editing in generic
+  harness settings.
+
+### Changed
+
+- **Redesigned Models and API keys screen.** Rebuilt the provider directory, default model summary
+  card and picker, and focused provider editor with provider monogram badges, clearer readiness
+  indicators, collapsible endpoint and retry disclosures, protocol selection, and a sticky bottom
+  Save bar that stays reachable while the keyboard is open.
+- **Reorganized sidebar Remote Control bar and sheet.** Tapping the host pill opens a Remote
+  Control sheet ordered by priority: sticky **Disconnect** and **Reconnect** controls, direct
+  shortcuts to Models & API keys, DeepSeek Account, Harness settings, and App settings, quick
+  switching between remembered harnesses, Built-in / Termux harness quick controls, and live
+  sidebar and connection preferences.
+- **Distinct label for debug installs.** Debug APKs now display as **DSH Mobile Debug** so debug
+  and release builds can be told apart side by side on the same device.
+
 ### Fixed
 
 - **Direct connections work again against DeepSeek Harness 0.3.** Harness 0.3 moved the desktop
@@ -19,7 +53,7 @@ All notable changes to DSH Mobile are documented here. Format based on
   currently open child reopened its transcript instead of closing it, and closing the transcript
   left the previous conversation and mode state behind so the card stayed open. Tapping the open
   card now closes it cleanly, cancels the child stream, and clears the stale state without letting
-  late stream updates reopen it.
+  late stream updates reopen it. (#190)
 
 ## [0.26.0] - 2026-12-16
 
