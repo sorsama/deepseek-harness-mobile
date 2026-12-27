@@ -1,10 +1,10 @@
 # The harness on the phone itself (Termux): companion setup for DSH Mobile
 
-> **Most people want the built-in harness instead.** DSH Mobile can run the harness inside the
-> app, with no Termux and no command line: choose **This phone** and tap **Set up**. See
-> [`ON-DEVICE.md`](ON-DEVICE.md). This page is the alternative path, for people who already run
-> Termux, want their own Node and harness versions, or use a phone the built-in harness does not
-> support (32-bit).
+> **Most people want the built-in harness instead.** DSH Mobile (GitHub APK) can run the harness
+> inside the app, with no Termux and no command line: choose **This phone** and tap **Set up**. See
+> [`ON-DEVICE.md`](ON-DEVICE.md). This page is the alternative path, for people using the Google
+> Play build (`com.zyphite.dshmobile`, which leaves out the built-in harness), people who already run
+> Termux, want their own Node and harness versions, or use a 32-bit phone.
 
 The DeepSeek Harness is a Node program, and Termux runs Node, so the harness can run on the
 same phone as the app. That is the zero-configuration setup: no LAN patch, no relay, no
@@ -17,8 +17,12 @@ What the app adds on top, when Termux is installed:
 - **Automatic sign-in.** Since harness 0.1.2 every direct connection has to present the launch
   token the harness prints once per process. When the app starts the harness, it reads that
   line itself and signs in — the one manual step of every other direct setup is gone.
-- **Install via Termux** in the update dialog: Termux downloads the release APK, checks it
-  against the published `SHA256SUMS.txt`, and opens the package installer.
+- **Install via Termux** in the update dialog (GitHub build only; the Google Play build updates
+  through Google Play): Termux downloads the release APK, checks it against the published
+  `SHA256SUMS.txt`, and opens the package installer.
+- **One-tap Sign in to DeepSeek (0.27.0+).** Because Termux runs on `127.0.0.1`, you can use
+  **Sign in to DeepSeek** directly from the app to authenticate a DeepSeek account on the Termux
+  harness.
 
 Everything below is run **in Termux**.
 

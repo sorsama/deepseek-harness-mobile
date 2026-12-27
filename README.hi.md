@@ -5,16 +5,18 @@
 <h1 align="center">DSH Mobile</h1>
 
 <p align="center">
-  अपने फ़ोन से <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> चलाने के लिए एक Android ऐप।
+  अपने फ़ोन से <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> चलाने के लिए एक Android ऐप (अब iPhone और iPad बीटा के साथ)।
 </p>
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
   <a href="https://dshm.zyphite.com/hi/beta"><img alt="Google Play क्लोज़्ड बीटा" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+  <a href="https://github.com/sponsors/sorsama"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square">
+  <img alt="iOS 15+ beta" src="https://img.shields.io/badge/iOS-15%2B%20beta-0A84FF?style=flat-square">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
@@ -38,8 +40,7 @@ DSH Mobile उस harness से जुड़ता है और आपको �
 
 यह एक अनौपचारिक ऐप है, जिसे समुदाय ने बनाया है।
 
-[प्रोजेक्ट साइट](https://dshm.zyphite.com) पर एक पेज में पूरा परिचय है, और
-[wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) में पूरी उपयोगकर्ता गाइड है।
+[प्रोजेक्ट साइट](https://dshm.zyphite.com) पर एक पेज में परिचय है, और [दस्तावेज़ सूचकांक](docs/README.md) तथा [उपयोगकर्ता गाइड](docs/USER-GUIDE.md) (अंग्रेज़ी) में सभी स्क्रीन, सेटअप और डेवलपर संदर्भ दिए गए हैं (देखें [wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki))।
 
 सवाल है, कहीं अटक गए हैं, या बस बातचीत करनी है? [Discord](https://discord.gg/KNQSuDfhYv) से जुड़ें।
 
@@ -62,32 +63,24 @@ DSH Mobile उस harness से जुड़ता है और आपको �
 
 ## आप क्या कर सकते हैं
 
-- एजेंट से चैट करें। जवाब अपनी रीज़निंग, कोड ब्लॉक और टूल कॉल के साथ स्ट्रीम होकर आते हैं। आप
-  फ़ोटो और फ़ाइलें अटैच कर सकते हैं, `@` से फ़ाइलों का हवाला दे सकते हैं, और `/` से कमांड और स्किल चला सकते हैं।
-- किसी संदेश, टूल कॉल या फ़ाइल को दबाकर रखें और देखें कि उसके साथ और क्या कर सकते हैं: उसे कॉपी करें,
-  भेजे गए संदेश को सुधारकर दोबारा भेजें, या अगले संदेश में किसी फ़ाइल का हवाला दें।
-- एजेंट को आपसे जो चाहिए, उसका जवाब दें: किसी कमांड को मंज़ूरी दें या अस्वीकार करें, उसके सवालों
-  के जवाब दें, और काम शुरू होने से पहले प्लान की समीक्षा करें।
-- लंबे काम पर नज़र रखें। लक्ष्य, कार्य सूचियाँ, कतार में लगे संदेश, बैकग्राउंड कार्य और उप-एजेंट,
-  सबका अपना अलग व्यू है, और आप उन्हें रोक सकते हैं, निर्देशित कर सकते हैं या बंद कर सकते हैं।
-- अपने सत्र अपने हिसाब से रखें। उन्हें खींचकर मनचाहे क्रम में लगाएँ, या प्रोजेक्ट के हिसाब से ग्रुप करें
-  और जो ग्रुप काम का न हो, उसे समेट दें।
-- हर जगह एक ही सर्च बॉक्स से खोजें: सत्र, मॉडल, कमांड, प्लगइन, शेड्यूल किए गए कार्य और वर्कस्पेस की फ़ाइलें।
-- जब कोई टर्न पूरा हो, कोई लक्ष्य पूरा हो या अटक जाए, या एजेंट आपके जवाब का इंतज़ार कर रहा हो,
-  तब सूचना पाएँ। कनेक्शन बैकग्राउंड में भी बना रहता है।
-- वर्कस्पेस की फ़ाइलें ब्राउज़ करें और उनका प्रीव्यू देखें, और harness वाले कंप्यूटर पर टर्मिनल खोलें।
-- फ़ाइलें पूरी स्क्रीन पर प्रीव्यू में खोलें: CSV टेबल, JSON ट्री, नोटबुक, PDF, तस्वीरें, वीडियो, ऑडियो और
-  आर्काइव, फ़ाइल के भीतर खोज के साथ। “कॉपी सहेजें” से कोई भी फ़ाइल फ़ोन में रख सकते हैं।
-- harness को खुद मैनेज करें: मॉडल, एजेंट प्रीसेट, प्लगइन, शेड्यूल किए गए कार्य और संग्रहित
-  सत्र।
-- ऐप का रूप अपने हिसाब से बदलें। Ink डिज़ाइन लाइट और डार्क में आता है, इसमें एक्सेंट रंग के प्रीसेट या अपना
-  रंग, OLED स्क्रीन के लिए ट्रू ब्लैक और बदला जा सकने वाला टेक्स्ट साइज़ मिलता है।
-- ऐप को अंग्रेज़ी, चीनी, हिन्दी, स्पेनिश, फ़्रेंच, अरबी, बांग्ला, पुर्तगाली, रूसी, उर्दू या थाई
-  में इस्तेमाल करें। दाएँ से बाएँ लिखी जाने वाली भाषाओं का भी समर्थन है।
-- ऐप को ऐप के अंदर से ही अपडेट करें: यह नया वर्शन डाउनलोड करता है, उसे जाँचता है और Android के
-  इंस्टॉलर को सौंप देता है।
+- एजेंट से चैट करें। जवाब अपनी रीज़निंग, कोड ब्लॉक और टूल कॉल के साथ स्ट्रीम होते हैं। फ़ोटो और फ़ाइलें अटैच करें, `@` से फ़ाइलें और सेशन जोड़ें, `/` से कमांड व स्किल चलाएँ। बिना सेशन खुले कंपोज़र पर टैप करने से सेशन खुलता है और कीबोर्ड फोकस होता है।
+- Android पर फ़ोन की अपनी स्पीच रिकग्निशन सेवा से डिक्टेट करें (ऑफ़लाइन मॉडल को प्राथमिकता, 11 भाषाएँ, कीबोर्ड से `Ctrl+M`; ऑडियो harness को नहीं भेजा जाता)।
+- विवरण का स्तर चुनें: चार **Work steps** स्तर (**Compact**, **Standard**, **Detailed**, **Fully expanded**), फ़ुल-स्क्रीन सर्चेबल आउटपुट व्यूअर, **Auto-translate thought process**, विफल टर्न पर **Retry** (`0.2.2-rc.2+`) और **Rewind** (`dsh-rewind-plugin` के साथ)।
+- किसी संदेश, टूल कॉल या फ़ाइल को दबाकर रखें (डेस्कटॉप पर राइट-क्लिक करें): कॉपी करें, संदेश सुधारकर दोबारा भेजें, फ़ाइल को अगले संदेश में जोड़ें, रॉ JSON देखें या रिवाइंड करें। टेक्स्ट सेलेक्शन हटाने के लिए बाहर टैप करें।
+- एजेंट की ज़रूरत का जवाब दें: कमांड की मंज़ूरी/अस्वीकृति, सवालों के जवाब (टाइम्ड सवालों सहित), और प्लान समीक्षा।
+- लंबे काम पर नज़र रखें: लक्ष्य, कार्य सूचियाँ, कतार/स्टीयर संदेश (**Default send mode**), बैकग्राउंड कार्य, सबएजेंट और **Agent Teams** (रीड-ओनली रोस्टर व टास्क बोर्ड)।
+- सेशन और होस्ट आसानी से सँभालें: पिन, होल्ड करके मूव, प्रोजेक्ट ग्रुपिंग, पुल-टू-रिफ्रेश, **Stop and archive**, **Copy session ID**, और साइडबार की **Remote Control** शीट।
+- **Trajectory** टैब में **Where the time went** टाइमिंग बार और रिकॉर्ड इंस्पेक्टर (समय, टोकन, रॉ JSON) देखें।
+- हर जगह एक ही सर्च बॉक्स से खोजें: सेशन, मॉडल, कमांड, प्लगइन, शेड्यूल्ड कार्य और वर्कस्पेस फ़ाइलें।
+- टर्न पूरा होने, लक्ष्य की स्थिति बदलने या जवाब की प्रतीक्षा होने पर सूचना पाएँ; कनेक्शन बैकग्राउंड में बना रहता है।
+- पूरा **Workspace** इस्तेमाल करें: फ़ाइल प्रीव्यू (Markdown, कोड, diff, CSV, JSON, नोटबुक, सैंडबॉक्स HTML/SVG, PDF, इमेज, वीडियो, ऑडियो, आर्काइव — खोज व **Save a copy** के साथ), असली **Terminal**, और आइसोलेटेड **Browser** टैब।
+- harness को ऐप से ही मैनेज करें: **Models and API keys** (कस्टम OpenAI/Anthropic/Gemini प्रोवाइडर, मॉडल डिस्कवरी और डिफ़ॉल्ट सहित), **DeepSeek Account** (बिल्ट-इन व लूपबैक harness के लिए वन-टैप साइन-इन और वैकल्पिक दूसरी मुद्रा में बैलेंस अनुमान), **Harness settings**, प्लगइन (**Discover** मार्केट सहित), डेस्कटॉप UI ऐड-ऑन (`dsh-ui-sync`), शेड्यूल्ड कार्य और संग्रहित सेशन।
+- हर स्क्रीन पर फिट: फ़ोन, टैबलेट, फ़ोल्डेबल (बुक व टेबलटॉप हिंज) और Chromebook / डेस्कटॉप विंडो — पिन/रिसाइज़ करने योग्य साइडबार, कीबोर्ड शॉर्टकट, माउस होवर/राइट-क्लिक और ड्रैग-ड्रॉप / `Ctrl+V` अटैचमेंट के साथ। देखें [`docs/ADAPTIVE.md`](docs/ADAPTIVE.md)।
+- ऐप को अपने अनुसार ढालें: Ink लाइट/डार्क, सात एक्सेंट प्रीसेट या कस्टम रंग, OLED ट्रू ब्लैक, टेक्स्ट साइज़, हैप्टिक टेस्टर और वैकल्पिक **Festive themes** (**Winter**, **Halloween**, **Lunar New Year**)।
+- अंग्रेज़ी, चीनी, हिन्दी, स्पेनिश, फ़्रेंच, अरबी, बांग्ला, पुर्तगाली, रूसी, उर्दू या थाई में इस्तेमाल करें (RTL समर्थन सहित)।
+- GitHub बिल्ड में ऐप के अंदर से ही अपडेट करें (Google Play बिल्ड Google Play के माध्यम से अपडेट होता है)।
 
-[चेंजलॉग](CHANGELOG.md) में हर रिलीज़ के बदलाव दिए गए हैं।
+विवरण के लिए [उपयोगकर्ता गाइड](docs/USER-GUIDE.md) और बदलावों के लिए [चेंजलॉग](CHANGELOG.md) देखें।
 
 ## कंप्यूटर की ज़रूरत नहीं: आपके फ़ोन पर harness (बीटा)
 
@@ -104,7 +97,7 @@ DSH Mobile उस harness से जुड़ता है और आपको �
 
 - **कितना लगता है।** पहली बार लगभग 155 MB डाउनलोड, और फ़ोन पर लगभग 1.1 GB (सेट अप के दौरान 1.4 GB
   ख़ाली जगह)। चलते समय harness लगभग 300 से 400 MB मेमोरी लेता है। Android 8.0 या नए वाला 64-बिट फ़ोन
-  चाहिए, और किसी मॉडल प्रोवाइडर की API key, जिसे आप ऐप में जोड़ते हैं (सेटिंग्स, Models)।
+  चाहिए, और या तो DeepSeek खाता (वन-टैप **Sign in to DeepSeek**) या किसी मॉडल प्रोवाइडर की API key (**सेटिंग्स → Models**)।
 - **क्या कर सकता है।** चैट, एजेंट और सबएजेंट, फ़ाइलें और shell कमांड (`git`, `node`, `npm`, `curl`, बाकी
   `apt-get` से), Git रिपॉज़िटरी क्लोन करना, और वह सब जो ऐप कंप्यूटर वाले harness के साथ करता है।
 - **क्या नहीं कर सकता।** sandbox में कमांड चलाना (Android ऐप के अंदर sandbox की अनुमति नहीं देता), आपकी
@@ -123,6 +116,18 @@ DSH Mobile उस harness से जुड़ता है और आपको �
 पूरी गाइड, ऐप के संदेशों के हिसाब से समस्या समाधान के साथ, [`harness/ON-DEVICE.md`](harness/ON-DEVICE.md)
 (अंग्रेज़ी में) में है।
 
+## iPhone और iPad (बीटा)
+
+<p align="center">
+  <img src="docs/images/releases/0.25.0/devices/ios-beta-iphone-ipad.png" alt="iPhone और iPad पर DSH Mobile" width="100%">
+</p>
+
+**हम iOS बीटा की जाँच कर रहे हैं।** 0.25.0 से ऐप iPhone और iPad पर भी चलता है (iPad में सेशन सूची और चैट साथ दिखते हैं)। अब तक केवल iOS सिम्युलेटर में जाँच हुई है, इसलिए कृपया डिवाइस और iOS संस्करण के साथ [issue खोलें](https://github.com/sorsama/deepseek-harness-mobile/issues/new)।
+
+- **काम करता है:** लोकल नेटवर्क कनेक्शन, रिले पेयरिंग, सेशन सूची, चैट पढ़ना/भेजना, जवाब रोकना और मंज़ूरी/सवाल/प्लान उत्तर।
+- **अभी नहीं:** अटैचमेंट, सेटिंग्स, मॉडल/प्रीसेट पिकर, स्लैश कमांड, सबएजेंट, Trajectory व Files टैब, डिक्टेशन और सूचनाएँ। बिल्ट-इन harness केवल Android पर है।
+- **इंस्टॉल:** Sideloadly या AltStore से `DSH-Mobile-<version>-unsigned.ipa` (iOS 15+) साइडलोड करें — देखें [docs/IOS.md](docs/IOS.md#installing-on-an-iphone) (मुफ़्त Apple ID पर हर 7 दिन में दोबारा साइन करना होगा)।
+
 ## शुरुआत करें
 
 ### 1. ऐप इंस्टॉल करें
@@ -130,7 +135,7 @@ DSH Mobile उस harness से जुड़ता है और आपको �
 [नवीनतम रिलीज़](https://github.com/sorsama/deepseek-harness-mobile/releases/latest) से APK डाउनलोड करें
 और उसे इंस्टॉल करें। इसके लिए Android 8.0 या उससे नया संस्करण चाहिए।
 
-या अपने आप अपडेट पाने के लिए **Google Play क्लोज़्ड बीटा** में शामिल हों (अलग पैकेज ID, इन-बिल्ट ऑन-फ़ोन harness के बिना):
+या अपने आप अपडेट पाने के लिए **Google Play क्लोज़्ड बीटा** में शामिल हों। Play बिल्ड का पैकेज ID अलग (`com.zyphite.dshmobile`, GitHub का `com.labteto.dshmobile`) है, इसलिए यह GitHub APK के साथ-साथ अलग स्टोरेज में इंस्टॉल होता है (स्विच करते समय फिर से पेयर करें)। Play नीति के कारण इसमें बिल्ट-इन harness और इन-ऐप अपडेटर नहीं हैं, और GitHub Sponsors की जगह वैकल्पिक टिप जार है:
 
 <p>
   <a href="https://dshm.zyphite.com/hi/beta"><img alt="Google Play क्लोज़्ड बीटा में शामिल हों" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
@@ -199,6 +204,7 @@ harness प्लगइन है जो पासवर्ड, एन्क्�
 - **सवाल, मदद और बातचीत:** [Discord सर्वर](https://discord.gg/KNQSuDfhYv)।
 - **बग और नए फ़ीचर के सुझाव:** [GitHub Issues](https://github.com/sorsama/deepseek-harness-mobile/issues)।
 - **सुरक्षा से जुड़ी समस्याएँ:** इन्हें Discord पर या सार्वजनिक issue में नहीं, बल्कि [सिक्योरिटी पॉलिसी](https://github.com/sorsama/deepseek-harness-mobile/security/policy) के ज़रिए निजी तौर पर बताएँ।
+- **प्रोजेक्ट का समर्थन करें:** [GitHub Sponsors](https://github.com/sponsors/sorsama) पर प्रायोजित करें।
 
 ## सुरक्षा
 
@@ -216,9 +222,7 @@ harness प्लगइन है जो पासवर्ड, एन्क्�
 
 ## संगतता
 
-DSH Mobile को **DeepSeek Harness 0.2.2-rc.5** पर टेस्ट किया गया है। 0.1.6 तक के पुराने harness
-संस्करण भी ज़्यादातर काम करते हैं, लेकिन नई सुविधाओं के लिए नया harness चाहिए।
-[संगतता तालिका](docs/COMPATIBILITY.md) बताती है कि ऐप का कौन सा संस्करण किस harness के साथ चलता है।
+DSH Mobile को **DeepSeek Harness 0.2.2-rc.5 से 0.3.0-rc.4** तक टेस्ट किया गया है। 0.1.6 तक के पुराने harness संस्करण भी ज़्यादातर काम करते हैं, लेकिन नई सुविधाओं के लिए नया harness चाहिए। [संगतता तालिका](docs/COMPATIBILITY.md) बताती है कि ऐप का कौन सा संस्करण किस harness, रनटाइम, `dsh-relay` और `dsh-ui-sync` के साथ चलता है।
 
 ## सोर्स से बिल्ड करना
 
@@ -226,27 +230,31 @@ DSH Mobile को **DeepSeek Harness 0.2.2-rc.5** पर टेस्ट कि�
 ./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
 ./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
 ./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
-./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
+./gradlew :core:jvmTest :mock-harness:test :sharedUi:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
-ऐप को असली harness के साथ जाँचने के लिए, harness का एक checkout बिल्ड करें और कन्फ़ॉर्मेंस सूट चलाएँ:
+डीबग बिल्ड **DSH Mobile Debug** के नाम से दिखते हैं। macOS पर iOS बिल्ड के लिए [`docs/IOS.md`](docs/IOS.md#building-and-running-on-a-mac) देखें।
+
+ऐप को असली harness के साथ जाँचने के लिए, harness का एक checkout बिल्ड करें और कन्फ़ॉर्मेंस सूट चलाएँ (CI में `0.2.2-rc.5` और `0.3.0-rc.4` दोनों पर OkHttp और Ktor के साथ):
 
 ```sh
 DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test
+DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test -Pdsh.transport=ktor
 ```
 
-रिलीज़ बिल्ड अपना संस्करण git टैग से लेते हैं। [CONTRIBUTING.md](CONTRIBUTING.md) में
-डेवलपमेंट लूप, मॉड्यूल की संरचना और रिलीज़ के चरण दिए गए हैं।
+रिलीज़ बिल्ड अपना संस्करण git टैग से लेते हैं। [CONTRIBUTING.md](CONTRIBUTING.md) में डेवलपमेंट लूप, मॉड्यूल की संरचना और रिलीज़ के चरण दिए गए हैं।
 
 | पथ | क्या है |
 |---|---|
-| `app/` | Android ऐप: स्क्रीन, कनेक्शन, सूचनाएँ, अनुवाद |
-| `core/` | सादा Kotlin प्रोटोकॉल कोड: वायर टाइप, RPC और स्ट्रीम क्लाइंट, री-कनेक्ट लॉजिक, सेशन इवेंट फ़ोल्ड |
+| `app/` | Android ऐप: स्क्रीन, `github` / `play` फ़्लेवर, कनेक्शन, सूचनाएँ, अनुवाद |
+| `sharedUi/` | Android व iOS द्वारा साझा Compose Multiplatform UI: थीम, कंपोनेंट, कनेक्ट/पेयर, सेशन सूची, चैट, मॉडल, रनटाइम स्टेट, एडाप्टिव शेल |
+| `core/` | Kotlin Multiplatform प्रोटोकॉल कोड: वायर टाइप, RPC/स्ट्रीम, Ktor/OkHttp/Darwin ट्रांसपोर्ट, सेटिंग्स/अकाउंट/मार्केट/ui-sync/रेट लॉजिक, इवेंट फ़ोल्ड |
+| `iosApp/` | SwiftUI शेल, XcodeGen `project.yml` और iOS बिल्ड/सिम्युलेटर स्क्रिप्ट |
 | `conformance/` | टेस्ट जो एक असली harness चालू करते हैं और ऐप की हर कॉल को जाँचते हैं |
-| `mock-harness/` | टेस्ट के लिए एक छोटा नकली harness सर्वर |
-| `tools/capture/` | असली harness ट्रैफ़िक को टेस्ट फ़िक्स्चर के रूप में रिकॉर्ड करता है |
+| `mock-harness/` | टेस्ट के लिए नकली harness सर्वर और CI फ़िक्स्चर |
+| `tools/` | डेवलपर स्क्रिप्ट: `capture/`, `icons/`, `shared-strings/`, `brand/`, `play/` |
 | `harness/` | बिल्ट-इन harness, लोकल नेटवर्क और Termux के लिए सेटअप गाइड |
-| `docs/` | [आर्किटेक्चर](docs/ARCHITECTURE.md), [प्रोटोकॉल नोट्स](docs/PROTOCOL.md), [संगतता](docs/COMPATIBILITY.md), [सुरक्षा](docs/SECURITY.md) |
+| `docs/` | [सूचकांक](docs/README.md), [उपयोगकर्ता गाइड](docs/USER-GUIDE.md), [आर्किटेक्चर](docs/ARCHITECTURE.md), [प्रोटोकॉल](docs/PROTOCOL.md), [संगतता](docs/COMPATIBILITY.md), [iOS](docs/IOS.md), [एडाप्टिव](docs/ADAPTIVE.md), [Play रिलीज़](docs/PLAY-RELEASE.md), [सुरक्षा](docs/SECURITY.md) |
 
 रिले प्लगइन अपनी अलग रिपॉज़िटरी में है:
 [sorsama/deepseek-harness-relay](https://github.com/sorsama/deepseek-harness-relay)।

@@ -6,13 +6,20 @@ product
 
 ## Users
 
-Two groups, served by the same app:
+Two groups, served by the same app (Android, including tablets, foldables and Chromebooks, plus
+the iPhone and iPad beta):
 
-- DeepSeek Harness operators using an Android phone to follow sessions, send prompts,
-  review approvals and plans, and manage their host while away from its desktop.
-- People with only a phone. The app runs the harness on the phone itself (the built-in
-  harness), so someone with no computer, no Termux and no command line can set it up,
-  add a model key, bring in a project and have the agent work on it.
+- DeepSeek Harness operators using a phone, tablet or desktop window to follow sessions, send
+  prompts, review approvals and plans, inspect timing, manage models/settings/plugins, and control
+  their host while away from its desktop.
+- People with only an Android phone (GitHub distribution). The app runs the harness on the phone
+  itself (the built-in harness), so someone with no computer, no Termux and no command line can set
+  it up, sign in to DeepSeek or add a model key, bring in a project and have the agent work on it.
+
+Two Android distributions share this codebase: the full GitHub Releases build
+(`com.labteto.dshmobile`, with built-in harness and in-app updater) and the Google Play build
+(`com.zyphite.dshmobile`, without those two features to comply with Play policy, plus an optional
+tip jar).
 
 ## Product Purpose
 
@@ -26,9 +33,10 @@ commands, projects, files and updates all have a screen.
 
 Direct, restrained, tactile. "Ink": a near-black canvas and warm-paper light scheme,
 one accent colour, Geist type, generous corner radii, and the mascot as the only
-expressive surface. The theme is customizable — scheme, accent, OLED black, text size
-and haptics — so the app can match the operator's device instead of prescribing one
-look. Motion explains a change; it never decorates one.
+expressive surface. The theme is customizable — scheme, accent, OLED black, text size,
+haptics, and optional festive composer themes (Winter, Halloween, Lunar New Year) — so
+the app can match the operator's device instead of prescribing one look. Motion explains
+a change; it never decorates one.
 
 ## Anti-references
 

@@ -72,7 +72,7 @@ The Play build also has the optional tip jar (Play Billing), which the GitHub bu
    ```
    DSH_KEYSTORE=/path/to/play-upload.keystore \
    DSH_KEYSTORE_PASSWORD=... DSH_KEY_ALIAS=play-upload DSH_KEY_PASSWORD=... \
-   DSH_VERSION_NAME=0.26.0 \
+   DSH_VERSION_NAME=0.27.1 \
    ./gradlew :app:bundlePlayRelease
    ```
 
@@ -128,7 +128,7 @@ of the four upload-key secrets is missing, the run fails and names the secret.
   would use up the final release's code.
 - To upload by hand from the Actions tab, run "Google Play" and pick the track and status. Leave
   `version` empty to build the newest stable `v*` tag reachable from the branch or tag you ran it
-  on, or type a version like `0.26.0`.
+  on, or type a version like `0.27.1`.
 - A draft release still has to be rolled out in the Console (Release, pick the track, review, roll
   out). Use `completed` once you trust the pipeline.
 
@@ -159,15 +159,21 @@ Answer these in App content. They must match the manifest (`app/src/main/Android
   inside Termux if the user installed it. Declare it if Play asks about unusual permissions, and
   note that it does nothing without Termux.
 - **Data safety.** The app has no analytics, no advertising and no crash-reporting SDK. It
-  collects nothing for the developer. The one exception is Play Billing, which handles tip
-  purchases through Google Play and gives the app no payment details. The conversation, files and
-  commands go between the phone and the user's own harness, on their computer or phone, either
-  directly on the LAN or through a relay they chose. So when you fill the form, the usual honest
-  answer is "no data collected or shared by the app" for the developer, with data encrypted in
-  transit (the relay uses TLS) and a way to delete data (it is on the user's own harness and in the
-  app's local storage, which uninstalling removes). If you run the public relay yourself, that is a
-  server you operate, and you should read the relay's own logging before you answer, because the
-  answer can change. Check the relay repo's README.
+  collects nothing for the developer. Two optional network details are worth noting honestly:
+  (1) Play Billing handles optional tip purchases through Google Play and gives the app no payment
+  details (`BILLING` permission is auto-merged only in `play`), and (2) when the user turns on
+  **Also show balance in** (off by default), the app sends an anonymous GET to
+  `open.er-api.com` (fallback `cdn.jsdelivr.net`) at most once a day with no headers, cookies, or
+  account data. Conversations, files and commands go between the phone and the user's own harness,
+  on their computer or phone, either directly on the LAN or through a relay they chose. So when you
+  fill the form, the usual honest answer is "no data collected or shared by the app" for the
+  developer, with data encrypted in transit (the relay uses TLS) and a way to delete data (it is on
+  the user's own harness and in the app's local storage, which uninstalling removes). If you run the
+  public relay yourself, that is a server you operate, and you should read the relay's own logging
+  before you answer, because the answer can change. Check the relay repo's README.
+- **Flavor launcher icons.** The `play` flavor overrides the adaptive launcher icon under
+  `app/src/play/res/` so Play and GitHub builds are visually distinct when installed side by side.
+  Debug builds append `.debug` and use the label **DSH Mobile Debug**.
 - **Privacy policy URL.** Play requires one, even for an app that collects nothing, and the
   microphone, camera and billing make it mandatory in practice. Host a short page (the GitHub Pages
   site or a file in the repo is enough) that says what is in the Data safety bullet above, names the

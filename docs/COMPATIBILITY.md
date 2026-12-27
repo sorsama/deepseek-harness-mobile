@@ -77,10 +77,17 @@ an app update as long as they keep that number.
 
 | DSH Mobile | Runtime releases | Harness | Notes |
 |---|---|---|---|
-| 0.22.0 | `2026.11.14-1` to `2026.11.15-2` | 0.2.2-rc.1, Node.js 24.22.3 | All of these ask for app 0.22.0. `2026.11.15-1` adds the Android command presets (`runtime.permissions` version 1). `2026.11.15-2` (version 2) sends an approval's whole text, refuses one above 256 KiB, and puts a code on every denial; the app asks for version 2 before "Ask me first" is relied on. Releases `-1` and `-2` of 2026.11.14 reused a layer id for different content; the app matches layers on id and SHA-256, so they update correctly |
+| 0.22.0 – 0.27.1 | `2026.11.14-1` to `2026.11.15-2` | 0.2.2-rc.1, Node.js 24.22.3 | All of these ask for app 0.22.0. `2026.11.15-1` adds the Android command presets (`runtime.permissions` version 1). `2026.11.15-2` (version 2) sends an approval's whole text, refuses one above 256 KiB, and puts a code on every denial; the app asks for version 2 before "Ask me first" is relied on. Releases `-1` and `-2` of 2026.11.14 reused a layer id for different content; the app matches layers on id and SHA-256, so they update correctly. Since 0.27.0, one-tap DeepSeek sign-in works directly against the built-in harness; `mobile-permission` exposes the permission setting in Harness settings. Installing from **Plugins → Discover** needs `pnpm`, which the runtime does not include |
 
-Tested on x86_64 emulators (API 30, API 34 desktop and API 35). arm64 phones run the same releases
-built for `arm64-v8a`, but no arm64 device has run them yet.
+Tested on x86_64 emulators (API 30, API 34 desktop and API 35) and one Samsung phone. arm64 phones
+run the same releases built for `arm64-v8a`.
+
+## UI add-ons (`dsh-ui-sync`)
+
+| DSH Mobile | `dsh-ui-sync` | Notes |
+|---|---|---|
+| 0.26.0 – 0.27.1 | 0.2.0 – 0.2.1 | Adds per-chat hide, hold menu, chrome-aware inset/layout clearance, and `Details → Show add-ons in this chat` |
+| 0.25.0 | 0.2.0 – 0.2.1 | `0.2.0` adds `a11y`, `focus`, `back`, `motion`, `follow-wait`, and `item-store` features; `0.2.1` adds `host/direction` right-to-left mirroring. Through a relay, requires `dsh-relay` 0.5.0 or later |
 
 ## Relay
 
@@ -88,6 +95,7 @@ built for `arm64-v8a`, but no arm64 device has run them yet.
 
 | DSH Mobile | dsh-relay | Notes |
 |---|---|---|
+| 0.25.0 – 0.27.1 | 0.5.0+ (for UI add-ons); 0.2.1+ (core chat/API) | Relay 0.5.0+ adds the WebView handoff needed by `dsh-ui-sync` add-ons; earlier relay contracts still serve core RPC, streams, pairing and multipart downloads |
 | 0.11.0 – 0.12.2 | 0.2.1 | From 0.11.2 the `Host` header brackets an IPv6 literal; from 0.12.0 `readBytes` answers as multipart, which the relay passes through |
 | 0.10.0 – 0.10.1 | 0.2.1 | Pairing payload and mDNS TXT `v: 1` |
 | 0.9.1 – 0.9.3 | 0.2.1 | |
@@ -102,22 +110,24 @@ of them.
 
 ## Conformance
 
-The suite skips when no checkout is selected or discoverable. An explicitly selected missing or unbuilt checkout fails. CI builds the pinned commit and runs this suite:
+The suite skips when no checkout is selected or discoverable. An explicitly selected missing or unbuilt checkout fails. CI builds and tests **two** pinned commits — **`0.2.2-rc.5`** (`9c2670d3bce5275e0d1610272958121af87787bb`, job `harness-conformance`) and **`0.3.0-rc.4`** (`22a53e17f6b4c38096bfa655da76c46f2f9887b3`, job `harness-conformance-030`) — and runs each pass on **both** OkHttp and Ktor (`-Pdsh.transport=ktor`):
 
 ```sh
 DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test
+DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test -Pdsh.transport=ktor
 ```
 
-Against 0.2.1-alpha.1 it checks:
+The conformance suite covers:
 
-- launch-token exchange and browser session, plus unauthenticated 401 handling;
-- the `$events` ready frame and argument names for the endpoints exercised by the suite;
-- the inbox queue and the extra streams beyond `$events` and `session/control`;
-- multipart `readBytes` answers byte for byte;
-- a real tool-calling turn whose call and result pair;
-- automation creation, calendar edits, optimistic conflicts, history and deletion;
-- plugin inventory and management contracts, local bundle lifecycle, session references and absent late replies;
-- a timed question that continues after its answer window closes and accepts a later answer.
+- launch-token exchange, browser session cookies, unauthenticated 401 handling, and native HTTPS (`NativeTlsConformanceTest`);
+- the `$events` ready frame, transport selection check, and argument names for every endpoint exercised (`HandshakeConformanceTest`, `EndpointCatalogueConformanceTest`);
+- the inbox queue and extra streams beyond `$events` and `session/control` (`InboxQueueTest`), plus duplex `terminal/attach` round trips (`TerminalAttachConformanceTest`);
+- multipart `readBytes` answers byte for byte and real tool-calling call/result pairing (`ToolResultConformanceTest`);
+- agent presets and working-directory projections (`AgentPresetConformanceTest`, `HarnessAlpha2ConformanceTest`);
+- automation creation, `schedule/edit` conflict checks (`updatedAt`), history, deletion, plugin manager bundles, and absent late replies (`Harness021ConformanceTest`);
+- timed questions that continue after timeout and accept a later answer (`TimedQuestionConformanceTest`);
+- Harness settings page discovery, field kinds, revision-fenced writes, and redacted credential slots (`HarnessSettingsConformanceTest`);
+- 0.2.2-rc.5+ team mode, `conversationContinuation`, and account notification endpoints (`Harness022Rc5ConformanceTest`).
 
 Timed question ownership and draft behavior also have local regression coverage. See [0.13.0 validation](VALIDATION-0.13.0.md) for tested boundaries.
 
@@ -138,6 +148,21 @@ in the validation document.
 
 See [protocol notes](PROTOCOL.md) for the shapes.
 
+### 0.3.0-rc.4 (and 0.2.3-alpha.3+)
+
+- **Desktop file openers moved.** Native file opening moved from `session/canOpenWorkspacePath` and
+  `session/openWorkspacePath` to `desktopFiles/canOpen` and `desktopFiles/open`, returning HTTP 404
+  on the old paths. Direct reachability probes ask `desktopFiles/canOpen` first, falling back
+  strictly on `capability-unavailable` to `session/canOpenWorkspacePath` and then `session/list`.
+- **Default model initialization moved.** After DeepSeek sign-in, `models/initializeDefaultModel`
+  replaces `session/initializeDefaultModel`; the app falls back strictly on
+  `capability-unavailable`.
+- **Web providers list.** `web/listProviders` supplies registered search and fetch providers with
+  localized titles and descriptions for the Web search settings page.
+- **Custom providers & settings.** Full OpenAI Chat Completions, OpenAI Responses, Anthropic
+  Messages, and Google Gemini provider management, subagent `defaultModel`, permission presets, and
+  agent preset defaults work alongside `0.2.2-rc.5`.
+
 ### 0.2.3-alpha.4
 
 The model catalog moved from `session/modelCatalog` to `models/catalog`; the value is the same and
@@ -146,6 +171,20 @@ host reports the new one missing, so a 0.2.3-alpha.4 host and a 0.2.2 host both 
 the picker. Checked against an isolated `dsh web` on 0.2.3-alpha.4 and on 0.2.3-alpha.2: each answers 200
 to its own path and HTTP 404 to the other. Before this the 0.2.3-alpha.4 host left the chat's model line
 shimmering and the picker on "Loading" for as long as the chat was open, while the chat itself worked.
+
+### 0.2.2-rc.2 – rc.5
+
+- **Continue after a failed turn:** `conversationContinuation` projection enables **Retry** via
+  `session/prompt` with empty `content: []` and `mode: "queue"`.
+- **Subagent interruption & delivery:** `subagents/interruptByUser {childSessionId}` replaces
+  `subagents/interruptByParent`; `subagents/prompt` may refuse with `subagent/delivery-unavailable`.
+  Subagents carry names (`agent-1`, `reviewer/checker`) resolved by id first and path segment second.
+- **Agent Teams:** moved from the experimental bundle into `packages/team/agent-team`; `agentTeam`
+  is always published as `{enabled, tasks, failure?}` without `members`.
+- **Account notices:** `account/getNotifications` and `account/reportNotificationEvent` replace
+  `account/getUnnotifiedBonuses` and `account/ackBonusNotified` (fallback kept for ≤0.2.2-rc.1).
+- **Web search billing:** `web-deepseek-api` dropped `baseURL`, `apiKeyEnv`, and `apiKey` in favor
+  of `searchBilling` and `fetchBilling` (`auto`, `account`, or `api-key`).
 
 ### 0.2.2
 

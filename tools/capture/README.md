@@ -51,7 +51,9 @@ carrying it should be treated as a credential.
    is set).
 2. `POST /api/session/list` — saves `capture-output/session.list.json`. Its sole
    argument really is named `_request`; the gateway matches parameter names exactly.
-3. `POST /api/session/modelCatalog` — saves `capture-output/model.catalog.json`.
+3. `POST /api/session/modelCatalog` — saves `capture-output/model.catalog.json`. *(Note: on Harness
+   `0.2.3-alpha.4+` / `0.3.x`, this endpoint moved to `models/catalog` and `session/modelCatalog`
+   returns HTTP 404; `capture.mjs` currently still calls the legacy path.)*
 4. If sessions exist, `POST /api/commands/list` for the **first** session, saved as
    `capture-output/commands.list.json`.
 5. Opens `ws://…/api/remote.mux` and, over that one socket, opens `$events`,

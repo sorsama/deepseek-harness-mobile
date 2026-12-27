@@ -129,12 +129,14 @@ out**); you typed that command, so it is not asked about.
 
 ### API keys
 
-The Models screen sends a key to the harness once (`credentials/set`) and keeps nothing: the key
-lives in the text field while the screen is open, is never saved, logged or copied, and the
-screen is a `FLAG_SECURE` window (blank in screenshots and in Recents) with copy and cut removed.
-The harness stores the key in its home on the phone. A command, or the harness's own `read`
-tool, can read that file in either command setting, as on a computer. A key sent to a harness
-over plain HTTP on another device asks first.
+The Models screen sends a key to the harness once (`credentials/set`, and in a check's
+`llm/discoverModels` `apiKey`) and keeps nothing: the key lives in the text field while the screen
+is open, is never saved, logged or copied, and the screen is a `FLAG_SECURE` window (blank in
+screenshots and in Recents) with copy and cut removed. This applies to both built-in providers and
+custom providers (OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Google Gemini). The
+harness stores the key in its home on the phone. A command, or the harness's own `read` tool, can
+read that file in either command setting, as on a computer. A key sent to a harness over plain HTTP
+on another device asks first.
 
 ### Updates of the harness
 
@@ -421,9 +423,39 @@ Cleartext HTTP is allowed in the tab as it is app-wide; the address field shows
 the scheme and, unless the page is on the phone's own loopback, a "Not secure"
 mark for it.
 
+## Desktop UI add-ons (`dsh-ui-sync`)
+
+When the connected harness runs `dsh-ui-sync` (`0.2.0+`), the app loads the harness's web client in a
+transparent WebView overlay above the chat (`app/.../ui/addons/UiAddonsLayer.kt`) so desktop web
+plugins can appear over the mobile UI.
+
+- **Same origin, separate WebView profile.** It runs in its own WebView profile (apart from Preview
+  and Browser), activated only by `window.__DSH_UI_SYNC_HOST__ = 'phone';`. Over `dsh-relay`
+  (`0.5.0+`), session handoff uses the relay's own authenticated flow.
+- **Validated message bridge.** Page messages arrive through `window.DshUiSyncNative.postMessage`
+  as JSON strings capped at 512 KiB, with hit-rect and dialog lists capped at 256 entries and
+  feature lists at 64. Unknown types and versions are dropped.
+- **Touch, focus, and accessibility isolation.** Touches, hovers, and wheel events fall through to
+  native Compose views everywhere outside reported hit rectangles. The WebView stays non-focusable
+  except when a lifted plugin item holds an editable field (`ui-sync/focus` rejects fields outside
+  lifted items), and stays hidden from TalkBack until the page announces `a11y`.
+- **User control.** The feature uses roughly 250 MB of memory, so it defaults on only on devices
+  with 6 GB RAM or more. You can toggle it globally in **Settings → Add-ons** or hide add-ons for
+  an individual chat from an add-on's hold menu or **Details → Show add-ons in this chat**.
+
 ## The Google Play build
 
-The app has two distributions. The one on Google Play has no in-app updater and no built-in harness: Google Play does not allow an app to update itself by any route but Google Play, or to download executable code from anywhere else. Its manifest has no `REQUEST_INSTALL_PACKAGES`, no `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, no runtime service, and the APK has no proot or zstd libraries. It reaches a harness on a computer (LAN, relay) or one run through Termux. `tools/play/check-play-apk.sh` checks all of that in CI. Everything below about the updater and the built-in harness describes the GitHub build.
+The app has two distributions with separate package IDs and signing keys so they install side by
+side: GitHub Releases (`com.labteto.dshmobile`) and Google Play (`com.zyphite.dshmobile`,
+`targetSdk = 36`). The one on Google Play has no in-app updater and no built-in harness: Google Play
+does not allow an app to update itself by any route but Google Play, or to download executable code
+from anywhere else. Its manifest has no `REQUEST_INSTALL_PACKAGES`, no
+`UPDATE_PACKAGES_WITHOUT_USER_ACTION`, no `WAKE_LOCK`, no runtime service or `WorkspacesProvider`,
+and the APK has no proot or zstd libraries. It adds Google Play Billing (`BILLING` permission)
+solely for the optional tip jar, which unlocks nothing. It reaches a harness on a computer (LAN,
+relay) or one run through Termux. `tools/play/check-play-apk.sh` checks the policy boundaries in CI,
+and `.github/workflows/play.yml` never uploads the bundle or keystore as GitHub artifacts.
+Everything below about the updater and the built-in harness describes the GitHub build.
 
 ## Updating inside the app
 
@@ -493,8 +525,12 @@ release without a browser. Nothing is downloaded until you tap
   them. Revoking the relay's own record of the device happens on the relay.
 - With the built-in harness: the runtime and the harness's own state, in the
   app's no-backup directory (see **This phone (built-in harness)**).
-- No session content is persisted to disk (chat history lives in memory and is
-  re-fetched on connect).
+- **No session transcript history is persisted to disk** (chat history lives in memory and is
+  re-fetched on connect). The app does store local UI convenience data in private storage:
+  composer text and `@`-reference drafts (keyed by host and session), timed-question answer drafts
+  (keyed by host, session and call ID), cached thought-process translations, `ui-addons` discovery
+  records, session order / pinned-sidebar width preferences, and (when **Also show balance in** is
+  enabled) `noBackupFilesDir/exchange-rates.json`.
 - Cleartext HTTP remains permitted app-wide, alongside user-installed CAs
   (`app/src/main/res/xml/network_security_config.xml`). Cleartext cannot be
   narrowed: a bare harness serves plain HTTP on a LAN address not known at build
@@ -531,8 +567,24 @@ with one exception:
   the agent's commands fetch.
 - **Dictation**, when you tap the microphone: the phone's own speech service, as described in
   **Dictation**. Not a connection the app makes, and not to the harness.
+- **Exchange rates (`Also show balance in`).** Off by default. Only while enabled, the app fetches
+  plain GET rates at most once per day (with a 30-minute backoff after failures and a 7-day expiry)
+  from `https://open.er-api.com/v6/latest/USD`, falling back to
+  `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json`. No
+  custom headers, cookies, account data, or harness details are sent.
+- **DeepSeek Account sign-in.** When you tap **Sign in to DeepSeek** on a loopback harness, your
+  browser opens DeepSeek's one-time `authorizeUrl` and redirects back to the harness's loopback
+  `/oauth/callback`. While signed in, the app reads account profile, balance and notices through
+  the harness (`account/getNotifications`, `account/reportNotificationEvent`), never directly from
+  the phone.
+- **Google Play Billing** (Google Play build only): when you open the optional tip jar in
+  **Settings → About**, the Play Billing library talks to Google Play. The GitHub build contains no
+  billing code or permission.
 - **The Browser tab** loads the pages you type or tap, and whatever those pages
-  load, directly from the phone (see **The workspace Browser tab**).
+  load, directly from the phone (see **The workspace Browser tab**). Downloads use
+  Android's "Save as" picker; `http(s)` downloads use a plain client with the
+  WebView profile's cookies and none of the app's credentials, and cancelled or
+  failed transfers delete the partial file.
 - **Scanning** probes only your own device's IPv4 /24 — with a TCP connect
   followed by a reachability probe (`desktopFiles/canOpen`, falling back on 404
   to `session/canOpenWorkspacePath` and `session/list`) in

@@ -1,96 +1,114 @@
 # Architecture
 
-DSH Mobile is a four-module Gradle project (Kotlin 2.3, Compose, Hilt).
+DSH Mobile is a **five-module** Gradle project (`:app`, `:core`, `:sharedUi`, `:mock-harness`,
+`:conformance`) plus the `iosApp/` SwiftUI host shell (Kotlin 2.3.21, Compose Multiplatform 1.11.1,
+Hilt 2.57.2, AGP 8.7.3, `compileSdk = 36` / `targetSdk = 36`).
 
 ```
-core/           Kotlin Multiplatform — shared logic in commonMain, no Android
-                  imports; the JVM transport (OkHttp) and the commonmark
-                  renderer live in jvmMain behind the RpcTransport interface
+core/           Kotlin Multiplatform — shared logic in commonMain (Android + iOS),
+                  no Android imports; OkHttp/commonmark/java.time stay in jvmMain,
+                  and the Darwin client/mux/pinning/URL/multipart live in iosMain.
   wire/         the DeepSeek Harness web-client protocol:
-                  envelopes (client-request / server-response), the
-                  lenient WireJson codec, RpcTransport (OkHttp: unary POST,
-                  the session-log download, the raw-byte file upload),
-                  WsChannel (the bidirectional /api/remote.mux socket),
-                  RemoteStreamMux (logical streams over it),
-                  DshApiClient (typed unary methods, namespace/method),
-                  ConnectionLoop (readiness handshake: mux open + the
-                  $events ready frame, exponential backoff)
-  wire/dto/     kotlinx.serialization ports of the harness schemas
-                  (sessions, session history/follow incl. the assistant
-                  stream frames, control, host, workspace, skills, goals,
-                  settings, credentials, llm, subagents, agent presets,
-                  events, stream protocol, commands, file uploads) —
-                  lenient, merge-extensible
-  session/      EventFold: raw session events → ConversationSnapshot
-                  (turn/step/message/tool nodes, streaming block assembly,
-                  a provisional `streaming` node for the attempt being
-                  written, interruption marking, gap detection);
-                  AssistantLiveState: the open model attempt as the follow
-                  stream's assistant frames show it, retired by its durable
-                  settlement; AssistantStream: expands the compact stream a
-                  settlement or a reconnect baseline embeds
-  notify/       CompletionClassifier: turn/goal/approval/question/idle
-                  events with dedup keys
+                  envelopes (client-request / server-response), lenient WireJson codec,
+                  RpcTransport (OkHttp in jvmMain; Ktor in commonMain for iOS/tests),
+                  PlainHttp, WireUrl, RpcMultipart, TerminalInputLedger,
+                  WsChannel (OkHttp) / KtorMuxSocket / DarwinMuxSocket,
+                  RemoteStreamMux (bidirectional /api/remote.mux streams),
+                  DshApiClient, Harness021Api, MarketApi, ReasoningTranslation,
+                  ConnectionLoop (readiness handshake + exponential backoff),
+                  HarnessSession, RelayPairing, HarnessLaunchLine, TransportFailure
+  wire/dto/     kotlinx.serialization ports of the harness schemas (sessions,
+                  history/follow, control, host, workspace, skills, goals, settings,
+                  web providers, credentials, llm, account, subagents, presets,
+                  permissions, plugins, stream protocol, commands, file uploads, usage)
+  session/      EventFold (raw events → ConversationSnapshot), AssistantLiveState,
+                  AssistantStream, ChunkRows, Continuation, LineDiff, RewindCuts,
+                  PreviewPaths, WorkingDirectory, ToolAbort, ToolResultText,
+                  TrajectoryTiming, TrajectoryDetail, PhotoBatchAdmission
+  account/      AccountController, AccountFailure, AccountState, SignInRoute
+  browser/      BrowserAddress, BrowserReach, MentionedAddresses
+  market/       pluginMarket parsing, validation, query, loader & caps
+  permission/   ApprovalPrompt, SandboxRefusal
+  preset/       PresetComposition
+  rates/        BalanceCurrency, BalanceEstimate, ExchangeRates, RateTable
+  settings/     HarnessSettingsController, SettingsPages, SettingsSchema, SettingsFields,
+                  SettingsDrafts, SettingsNumbers, SettingsFailure
+  team/         AgentTeam projection reader (0.2.1-rc.2 & 0.2.2-rc.2+)
+  uisync/       dsh-ui-sync protocol v1, discovery, hit regions, item store, settings, state
+  usage/        SessionUsage, UsageRepository, UsageStatus, ModelSetupProblem
+  markdown/     Markdown, HtmlSanitizer, InlineHtml, SyntaxHighlight, ContentDirection
+                  (commonmark MarkdownPage stays in jvmMain)
+  notify/       CompletionClassifier (turn/goal/approval/question/idle with dedup keys)
 
-app/            Android UI
-  connection/   HostsStore (remembered hosts + settings, DataStore),
-                  DiscoveryEngine (Wi-Fi subnet sweep +
-                  `probeHarness` reachability probe), ConnectionManager
-                  (owns the ConnectionLoop, exposes the host event flow
-                  and the current generation), ConnectionService
-                  (foreground service), KeepAliveWorker (15-min fallback)
-  data/         SessionStore — the live mirror of the harness: session
-                  list/workspaces/folds per session, queue/jobs/
-                  projections, approvals/questions, subagent catalog,
-                  the live assistant attempt, file uploads
-  notify/       NotificationObserver — classifier → channels, dedup,
-                  deep links
-  termux/       TermuxBridge (one command into Termux's RunCommandService,
-                  result back through a PendingIntent), TermuxScripts (the
-                  start/stop/install scripts, shipped in the app),
-                  TermuxHarnessController (app-scoped start/stop/install
-                  state; signs in from the readiness line a start prints)
-  runtime/      the built-in harness (see below): RuntimeInstaller (signed
-                  manifest, resumable layer downloads, tar unpack, atomic
-                  commit), HarnessSupervisor (proot process, readiness,
-                  redacted log, stop sequence), RuntimeEngine (state
-                  machine), HarnessRuntimeController (Hilt, Android wiring),
-                  HarnessRuntimeService (foreground service, wake lock)
-  update/       UpdateChecker — GitHub latest-release lookup, release assets
-                  for install via Termux
-  media/        AttachmentImages — LruCache + BitmapFactory decoding of
-                  session attachments (no image library: the bytes arrive
-                  through session/attachment, not a URL)
-  ui/           theme (exact DSH design tokens + motion specs), components
-                  (buttons, disclosure rows, state dots, tool cards,
-                  markdown, overlays, bottom sheets, context meter),
-                  screens (connect, main shell with Discord-style drawer +
-                  details panel, chat, settings)
+sharedUi/       Compose Multiplatform UI library shared by Android and iOS (builds the
+                  static `DshShared` framework for iOS; Ktor stays strictly in iosMain;
+                  `-Pdsh.iosOnly=true` skips `:app` on Macs without an Android SDK).
+  commonMain/   Ink/Paper theme + SeasonalComposerEffects, shared components & DsIcons,
+                  Connect & Pair screens/controllers, SessionDrawer & list models,
+                  ChatContent / ChatTranscript / Composer / ChatTopBar / ChatRequests,
+                  AdaptiveShell & ShellPlan & ResizableListWidth, ModelsController &
+                  provider directory/profile helpers, RuntimePresentation & state types,
+                  SessionStore (over StorePlatform, HarnessConnection, LastSessionStore),
+                  675 strings in 11 locales under composeResources/
+  androidMain/  Android fonts, back handler, locale counts, window/input helpers
+  iosMain/      iOS entry point (DshApp, MainViewController), IosConnectionLink,
+                  IosConnectStore (NSUserDefaults), IosKeychain, IosPairPorts,
+                  IosQrScanner (AVFoundation), IosHaptics, IosMainPage, IosChatPane
 
-The chat surface is split by responsibility rather than living in one file:
-ChatScreen (shell, pickers, send path) · ChatTopBar (title and model bar, status
-row, Chat/Trajectory/Files tabs) · ChatTabsCollapse (when the tabs fold while
-the transcript is read back) · ChatTranscript · ChatNodeItem · ToolRowModel (verb +
-cwd-relative summary) · Composer (draft, attachment strip: image tiles and
-file chips with upload state) · Docks · TrajectoryTab · Sheet*.kt (commands,
-models, presets, subagents, permission) · ChatProjections (defensive readers).
+iosApp/         SwiftUI shell around `DshShared`, XcodeGen `project.yml`, 11-locale
+                  InfoPlist.strings, scripts (`generate.sh`, `version.sh`,
+                  `build-unsigned-ipa.sh`, `simulator-check.sh`)
 
-mock-harness/   Ktor implementation of the /api protocol for tests
-conformance/    JVM tests against a real harness checkout and a deterministic model
-tools/capture/  Node recorder of real harness traffic → conformance fixtures
+app/            Android app with two `distribution` flavors:
+                  - `github` (`com.labteto.dshmobile`): full app with built-in harness
+                    runtime and in-app updater (code in `app/src/github/`, debug helpers
+                    in `app/src/githubDebug/`, tests in `app/src/testGithub/`)
+                  - `play` (`com.zyphite.dshmobile`): Google Play build without the
+                    updater or built-in harness, plus optional Play Billing tip jar
+                    (`app/src/play/.../distribution/tips/`)
+                  Debug builds add `.debug` and label **DSH Mobile Debug** (`app/src/debug`).
+                  `main` talks to flavor code only through `distribution/` seams.
+  connection/   HostsStore (DataStore), DiscoveryEngine (`probeHarness`),
+                  ConnectionManager (implements HarnessConnection),
+                  ConnectionService (`specialUse` foreground service), KeepAliveWorker
+  di/           Hilt modules
+  models/       Android wiring for shared ModelsController
+  notify/       NotificationObserver (classifier → channels, dedup, deep links)
+  rates/        ExchangeRateRepository (noBackupFilesDir/exchange-rates.json)
+  termux/       TermuxBridge, TermuxScripts, TermuxHarnessController
+  translation/  ReasoningTranslationEngine, TranslationCache, AlreadyInTarget
+  ui/adaptive/  CaptionBar, FormPane, WindowFold (Jetpack WindowManager)
+  ui/addons/    UiAddonsLayer, UiAddonsWebView, discovery/policy/recovery/hidden chats
+  ui/input/     AppShortcuts, hardware keyboard routing, drop/paste helpers
+  ui/media/     AttachmentImages (LruCache + BitmapFactory)
+  ui/voice/     DictationController, AndroidSpeechEngine, language & text helpers
+  ui/web/       WebDownloads, WebDownloadNames (safe Save-as for WebViews)
+  ui/screens/   connect, pair, main (drawer, chat, commands, preview, browser),
+                  settings, harnesssettings (incl. Account), models, addons
+  (github only) runtime/ (installer, supervisor, engine, service, updates, workspace/
+                  WorkspaceTree + WorkspacesProvider + GuestCommandRunner +
+                  ProjectOperations), ui/screens/runtime/, update/, ui/update/
+
+mock-harness/   Ktor implementation of the /api protocol, demo harness & CI fixtures
+conformance/    JVM tests against real harness checkouts (0.2.2-rc.5 & 0.3.0-rc.4,
+                  both OkHttp and Ktor transports)
+tools/          capture/ (traffic recorder), icons/ (DsIcons generator),
+                  shared-strings/ (11-locale sync), brand/ (adaptive icon converter),
+                  play/ (`check-play-apk.sh` policy gate)
 ```
 
 ## Data flow
 
 1. `ConnectionManager` performs the readiness handshake and pumps the mux;
    frames fan out as SharedFlows.
-2. `SessionStore` folds session events into `ConversationSnapshot`s from that
-   session's `session/follow` stream (opened with `assistantStream: true`),
-   keeps the workspace registry from `workspace/follow`, and merges queue/jobs/
-   projection snapshots from `session/control`. Typed projection views
-   (permissions, stats, usage, context, image limits) are *derived* from
-   that snapshot rather than fetched, so they stay in lockstep with the
-   transcript and cost no round trips.
+2. `SessionStore` (in `:sharedUi/commonMain/.../data/SessionStore.kt`, decoupled from Android via
+   `StorePlatform`, `HarnessConnection`, and `LastSessionStore`) folds session events into
+   `ConversationSnapshot`s from that session's `session/follow` stream (opened with
+   `assistantStream: true`), keeps the workspace registry from `workspace/follow`, and merges
+   queue/jobs/projection snapshots from `session/control`. Typed projection views (permissions,
+   stats, usage, context, image limits, `conversationContinuation`, `agentTeam`) are *derived*
+   from that snapshot rather than fetched, so they stay in lockstep with the transcript and cost no
+   round trips.
 2a. The reply being written never enters the durable window. Its
    `assistant-stream` frames are folded by `AssistantLiveState`, whose
    transient chunks are handed to the fold beside the durable events and
@@ -120,11 +138,13 @@ tools/capture/  Node recorder of real harness traffic → conformance fixtures
   restyles the whole app — that is what made the Ink redesign a theme swap plus a component pass
   instead of twenty-one independent restyles.
 - **The appearance is user data, not a build constant.** `ThemeCustomization` (scheme, accent,
-  OLED canvas, app text size, haptics) is assembled in `AppRoot` from `AppSettings` and handed to
-  `DshTheme`. Accent palettes carry a dark and a light ramp; AMOLED only moves the canvas rungs;
-  text size is applied by scaling the local `Density.fontScale` (so every `sp` and the user's
-  system font scale compose); haptics are gated through `LocalHapticsEnabled`, which
-  `rememberDsHaptics()` reads.
+  OLED canvas, app text size, haptics, optional `SeasonalTheme` festive composer overlay: Winter,
+  Halloween, Lunar New Year in `SeasonalComposerEffects.kt`) is assembled in `AppRoot` from
+  `AppSettings` and handed to `DshTheme`. Accent palettes carry a dark and a light ramp; AMOLED
+  only moves the canvas rungs; text size is applied by scaling the local `Density.fontScale` (so
+  every `sp` and the user's system font scale compose); haptics are gated through
+  `LocalHapticsEnabled`, which `rememberDsHaptics()` reads. Festive composer effects honor the
+  system reduced-motion setting.
 - **Persistence follows the settings recipe** in `connection/HostsStore` (Keys → mapper →
   `setSetting`). `themePreference` is additionally mirrored to `SharedPreferences` so
   `DshApplication.onCreate` can set AppCompat night mode before any activity; the window
@@ -238,7 +258,28 @@ contract (manifest schema, unpacking rules, proot command line).
   (the runtime's module pack; off sets `DSH_RUNTIME_MODULE_PACK=0` in the guest on the next
   start). Starting the harness when the app opens is an app setting beside Termux's
   (`AppSettings.autoStartBuiltInHarness`).
-- Debug builds can drive the controller from adb through `RuntimeDebugActivity` (`app/src/debug`).
+- Debug builds of the `github` flavor can drive the controller from adb through
+  `RuntimeDebugActivity` (`app/src/githubDebug`).
+- **Companion feature modules** (outside the runtime):
+  - **Harness settings & Account:** `HarnessSettingsController` and `AccountController` in `:core`
+    drive `settings/*`, `web/listProviders`, and `account/*` (`ui/screens/harnesssettings/`).
+  - **Models & API keys:** `ModelsController` and `ProviderProfiles` in `:sharedUi` manage
+    built-in and custom providers (OpenAI Chat Completions, OpenAI Responses, Anthropic Messages,
+    Google Gemini), discovery, defaults, and `models/initializeDefaultModel` (`ui/screens/models/`).
+  - **Plugin market (`Discover`):** `core/market/` + `MarketApi.kt` back the Discover tab in
+    `Settings → Plugins` whenever the harness exposes `pluginMarket/*`.
+  - **Desktop UI add-ons (`dsh-ui-sync`):** `core/uisync/` defines bridge protocol v1;
+    `ui/addons/UiAddonsLayer.kt` overlays a transparent WebView profile over the chat, forwarding
+    touches only inside reported hit rectangles and honoring per-chat hiding and RTL direction.
+  - **Workspace Browser tab:** `core/browser/` validates addresses and reachability (flagging
+    loopback on remote hosts) while `ui/screens/main/browser/` hosts an isolated WebView profile
+    with safe downloads via `ui/web/WebDownloads.kt`.
+  - **Dictation:** `ui/voice/DictationController.kt` wraps Android's `SpeechRecognizer` (no audio
+    sent to the harness; inserts recognized text at the caret).
+  - **Reasoning translation:** `translation/ReasoningTranslationEngine.kt` + `TranslationCache.kt`
+    drive `cotTranslation/*` on demand or automatically when enabled.
+  - **Balance currency conversion:** `core/rates/ExchangeRates.kt` +
+    `rates/ExchangeRateRepository.kt` cache daily FX rates in `noBackupFilesDir/exchange-rates.json`.
 
 ### Projects (the `workspaces` folder)
 
@@ -290,9 +331,31 @@ contract (manifest schema, unpacking rules, proot command line).
   sends no render intent.
 - Transient assistant rows never touch the durable cursor, never count as a
   gap, and are never paged; only the settlement is history.
-- Protocol baseline: harness `0.2.1-alpha.1` (`core.DshCore.PROTOCOL_BASELINE`).
-  `DshCore.PROTOCOL_COMMIT` pins `5badb15009ae1756c3afe0ae0cef1faafc290ccc`;
-  `core/src/test/resources/protocol/5badb15.json` carries the same baseline.
+- Protocol baseline: `DshCore.PROTOCOL_BASELINE` is `0.2.1-rc.2`
+  (`DshCore.PROTOCOL_COMMIT` pins `687f282e8625c6b8d11ff58211a90524be2e4317`, fixture
+  `core/src/jvmTest/resources/protocol/687f282.json`; older fixtures `4878cda.json`,
+  `5badb15.json`, and `d743267.json` stay as historical regression coverage). CI runs real-host
+  conformance against both **`0.2.2-rc.5`** (`9c2670d3bce5275e0d1610272958121af87787bb`) and
+  **`0.3.0-rc.4`** (`22a53e17f6b4c38096bfa655da76c46f2f9887b3`) on both OkHttp and Ktor.
+
+## Architecture guard tests & tooling
+
+Automated tests enforce the structural boundaries above:
+
+| Guard | Path | Enforces |
+|---|---|---|
+| `NoKtorOnTheAppPathTest` | `core/src/jvmTest/.../core/wire/` | `:core` classes reachable by Android never reference `io.ktor` (excluded from `:app`'s classpath) |
+| `SharedUiHasNoKtorOnTheAndroidPathTest` | `app/src/test/.../shared/` | `:sharedUi` `commonMain` and `androidMain` never reference `io.ktor` |
+| `SharedResourcesTest` | `app/src/test/.../shared/` | 11-locale parity between `:sharedUi` Compose resources and `:app` strings, no unused keys, CMP-safe format placeholders |
+| `DsIconsMatchMaterialTest` | `app/src/test/.../ui/components/` | Every vector path in `DsIcons.kt` matches `androidx.compose.material` node for node |
+| `WindowRulesTest` | `app/src/test/.../ui/` | No raw `Dialog(`, `AlertDialog(`, `Popup(`, `ModalBottomSheet(` or `decorFitsSystemWindows` in `app/src/main/java` |
+| `ProotBinariesTest` | `app/src/testGithub/.../runtime/` | Committed `libproot.so` / `libproot-loader.so` bytes match `app/third_party/proot/SHA256SUMS` |
+| `tools/play/check-play-apk.sh` | `tools/play/` | Built `play` APK contains no updater, install permissions, `HarnessRuntimeService`, `WorkspacesProvider`, `proot`, or `zstd` |
+
+Helper scripts under `tools/`: `tools/shared-strings/sync.mjs` (11-locale string sync/`--check`/`--prune`),
+`tools/icons/generate.mjs` (regenerates `DsIcons.kt` from `material-icons-*` sources),
+`tools/brand/svg-to-vector.mjs` (adaptive icon VectorDrawable generator), and
+`tools/capture/capture.mjs` (live traffic recorder).
 
 ## 0.13.0 state and management
 

@@ -5,16 +5,18 @@
 <h1 align="center">DSH Mobile</h1>
 
 <p align="center">
-  แอป Android สำหรับสั่งงาน <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> จากมือถือของคุณ
+  แอป Android (พร้อมรุ่นเบต้าสำหรับ iPhone และ iPad) สำหรับสั่งงาน <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> จากมือถือของคุณ
 </p>
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
   <a href="https://dshm.zyphite.com/th/beta"><img alt="Google Play Closed Beta" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+  <a href="https://github.com/sponsors/sorsama"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square">
+  <img alt="iOS 15+ beta" src="https://img.shields.io/badge/iOS-15%2B%20beta-0A84FF?style=flat-square">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
@@ -37,8 +39,7 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 แอปนี้ไม่ใช่แอปทางการ แต่เป็นแอปที่ชุมชนสร้างขึ้น
 
-[เว็บไซต์ของโปรเจกต์](https://dshm.zyphite.com) สรุปภาพรวมไว้ในหน้าเดียว ส่วน
-[wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) มีคู่มือผู้ใช้ฉบับเต็ม
+[เว็บไซต์ของโปรเจกต์](https://dshm.zyphite.com) สรุปภาพรวมไว้ในหน้าเดียว ส่วน[สารบัญเอกสาร](docs/README.md)และ[คู่มือผู้ใช้](docs/USER-GUIDE.md) (ภาษาอังกฤษ) ครอบคลุมทุกหน้าจอ วิธีตั้งค่า และเอกสารนักพัฒนา (ดู [wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) ด้วย)
 
 มีคำถาม ติดปัญหา หรืออยากคุยเล่น มาที่ [Discord](https://discord.gg/KNQSuDfhYv) ได้เลย
 
@@ -61,32 +62,23 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 ## ทำอะไรได้บ้าง
 
-- แชทกับเอเจนต์ คำตอบจะสตรีมเข้ามาพร้อมการให้เหตุผล บล็อกโค้ด และการเรียกเครื่องมือ
-  คุณแนบรูปภาพและไฟล์ได้ อ้างถึงไฟล์ด้วย `@` และเรียกใช้คำสั่งกับสกิลด้วย `/`
-- กดค้างที่ข้อความ การเรียกเครื่องมือ หรือไฟล์ เพื่อดูว่าทำอะไรได้อีก เช่น คัดลอก
-  แก้ข้อความที่ส่งไปแล้วส่งใหม่ หรืออ้างถึงไฟล์ในข้อความถัดไป
-- ตอบสิ่งที่เอเจนต์ต้องการจากคุณ ทั้งอนุมัติหรือปฏิเสธคำสั่ง ตอบคำถามของมัน
-  และตรวจแผนก่อนที่มันจะเริ่มทำงาน
-- ติดตามงานที่ใช้เวลานาน เป้าหมาย รายการสิ่งที่ต้องทำ ข้อความที่รอคิว งานเบื้องหลัง และซับเอเจนต์
-  ต่างก็มีหน้าแสดงของตัวเอง และคุณสั่งหยุดชั่วคราว ชี้นำ หรือหยุดได้
-- จัดเรียงเซสชันตามที่คุณชอบ ลากไปวางตามลำดับที่ต้องการ หรือจัดกลุ่มตามโปรเจกต์
-  แล้วพับกลุ่มที่ไม่ได้ใช้เก็บไว้
-- ค้นหาด้วยช่องค้นหาแบบเดียวกันทุกที่ ทั้งเซสชัน โมเดล คำสั่ง ปลั๊กอิน งานที่ตั้งเวลาไว้
-  และไฟล์ในพื้นที่ทำงาน
-- รับการแจ้งเตือนเมื่อเทิร์นจบ เมื่อเป้าหมายสำเร็จหรือติดขัด หรือเมื่อเอเจนต์รอคำตอบจากคุณ
-  แอปจะคงการเชื่อมต่อไว้ในเบื้องหลัง
-- เรียกดูและดูตัวอย่างไฟล์ในพื้นที่ทำงาน และเปิดเทอร์มินัลบนคอมพิวเตอร์ที่รัน harness
-- เปิดไฟล์เต็มหน้าจอในตัวอย่าง ทั้งตาราง CSV แผนผัง JSON โน้ตบุ๊ก PDF รูปภาพ วิดีโอ เสียง
-  และไฟล์บีบอัด พร้อมค้นหาในไฟล์ และ “บันทึกสำเนา” จะเก็บไฟล์ใดก็ได้ไว้ในโทรศัพท์ของคุณ
-- จัดการตัว harness เอง ได้แก่ โมเดล พรีเซ็ตเอเจนต์ ปลั๊กอิน งานที่ตั้งเวลาไว้
-  และเซสชันที่เก็บถาวร
-- ปรับแอปให้เป็นแบบของคุณ ดีไซน์ Ink มีทั้งโหมดสว่างและมืด สีเน้นที่ตั้งไว้ให้หรือสีที่เลือกเอง
-  สีดำสนิทสำหรับจอ OLED และขนาดตัวอักษรที่ปรับได้
-- ใช้แอปเป็นภาษาอังกฤษ จีน ฮินดี สเปน ฝรั่งเศส อาหรับ เบงกาลี โปรตุเกส
-  รัสเซีย อูรดู หรือไทยก็ได้ และรองรับภาษาที่เขียนจากขวาไปซ้าย
-- อัปเดตแอปได้จากในแอปเลย แอปจะดาวน์โหลดเวอร์ชันใหม่ ตรวจสอบ แล้วส่งให้ตัวติดตั้งของ Android
+- แชทกับเอเจนต์ คำตอบสตรีมเข้ามาพร้อมการให้เหตุผล บล็อกโค้ด และการเรียกเครื่องมือ แนบรูปภาพและไฟล์ อ้างถึงไฟล์และเซสชันด้วย `@` เรียกคำสั่ง/สกิลด้วย `/` และแตะช่องพิมพ์ตอนยังไม่เปิดเซสชันเพื่อสร้างหรือเปิดเซสชันพร้อมโฟกัสคีย์บอร์ดได้ทันที
+- พิมพ์ด้วยเสียงบน Android ผ่านระบบรู้จำเสียงของเครื่อง (เน้นโมเดลออฟไลน์ รองรับ 11 ภาษา กด `Ctrl+M` จากคีย์บอร์ด โดยเสียงไม่ถูกส่งไปที่ harness)
+- ปรับระดับรายละเอียดได้: **Work steps** 4 ระดับ (**Compact**, **Standard**, **Detailed**, **Fully expanded**), ตัวดูผลลัพธ์เต็มหน้าจอแบบค้นหาได้, **Auto-translate thought process**, กด **Retry** หลังเทิร์นที่ล้มเหลว (`0.2.2-rc.2+`) และ **Rewind** (เมื่อมี `dsh-rewind-plugin`)
+- กดค้างที่ข้อความ การเรียกเครื่องมือ หรือไฟล์ (คลิกขวาบนเดสก์ท็อป) เพื่อคัดลอก แก้แล้วส่งใหม่ อ้างถึงไฟล์ ดู JSON ดิบ หรือย้อนกลับ และแตะที่อื่นเพื่อล้างการเลือกข้อความ
+- ตอบสิ่งที่เอเจนต์รอ: อนุมัติ/ปฏิเสธคำสั่ง ตอบคำถาม (รวมแบบจำกัดเวลา) และตรวจแผนก่อนเริ่ม
+- ติดตามงานยาว ๆ: เป้าหมาย รายการสิ่งที่ต้องทำ คิวหรือชี้นำ (**Default send mode**) งานเบื้องหลัง ซับเอเจนต์ และ **Agent Teams** (ดูรายชื่อทีมและกระดานงานแบบอ่านอย่างเดียว)
+- จัดการเซสชันและโฮสต์ง่ายขึ้น: ปักหมุด กดค้างเพื่อย้าย จัดกลุ่มตามโปรเจกต์ ดึงเพื่อรีเฟรช **Stop and archive**, **Copy session ID** และแผง **Remote Control** ในแถบข้าง
+- ดูประสิทธิภาพในแท็บ **Trajectory** พร้อมแถบเวลา **Where the time went** และตัวตรวจดูบันทึก (เวลา โทเคน JSON ดิบ)
+- ค้นหาด้วยช่องค้นหาเดียวกันทุกที่: เซสชัน โมเดล คำสั่ง ปลั๊กอิน งานที่ตั้งเวลาไว้ และไฟล์ในพื้นที่ทำงาน
+- รับการแจ้งเตือนเมื่อเทิร์นจบ เป้าหมายเปลี่ยนสถานะ หรือรอคำตอบ พร้อมคงการเชื่อมต่อในเบื้องหลัง
+- ใช้ **Workspace** เต็มรูปแบบ: ดูตัวอย่างไฟล์ (Markdown, โค้ด, diff, CSV, JSON, โน้ตบุ๊ก, HTML/SVG แบบแซนด์บ็อกซ์, PDF, รูปภาพ, วิดีโอ, เสียง, ไฟล์บีบอัด พร้อมค้นหาและบันทึกสำเนา), **Terminal** จริง และแท็บ **Browser** แยกโปรไฟล์สำหรับเปิดเซิร์ฟเวอร์ในเครื่อง
+- จัดการตัว harness เอง: **Models and API keys** (รวมผู้ให้บริการกำหนดเอง OpenAI/Anthropic/Gemini ค้นหาโมเดลและตั้งค่าเริ่มต้น), **DeepSeek Account** (ลงชื่อเข้าใช้แตะครั้งเดียวสำหรับ harness ในตัว/loopback พร้อมยอดเงินโดยประมาณเป็นสกุลเงินที่สอง), **Harness settings**, ปลั๊กอิน (รวมตลาด **Discover**), ส่วนเสริมเว็บเดสก์ท็อป (`dsh-ui-sync`), งานที่ตั้งเวลาไว้ และเซสชันที่เก็บถาวร
+- รองรับทุกขนาดหน้าจอ: มือถือ แท็บเล็ต จอพับ (กางแบบหนังสือและวางแบบแล็ปท็อป) และ Chromebook / หน้าต่างเดสก์ท็อป พร้อมแถบเซสชันที่ปักหมุดและปรับความกว้างได้ คีย์ลัด เมาส์ และลากวางหรือวางไฟล์ด้วย `Ctrl+V` ดู [`docs/ADAPTIVE.md`](docs/ADAPTIVE.md)
+- ปรับแต่งได้เต็มที่: ดีไซน์ Ink สว่าง/มืด สีเน้น 7 สีหรือเลือกเอง ดำสนิท OLED ขนาดตัวอักษร การสั่นสัมผัสแบบทดสอบได้ และ**ธีมเทศกาล**เสริมสำหรับช่องพิมพ์ (**Winter**, **Halloween**, **Lunar New Year**)
+- รองรับ 11 ภาษา (รวม RTL) และอัปเดตในแอปได้บนรุ่น GitHub (รุ่น Google Play อัปเดตผ่าน Google Play)
 
-ดูว่าแต่ละรุ่นเปลี่ยนอะไรไปบ้างได้ที่ [บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
+ดูรายละเอียดเพิ่มเติมใน[คู่มือผู้ใช้](docs/USER-GUIDE.md) (ภาษาอังกฤษ) และ[บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
 
 ## ไม่ต้องใช้คอมพิวเตอร์: harness บนมือถือของคุณ (เบต้า)
 
@@ -102,7 +94,7 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 - **ต้องใช้อะไรบ้าง** ดาวน์โหลดประมาณ 155 MB ในครั้งแรก และใช้พื้นที่บนมือถือประมาณ 1.1 GB (ต้องว่าง 1.4 GB
   ระหว่างตั้งค่า) ระหว่างทำงาน harness ใช้หน่วยความจำประมาณ 300 ถึง 400 MB ต้องเป็นมือถือ 64 บิตที่ใช้
-  Android 8.0 ขึ้นไป และต้องมี API key ของผู้ให้บริการโมเดล ซึ่งเพิ่มได้ในแอป (การตั้งค่า, Models)
+  Android 8.0 ขึ้นไป และมีบัญชี DeepSeek (**Sign in to DeepSeek** แตะครั้งเดียว) หรือ API key ของผู้ให้บริการโมเดล (**การตั้งค่า → Models**)
 - **ทำอะไรได้** แชต เอเจนต์และซับเอเจนต์ ไฟล์และคำสั่ง shell (`git`, `node`, `npm`, `curl` และติดตั้งเพิ่มได้ด้วย
   `apt-get`) โคลนรีโพ Git และทุกอย่างที่แอปทำได้กับ harness บนคอมพิวเตอร์
 - **ทำอะไรไม่ได้** รันคำสั่งใน sandbox (Android ไม่อนุญาตให้มีในแอป) เข้าถึงรูป ไฟล์ที่ดาวน์โหลด หรือแอปอื่น
@@ -120,6 +112,18 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 คู่มือฉบับเต็มพร้อมวิธีแก้ปัญหาตามข้อความที่แอปแสดงอยู่ที่ [`harness/ON-DEVICE.md`](harness/ON-DEVICE.md) (ภาษาอังกฤษ)
 
+## iPhone และ iPad (เบต้า)
+
+<p align="center">
+  <img src="docs/images/releases/0.25.0/devices/ios-beta-iphone-ipad.png" alt="DSH Mobile บน iPhone และ iPad" width="100%">
+</p>
+
+**กำลังทดสอบรุ่นเบต้าสำหรับ iOS** ตั้งแต่รุ่น 0.25.0 แอปรันบน iPhone และ iPad ได้แล้ว (บน iPad แสดงรายการเซสชันคู่กับแชท) ปัจจุบันทดสอบบน iOS simulator เท่านั้น หากพบปัญหาช่วย[เปิด issue](https://github.com/sorsama/deepseek-harness-mobile/issues/new) พร้อมระบุรุ่นเครื่องและเวอร์ชัน iOS
+
+- **ที่ใช้ได้แล้ว:** เชื่อมต่อผ่านเครือข่ายภายใน จับคู่รีเลย์ รายการเซสชัน อ่านและส่งข้อความ หยุดคำตอบ และตอบคำขออนุมัติ/คำถาม/แผน
+- **ยังไม่มี:** แนบไฟล์ การตั้งค่า ตัวเลือกโมเดล/พรีเซ็ต คำสั่ง `/` ซับเอเจนต์ แท็บ Trajectory/Files พิมพ์ด้วยเสียง และการแจ้งเตือน (harness ในตัวมีเฉพาะ Android)
+- **วิธีติดตั้ง:** ติดตั้ง `DSH-Mobile-<version>-unsigned.ipa` (iOS 15+) ด้วย Sideloadly หรือ AltStore ดูขั้นตอนที่ [docs/IOS.md](docs/IOS.md#installing-on-an-iphone) (Apple ID ฟรีต้องเซ็นใหม่ทุก 7 วัน)
+
 ## เริ่มต้นใช้งาน
 
 ### 1. ติดตั้งแอป
@@ -127,7 +131,7 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 ดาวน์โหลด APK จาก [รุ่นล่าสุด](https://github.com/sorsama/deepseek-harness-mobile/releases/latest)
 แล้วติดตั้ง ต้องใช้ Android 8.0 ขึ้นไป
 
-หรือเข้าร่วม **Google Play Closed Beta** เพื่อรับอัปเดตอัตโนมัติ (แยกแพ็กเกจ ไม่มี harness ในตัวบนมือถือ):
+หรือเข้าร่วม **Google Play Closed Beta** เพื่อรับอัปเดตอัตโนมัติ รุ่น Play ใช้ชื่อแพ็กเกจแยก (`com.zyphite.dshmobile` เทียบกับ `com.labteto.dshmobile` ของ GitHub) จึงติดตั้งคู่กันและแยกพื้นที่จัดเก็บได้ (ต้องจับคู่ใหม่หากย้ายรุ่น) ตามนโยบาย Google Play รุ่นนี้ไม่มี harness ในตัวและไม่มีตัวอัปเดตในแอป และใช้กล่องทิปแบบสมัครใจแทนลิงก์ GitHub Sponsors:
 
 <p>
   <a href="https://dshm.zyphite.com/th/beta"><img alt="สมัคร Google Play Closed Beta" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
@@ -195,6 +199,7 @@ dsh web --host 192.168.1.20
 - **ถามคำถาม ขอความช่วยเหลือ และพูดคุย:** [เซิร์ฟเวอร์ Discord](https://discord.gg/KNQSuDfhYv)
 - **บั๊กและคำขอฟีเจอร์:** [GitHub Issues](https://github.com/sorsama/deepseek-harness-mobile/issues)
 - **ปัญหาด้านความปลอดภัย:** แจ้งแบบส่วนตัวผ่าน[นโยบายความปลอดภัย](https://github.com/sorsama/deepseek-harness-mobile/security/policy) ไม่ใช่ใน Discord หรือ issue สาธารณะ
+- **สนับสนุนโปรเจกต์:** หากแอปช่วยประหยัดเวลาได้ สามารถสนับสนุนได้ที่ [GitHub Sponsors](https://github.com/sponsors/sorsama)
 
 ## ความปลอดภัย
 
@@ -211,9 +216,7 @@ dsh web --host 192.168.1.20
 
 ## ความเข้ากันได้
 
-DSH Mobile ทดสอบกับ **DeepSeek Harness 0.2.2-rc.5** ส่วน harness เวอร์ชันเก่าย้อนไปถึง
-0.1.6 ส่วนใหญ่ยังใช้งานได้ แต่ฟีเจอร์ใหม่ ๆ ต้องใช้ harness ที่ใหม่กว่า
-[ตารางความเข้ากันได้](docs/COMPATIBILITY.md) บอกว่าแอปเวอร์ชันไหนใช้คู่กับ harness เวอร์ชันไหน
+DSH Mobile ทดสอบกับ **DeepSeek Harness 0.2.2-rc.5 ถึง 0.3.0-rc.4** ส่วน harness เวอร์ชันเก่าย้อนไปถึง 0.1.6 ส่วนใหญ่ยังใช้งานได้ แต่ฟีเจอร์ใหม่ ๆ ต้องใช้ harness ที่ใหม่กว่า [ตารางความเข้ากันได้](docs/COMPATIBILITY.md) บอกว่าแอปเวอร์ชันไหนใช้คู่กับ harness, runtime, `dsh-relay` และ `dsh-ui-sync` รุ่นไหน
 
 ## บิลด์จากซอร์สโค้ด
 
@@ -221,27 +224,31 @@ DSH Mobile ทดสอบกับ **DeepSeek Harness 0.2.2-rc.5** ส่วน
 ./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
 ./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
 ./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
-./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
+./gradlew :core:jvmTest :mock-harness:test :sharedUi:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
-ถ้าจะตรวจแอปกับ harness ตัวจริง ให้บิลด์ harness จากซอร์สที่ checkout ไว้ แล้วรันชุดทดสอบ conformance:
+บิลด์ดีบักจะแสดงชื่อเป็น **DSH Mobile Debug** ส่วนวิธีบิลด์ iOS บน macOS ดูที่ [`docs/IOS.md`](docs/IOS.md#building-and-running-on-a-mac)
+
+ถ้าจะตรวจแอปกับ harness ตัวจริง ให้บิลด์ harness จากซอร์สที่ checkout ไว้ แล้วรันชุดทดสอบ conformance (CI รันทั้ง `0.2.2-rc.5` และ `0.3.0-rc.4` ทั้งบน OkHttp และ Ktor):
 
 ```sh
 DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test
+DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test -Pdsh.transport=ktor
 ```
 
-บิลด์สำหรับปล่อยรุ่นจะเอาเลขเวอร์ชันมาจาก git tag
-ส่วน [CONTRIBUTING.md](CONTRIBUTING.md) อธิบายรอบการพัฒนา โครงสร้างโมดูล และขั้นตอนการปล่อยรุ่น
+บิลด์สำหรับปล่อยรุ่นจะเอาเลขเวอร์ชันมาจาก git tag ส่วน [CONTRIBUTING.md](CONTRIBUTING.md) อธิบายรอบการพัฒนา โครงสร้างโมดูล และขั้นตอนการปล่อยรุ่น
 
 | พาธ | สิ่งที่อยู่ข้างใน |
 |---|---|
-| `app/` | แอป Android: หน้าจอต่าง ๆ, การเชื่อมต่อ, การแจ้งเตือน, คำแปล |
-| `core/` | โค้ดโปรโตคอลที่เป็น Kotlin ล้วน: ชนิดข้อมูลที่รับส่งผ่านเครือข่าย, ไคลเอนต์ RPC และสตรีม, ตรรกะการเชื่อมต่อใหม่, การพับรวมเหตุการณ์ของเซสชัน |
+| `app/` | แอป Android: หน้าจอ, รุ่น `github` / `play`, การเชื่อมต่อ, การแจ้งเตือน, คำแปล |
+| `sharedUi/` | UI Compose Multiplatform ที่แชร์ระหว่าง Android และ iOS: ธีม, คอมโพเนนต์, เชื่อมต่อ/จับคู่, เซสชัน, แชท, โมเดล, สถานะ runtime, เลย์เอาต์แบบปรับตัว |
+| `core/` | โค้ดโปรโตคอล Kotlin Multiplatform: DTOs, ไคลเอนต์ RPC/สตรีม, ทรานสปอร์ต Ktor/OkHttp/Darwin, ตั้งค่า/บัญชี/ตลาด/ui-sync/อัตราแลกเปลี่ยน, การพับรวมเหตุการณ์ |
+| `iosApp/` | เชลล์ SwiftUI, ไฟล์ `project.yml` สำหรับ XcodeGen และสคริปต์บิลด์/simulator ของ iOS |
 | `conformance/` | เทสต์ที่เปิด harness ตัวจริงขึ้นมา แล้วตรวจทุกการเรียกที่แอปส่งไป |
-| `mock-harness/` | เซิร์ฟเวอร์ harness ปลอมขนาดเล็กสำหรับใช้ในเทสต์ |
-| `tools/capture/` | บันทึกทราฟฟิกจาก harness ตัวจริงไว้เป็น fixture สำหรับเทสต์ |
+| `mock-harness/` | เซิร์ฟเวอร์ harness ปลอมและ CI fixtures |
+| `tools/` | สคริปต์นักพัฒนา: `capture/`, `icons/`, `shared-strings/`, `brand/`, `play/` |
 | `harness/` | คู่มือการตั้งค่าสำหรับ harness ในตัว เครือข่ายภายใน และ Termux |
-| `docs/` | [สถาปัตยกรรม](docs/ARCHITECTURE.md), [บันทึกโปรโตคอล](docs/PROTOCOL.md), [ความเข้ากันได้](docs/COMPATIBILITY.md), [ความปลอดภัย](docs/SECURITY.md) |
+| `docs/` | [สารบัญ](docs/README.md), [คู่มือผู้ใช้](docs/USER-GUIDE.md), [สถาปัตยกรรม](docs/ARCHITECTURE.md), [โปรโตคอล](docs/PROTOCOL.md), [ความเข้ากันได้](docs/COMPATIBILITY.md), [iOS](docs/IOS.md), [เลย์เอาต์](docs/ADAPTIVE.md), [Play](docs/PLAY-RELEASE.md), [ความปลอดภัย](docs/SECURITY.md) |
 
 ปลั๊กอินรีเลย์อยู่ในที่เก็บโค้ดของตัวเองที่
 [sorsama/deepseek-harness-relay](https://github.com/sorsama/deepseek-harness-relay)

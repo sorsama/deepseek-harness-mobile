@@ -53,7 +53,7 @@ The port has started at the bottom, where the sharing is real:
   produces an **unsigned device `.ipa`** as a workflow artifact. The first run found two real differences
   between the Darwin and JVM transports (a mux upgrade refused with 401 never reports, and messages over 1 MiB
   fail the stream). See also "The iOS app", "ATS and the local network" and "Installing on an iPhone".
-  Nothing is released from it yet.
+  (Since **0.25.0**, unsigned `.ipa` builds from CI are shipped as the iOS beta; see issue #141 below.)
 - **M3b-1 replaced the iOS mux socket.** Both of those differences were in Ktor's WebSocket wrapper on the
   Darwin engine, not in `NSURLSession`. `DarwinMuxSocket` (in `iosMain`) is a `MuxSocket` written directly on
   `NSURLSessionWebSocketTask`: it sets `maximumMessageSize` to 128 MiB before `resume()`, reads the HTTP status of
@@ -76,12 +76,14 @@ The port has started at the bottom, where the sharing is real:
   AVFoundation. A simulator has no camera, so CI pairs through the typed form and through a launch argument that hands the
   controller what a scan would have decoded, against pairing relays in the mock harness, one of which speaks TLS with a
   self-signed key. See "Pairing on iOS".
-- **Issue #141 brought the session list and the chat (its own M0 to M7).** The shared session store, the session list, the
+- **Issue #141 brought the session list and the chat (its own M0 to M7), shipped as the 0.25.0 iOS beta.** The shared session store, the session list, the
   transcript, the composer and the send path, and since M7 the requests a turn puts to the reader (approvals, questions, plan
   reviews, timed questions) and the chat's connection strips are the Android code, in `:sharedUi`, drawn by both apps. On
   iOS that is a working client for one harness: connect or pair, list and open sessions, read them, send, stop, steer or queue,
-  answer what the agent asks, and come back from the background to the same session. It is the first iOS build worth trying
-  on a device; nothing of it has run on one yet (see "Follow-ups" for what a device has to show).
+  answer what the agent asks, and come back from the background to the same session. **0.26.0–0.27.1** kept iOS green in CI
+  against the updated shared UI, `desktopFiles/canOpen` direct probe fallback, `models/catalog`, and Harness 0.3 changes
+  (and fixed iOS test names in 0.27.0). Still simulator-only so far; nothing has run on a physical device yet (see
+  "Follow-ups" for what a device has to show).
 
 ## The iOS compile gate
 
@@ -457,10 +459,11 @@ the build, so a Mac without an Android SDK still builds the iOS app.
 | `androidx.lifecycle` | 2.8.7 | 2.8.7 |
 
 Every `androidx.*`, `com.google.*` and `org.jetbrains.kotlin:*` coordinate on the Android debug runtime classpath is
-identical before and after. What is new there are `org.jetbrains.compose.*:1.7.1` and
-`org.jetbrains.androidx.lifecycle:*:2.8.4` coordinates, and they are redirect POMs: their Android variants depend
-on `androidx.compose.*:1.7.5` and `androidx.lifecycle:*:2.8.5`, which the Compose BOM and the app's own lifecycle
-dependency raise to what is listed above. CMP 1.7.1 therefore does not downgrade anything Android uses. Two other
+identical before and after. What is new there are `org.jetbrains.compose.*:1.7.1` (later upgraded
+to **1.11.1** on Kotlin **2.3.21** — see `gradle/libs.versions.toml` and "The iOS app" below) and
+`org.jetbrains.androidx.lifecycle:*:2.8.4` (now `2.9.6`) coordinates, and they are redirect POMs:
+their Android variants depend on the matching `androidx.compose.*` and `androidx.lifecycle:*`
+versions, which the Compose BOM raises to match. Two other
 consequences are worth knowing: the Android classpath gains `components-resources` (the loader of the Compose
 resources) and `atomicfu`, and Compose Multiplatform's Material icon artifacts must **not** be added, because their
 classes duplicate the `androidx` ones the app already has (see "Platform walls").
@@ -561,8 +564,8 @@ button**, and none of the auto-connect options that depend on those. What is the
 address, the Recent list with live status, "reconnect to the last harness", the connecting takeover, every failure with
 its advice, signing in with a launch token, and, since M4b, **Relay mode**: the relays this device has paired with, with
 the live status of each, and the Pair screen to add one. (Relays are listed, not discovered: nothing browses for them,
-so a relay is found by pairing with it.) After a connection the iOS app shows a plain "Connected" page (which harness,
-its home, this client's protocol baseline, Disconnect) until the session list moves.
+so a relay is found by pairing with it.) Once connected, iOS opens the shared session list and chat
+(`IosMainPage` and `IosChatPane`, shipped since 0.25.0); the Connected card appears only while no session is open.
 
 ### Platform walls
 
@@ -717,6 +720,9 @@ Two pieces:
   for the SDK it is building. The bundle id is `com.labteto.dshmobile`, the name "DSH Mobile", the minimum
   iOS 15.
 
+*(Note: Kotlin/Native and CMP versions upgraded to **Kotlin 2.3.21** and **CMP 1.11.1** in 0.25.0;
+`ci.yml` still carries an older `konan-…-kotlin-2.0.21` cache key.)*
+
 **The screen** is the Android Connect screen, the same composables (see "The shared UI" for what iOS hides). The
 address field takes a bare host, `host:port`, an `http(s)://` URL with a reverse-proxy path or an IPv6 literal, and
 the default port is 3080 (the Android app's `parseHostInput`, which is the same code). A connect is the Android app's
@@ -768,6 +774,16 @@ what the screen does. CI drives the app with them, and so can a person:
 | `-DshPairSubmit YES` | taps Pair |
 | `-DshPairPayload <hex of the QR text>` | hands the Pair controller the text a scan would have decoded, so it pairs at once; hex because launch arguments are parsed as property lists, which mangles JSON |
 | `-DshPairScanner YES` | opens the camera sheet |
+| `-DshOpenDrawer YES` | opens the session list drawer (or shows the docked pane on iPad) |
+| `-DshOpenSession first\|<id>` | opens the first (or named) session's chat transcript |
+| `-DshChatScroll older` | scrolls up to trigger backward history paging |
+| `-DshComposerDraft <hex>` | pre-fills the composer draft (hex-encoded UTF-8) |
+| `-DshPrompt <hex>` | fills the composer with a prompt to send |
+| `-DshSendPrompt YES` | submits `-DshPrompt` through the send button path |
+| `-DshPressStop YES` | presses Stop once the script creates `Documents/dsh-press-stop` |
+| `-DshFocusComposer YES` | focuses the composer and logs keyboard/layout geometry |
+| `-DshMarkdownSample YES` | opens the debug Markdown sample page (`MarkdownSamplePage`) |
+| `-DshToolCardsSample YES` | opens the debug tool-cards sample page (`ToolCardsSamplePage`) |
 | `-DshReconnectOnce YES` | once the session list has been read, starts a fresh connection (what coming back from the background does) and keeps every `DSH_SESSIONS_RESULT` line instead of the last |
 | `-DshAnswer allow`, `deny`, or the options picked (`2`, `1+2/1`) | with `-DshPrompt` and `-DshSendPrompt`: answers the approval or question the prompt's turn puts to the reader, once the script has created `Documents/dsh-answer` (see "What CI proves") |
 | `-DshReconnect YES` | with `-DshAnswer`: starts a fresh connection while the request is open, as coming back from the background does, and answers over the new one |
@@ -998,8 +1014,10 @@ shared core, and that decision is better made on evidence than on enthusiasm.
 - **M4a (done):** the shared UI foundation and the Connect screen, see "The shared UI".
 - **M4b (done):** the Pair screen, shared, and Relay mode on iOS, see "Pairing on iOS" and "How M4b was verified on Android". It
   was the first native-view wall (the AVFoundation scanner inside Compose) and the first time the pinned and
-  trust-on-first-use Darwin clients had a screen. **The next screen is Settings** (appearance and language, which the Connect
-  screen's header reaches), then the session list.
+  trust-on-first-use Darwin clients had a screen. The session list, chat transcript, composer, send/stop, and
+  approvals/questions/plan reviews followed in issue #141 (shipped as the **0.25.0** iOS beta). **Still unported:**
+  Settings, attachments, model/preset pickers, slash commands, subagents, Trajectory, Files/Preview/Terminal/Browser,
+  dictation, notifications, and physical-device verification.
 
 **M4 — the iOS app, one shared screen at a time (M4a above).** Xcode project, app lifecycle, and the platform walls: notifications
 (UNUserNotificationCenter), background handling, QR scanning (AVFoundation), file preview,

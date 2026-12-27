@@ -7,10 +7,11 @@ is the simplest way to use the app, and on a phone that supports it, a new insta
 The other ways stay as they were: a harness on your computer (Local network, Relay, USB), or the
 harness in Termux ([`TERMUX.md`](TERMUX.md)).
 
-**Beta.** The built-in harness is new in 0.22.0 and the app labels it Beta. It was tested on
-emulators (Android 11, 15 and a desktop image) and one Samsung phone, so it may not work on every
-phone yet. If it gives you trouble, the ways above still work, and an issue with your phone's model
-and Android version helps a lot.
+**Beta.** The built-in harness is new in 0.22.0 and the app labels it Beta. It is included in the
+GitHub Releases APK (`com.labteto.dshmobile`) only — the Google Play build (`com.zyphite.dshmobile`)
+leaves it out because of Play policy. It was tested on emulators (Android 11, 15 and a desktop image)
+and one Samsung phone, so it may not work on every phone yet. If it gives you trouble, the ways
+above still work, and an issue with your phone's model and Android version helps a lot.
 
 ## What it is
 
@@ -32,7 +33,7 @@ and Android version helps a lot.
 | Download | About 155 MB the first time. An update is usually about 85 MB (only the harness part). The app asks first on mobile data. |
 | Storage | About 1.4 GB free to set up, about 1.1 GB used afterwards, plus your projects and sessions. |
 | Memory | The harness uses about 300 to 400 MB of RAM while it runs. Phones with 4 GB or more are comfortable. |
-| A model | An API key for a model provider (DeepSeek, or another one the harness supports). You add it in the app. |
+| A model | A DeepSeek account (one-tap **Sign in to DeepSeek**) or an API key for a model provider (DeepSeek, or another one the harness supports). You add it in the app. |
 
 ## What it can and cannot do
 
@@ -64,9 +65,23 @@ repositories, and the app's previews, terminal and Files tab.
 
 ## Add a model
 
-A fresh harness has no API key, so the chat says *No model provider is ready yet, so messages
-can't be answered. Add an API key first.* Tap **Set up models** (also in Settings, **Models**).
-Pick a listed provider, enter the key and tap **Save**. The harness on the phone stores the key.
+A fresh harness has no credential yet, so the chat says *No model provider is ready yet, so messages
+can't be answered. Add an API key first.* You can either sign in with your DeepSeek account or add
+a provider API key.
+
+### Option 1: One-tap Sign in to DeepSeek (0.27.0+)
+
+Tap **Sign in to DeepSeek** on the Connect card, the setup wizard completion screen, the built-in
+harness Manage page, the sidebar **Remote Control** sheet, **Models and API keys**, or the in-chat
+setup prompt. Your browser opens DeepSeek's sign-in page and returns to the app; once signed in, the
+app automatically picks an available `deepseek-account` model when no API key is configured. You can
+manage the account, balance, notices and sign-out later under **Settings → Harness settings →
+Account**.
+
+### Option 2: Add an API key
+
+Tap **Set up models** (also in **Settings → Models**). Pick a listed provider, enter the key and tap
+**Save**. The harness on the phone stores the key.
 
 ### Use a custom provider on Android
 
@@ -84,6 +99,16 @@ Pick a listed provider, enter the key and tap **Save**. The harness on the phone
 Reopen a provider to edit or reorder its models, adjust token limits or change its retry policy.
 For providers with a built-in list, **Reset to defaults** removes your list override when you save.
 Before removing a provider you use as the default, choose another default for new chats.
+
+### Harness settings and plugins on the built-in harness
+
+- **Settings → Harness settings** works against the built-in harness just like on a computer (for
+  example **Web search**, **Shell** (`bash`), **Subagents**, **Agent loop**, **Session log**,
+  **Permissions** (`mobile-permission`) and **Agent presets**).
+- **Settings → Plugins → Discover** can browse configured markets when the plugin market bundle is
+  enabled, but **installing from a market needs `pnpm`**, which the built-in runtime does not include.
+- The sidebar **Remote Control** sheet gives quick access to Start/Stop/Manage, **Sign in to
+  DeepSeek**, **Models & API keys** and **Harness settings**.
 
 ## Your first task
 

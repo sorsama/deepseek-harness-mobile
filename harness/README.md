@@ -1,13 +1,20 @@
 # LAN setup for DSH Mobile
 
-This guide targets harness `0.2.1-rc.2`. The patch instructions below remain
-available for `0.2.0-rc.1`, `0.1.7-rc.x`, and `0.1.6-alpha.x`.
+This guide targets harness `0.2.2-rc.5` through `0.3.0-rc.4` (and `0.2.1-alpha.2+` for `--host`).
+The patch instructions below remain available for `0.2.0-rc.1`, `0.1.7-rc.x`, and `0.1.6-alpha.x`.
 
 The harness authenticates every API call and WebSocket stream. On startup it prints a
-root URL containing a launch token. In DSH Mobile, connect to the host, choose **Sign in**,
-and paste that startup link or its token. The app exchanges it for the host's browser
-session cookie through the existing transport. A token is accepted only by the root
-exchange; it is not an API bearer token. Keep the startup link private.
+root URL containing a launch token (`dsh web: http://192.168.1.20:3080/?token=…`). In DSH Mobile,
+choose **Local network** and paste that whole link into the address field (or tap the paste button)
+and tap **Connect** — or connect first, choose **Sign in**, and paste the link or token. The app
+exchanges it for the host's browser session cookie through the existing transport. A token is
+accepted only by the root exchange; it is not an API bearer token. Keep the startup link private.
+
+Note: on Harness 0.3+, direct reachability probes check `desktopFiles/canOpen` first and fall back
+automatically on 404 to `session/canOpenWorkspacePath` and `session/list` for older hosts (fixed in
+0.27.0). Also, **Sign in to DeepSeek** from the phone works only against loopback harnesses
+(built-in, Termux, or `adb reverse`), because DeepSeek redirects the browser back to loopback; for
+LAN or HTTPS hosts, sign in on the harness computer.
 
 Authentication does not encrypt plain HTTP. Use a trusted LAN, a TLS reverse proxy,
 or the separately maintained [dsh-relay](https://github.com/sorsama/deepseek-harness-relay).

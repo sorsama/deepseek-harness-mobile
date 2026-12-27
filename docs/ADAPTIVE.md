@@ -1,9 +1,10 @@
 # Adaptive layout: tablets, foldables, flips
 
 The Android app lays itself out from the window it is given, not from the device it is on. The
-rules live in one pure function, `planShell` (`app/.../ui/adaptive/ShellPlan.kt`), and the
-composables draw whatever plan it returns. Nothing in the plan reads an aspect ratio, so a 22:9 Flip
-inner screen and a 16:10 tablet go through the same code.
+rules live in pure functions in `:sharedUi` (`sharedUi/src/commonMain/.../ui/adaptive/ShellPlan.kt`,
+`AdaptiveShell.kt`, and `ResizableListWidth.kt`), and the composables draw whatever plan they
+return. Nothing in the plan reads an aspect ratio, so a 22:9 Flip inner screen and a 16:10 tablet
+go through the same code.
 
 ## Inputs
 
@@ -28,6 +29,17 @@ Window size classes are Material's, from `androidx.window:window-core` 1.3.0: wi
 Conversation and composer are held to 780dp (`ReadingWidthMax`) and centred inside the chat pane. The
 lists keep the whole pane to scroll in and take the margin as padding.
 
+### Resizable & pinned session tree (0.26.0+)
+
+On wide layouts where `listDocked && listCanCollapse`, the session list can stay pinned beside the
+chat or open as a drawer. Dragging the divider edge (handled by `ListPanelDrag.kt`,
+`ListDragSettlement.kt`, and `ListVisibilitySwipe.kt`) or using its accessible resize actions
+adjusts the preferred width. `resolveListWidth` (`ResizableListWidth.kt`) clamps the visible width
+on window resize so the chat keeps at least `ChatPaneMin` (or `ChatPaneMinWithDetails` with Details
+open) without overwriting the user's saved preference; both the preferred width and pin state are
+remembered on the device. On short landscape heights, the session list's title, filters, search box,
+and waiting-session strip scroll with the rows so sessions remain visible.
+
 ### Folds
 
 - **Book** (a vertical hinge that separates or occludes the window): the pane boundary moves onto
@@ -47,11 +59,12 @@ lists keep the whole pane to scroll in and take the margin as padding.
 
 ### Continuity
 
-- `MainActivity` handles `orientation|screenSize|smallestScreenSize|screenLayout|keyboard|
-  keyboardHidden|navigation` itself, so folding, rotating, resizing a split-screen window and
-  attaching a hardware keyboard do not restart it. `resizeableActivity` is declared and no
-  `screenOrientation` is pinned. Density, `uiMode` and font scale are left to the system, which
-  rebuilds the activity; the status bar style is set once in `onCreate`.
+- `MainActivity` handles `locale|layoutDirection|orientation|screenSize|smallestScreenSize|
+  screenLayout|keyboard|keyboardHidden|navigation` itself, so switching languages (including RTL),
+  folding, rotating, resizing a split-screen window and attaching a hardware keyboard do not restart
+  it. `resizeableActivity` is declared and no `screenOrientation` is pinned. Density, `uiMode` and
+  font scale are left to the system, which rebuilds the activity; the status bar style is set once
+  in `onCreate`.
 - `AdaptiveShell` holds the chat list and the chat in `movableContentOf`, so when the plan changes
   they move to their new parent with their state: transcript scroll, an open sheet, the list's search
   and folds.

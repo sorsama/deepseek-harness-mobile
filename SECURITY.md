@@ -12,15 +12,19 @@ Two private channels, either is fine — please do not open a public issue:
 - Email **sor@zyphite.com**.
 
 Useful things to include: what an attacker can do, the steps to reproduce it, the app version and
-the harness version, and how the app was connected (LAN, `adb reverse`, or same device).
+distribution (GitHub APK, Google Play, or iOS beta), the harness version, and how the app was
+connected (built-in harness, Termux, `adb reverse`, LAN, HTTPS proxy, or relay).
 
 ## Already known, and not a vulnerability in this app
 
-The DeepSeek Harness has **no authentication**. Its only gate is a `Host`-header trust fence, and
-when it binds `0.0.0.0` it trusts its own LAN IP literals — so any device on that network can drive
-the agent, including running commands on the host computer. This is a documented property of the
-harness, described in [docs/SECURITY.md](docs/SECURITY.md), which is why LAN mode requires a
-deliberate patch and why the app warns whenever it connects to a non-loopback host.
+Since harness 0.1.2, every `/api` call requires a browser session obtained by exchanging the startup
+launch token, while the `Host`/`Origin` fence guards against untrusted authorities. However, plain
+HTTP in LAN mode still transmits the session cookie, prompts, files and API keys without
+encryption — only a trusted network, an HTTPS reverse proxy / native HTTPS, or `dsh-relay`
+(encrypted, pinned certificate, bearer token) protects traffic in transit. Behind any mode, signing
+in grants shell-equivalent access to the harness host. On the built-in Android harness, commands
+cannot run in a kernel sandbox; **Ask me first** is a confirmation gate, not a sandbox.
 
-Reports of that behaviour on its own are not needed. Ways to bypass the trust fence, or anything
-this app does beyond what that model already permits, very much are.
+Reports of those documented properties on their own are not needed. Ways to bypass the trust fence,
+bearer check, certificate pin, WebView isolation, or anything this app does beyond what that model
+already permits, very much are.

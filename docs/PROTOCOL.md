@@ -4,26 +4,39 @@ What DSH Mobile speaks, in one page. Authoritative shapes live in the harness
 repository — `packages/api/*/src/types.ts`,
 `packages/api/gateway/src/stream-protocol.ts`, `packages/llm/llm/src/assistant-stream.ts`
 and `packages/client/file-upload/src/*` — and this document records the
-subset the app implements, against harness **0.2.2-rc.5**. New management and
-question surfaces are additive. Where 0.1.7 changed a shape the app still reads the
-0.1.6 one too; [0.12.0 contract additions](#0120-contract-additions-harness-017)
-lists both.
+subset the app implements, against harness **0.2.2-rc.5** through **0.3.0-rc.4**.
+New management, settings, account, market, and question surfaces are additive. Where 0.1.7,
+0.2.2 or 0.3.0 changed a shape the app still reads the older one too;
+[0.12.0 contract additions](#0120-contract-additions-harness-017) lists the 0.1.x transitions.
 
 ## 0.27.0 contract changes (harness 0.3.0-rc.4)
 
 - **Desktop file-opener moves and direct reachability probe.** Harness 0.2.3-alpha.3 moved native
   file opening from `session/canOpenWorkspacePath` and `session/openWorkspacePath` to
-  `desktopFiles/canOpen` and `desktopFiles/open`. The app asks `desktopFiles/canOpen` first,
-  falling back strictly on `capability-unavailable` (HTTP 404 or absent-method gateway codes) to
-  `session/canOpenWorkspacePath` and then `session/list` for minimal profiles without workspace
-  file openers, without masking 401/403, transport, or non-harness answers.
+  `desktopFiles/canOpen` and `desktopFiles/open`. `desktopFiles/open` takes
+  `{request: {path, action?, application?}}` (a verified host path without `sessionId`), and
+  `desktopFiles/canOpen` takes empty args and answers `boolean`. The app asks `desktopFiles/canOpen`
+  first, falling back strictly on `capability-unavailable` (HTTP 404 or absent-method gateway
+  codes) to `session/canOpenWorkspacePath` and then `session/list` for minimal profiles without
+  workspace file openers, without masking 401/403, transport, or non-harness answers.
 - **Default model initialization after DeepSeek sign-in.** After completing DeepSeek account
-  sign-in, the app calls `models/initializeDefaultModel` (Harness 0.2.3-alpha.4 and later), falling
-  back strictly on `capability-unavailable` to `session/initializeDefaultModel` (Harness 0.2.2 and
-  older), so the harness selects the first available `deepseek-account` model when no provider API
-  key is configured.
-- **Web search and fetch providers.** `web/listProviders` returns the registered search and fetch
-  providers (with localized titles and descriptions) for the Web search settings page.
+  sign-in, the app calls `models/initializeDefaultModel` (empty args; Harness 0.2.3-alpha.4 and
+  later), falling back strictly on `capability-unavailable` to `session/initializeDefaultModel`
+  (Harness 0.2.2 and older), so the harness selects the first available `deepseek-account` model
+  when no provider API key is configured.
+- **Web search and fetch providers.** `web/listProviders` (empty args) answers
+  `{search: WebProviderInfo[], fetch: WebProviderInfo[]}`, where each item carries
+  `{id, title?, description?}` (`description` may be a plain string or a locale map such as
+  `{"en": "...", "zh": "..."}`) for the Web search settings page.
+- **Custom provider and settings parity.** The Models editor uses `settings/mutate` (path ops
+  `{op: "set", path, value}` / `{op: "unset", path}`, CAS on `expectedRevision`), `credentials/*`,
+  and `llm/discoverModels` (which also carries optional `inputModalities` per discovered model)
+  for custom OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini
+  providers, including capacities, modalities, reasoning efforts, retry policy, and native/keyless
+  auth. `settings/replace` (`{ns, section, expectedRevision}`) and `settings/openSettingsDocument`
+  are also implemented on `DshApiClient`. The Harness settings UI supports `subagent`
+  `defaultModel`, `permission` / `mobile-permission`, `agent-preset-registry`, and nested object /
+  nullable union fields in auto-generated plugin pages.
 
 ## 0.2.3 contract changes (harness 0.2.3-alpha.4)
 
@@ -89,7 +102,7 @@ answer or by a call that is not there (HTTP 404, read as `capability-unavailable
   its key control for the Search API only when the schema still names a key.
 
 Not read by the app yet: terminal ownership and takeover (`origin`, `control`),
-`workspaceFiles/search`, `agentTeams/setEnabled` and the `web/listProviders` menus.
+`workspaceFiles/search`, and `agentTeams/setEnabled`. (`web/listProviders` is read since 0.27.0.)
 
 ## 0.18.0 contract changes (harness 0.2.2-rc.1)
 
@@ -213,9 +226,50 @@ endpoints turn on a field this client did not always send: `session/prompt` and
 human message, which the host persists on the message the prompt is accepted as.
 Omit it and every send fails while every other call still works.
 
-The namespaces this app uses: `session`, `workspace`, `directoryPicker`,
-`settings`, `credentials`, `llm`, `skills`, `subagents`, `agentPresets`, `goals`,
-`commands`, `fileReferences`, `pluginInventory`, `fileUploads`.
+The namespaces this app uses: `session`, `models`, `workspace`, `workspaceFiles`,
+`directoryPicker`, `desktopFiles`, `settings`, `credentials`, `llm`, `web`, `account`, `skills`,
+`subagents`, `agentPresets`, `permissionPresets`, `goals`, `commands`, `fileReferences`,
+`pluginInventory`, `pluginManager`, `pluginMarket`, `fileUploads`, `schedule`, `userQuestions`,
+`job`, `terminal`, `messageFeedback`, `sessionReferenceResolver`, `cotTranslation`, and
+`$events`.
+
+### Complete unary RPC index
+
+Grouped by namespace (as called by `DshApiClient`, `Harness021Api`, `MarketApi`, and
+`ReasoningTranslation`):
+
+| Namespace | Methods |
+|---|---|
+| `session` | `list`, `search`, `create`, `page`, `modelCatalog` (fallback <0.2.3-alpha.4), `initializeDefaultModel` (fallback <0.2.3-alpha.4), `selectModel`, `rename`, `fork`, `projections`, `prompt`, `attachment`, `updateQueue`, `cancel`, `canOpenWorkspacePath` (fallback <0.2.3-alpha.3), `openWorkspacePath` (fallback <0.2.3-alpha.3) |
+| `models` | `catalog`, `initializeDefaultModel` |
+| `workspace` | `create`, `rename`, `delete`, `insertBefore`, `insertSessionBefore`, `archiveSession`, `unarchiveSession`, `pinSession`, `unpinSession` |
+| `workspaceFiles` | `list`, `stat`, `read`, `readBytes` (multipart on 0.1.7+), `readRelated` (0.1.6 fallback), `readAll` (0.1.6 fallback) |
+| `directoryPicker` | `pick`, `list`, `createDirectory` |
+| `desktopFiles` | `canOpen`, `open` |
+| `settings` | `describe`, `openSettingsDocument`, `update`, `replace`, `mutate` |
+| `credentials` | `describe`, `set`, `unset` |
+| `llm` | `listProviders`, `listConfigurableProviders`, `discoverModels` |
+| `web` | `listProviders` |
+| `account` | `getState`, `getProfile`, `getBalance`, `getNotifications`, `reportNotificationEvent`, `getUnnotifiedBonuses` (fallback ≤0.2.2-rc.1), `ackBonusNotified` (fallback ≤0.2.2-rc.1), `startSignIn`, `cancelSignIn`, `signOut`, `hasRunningAccountTasks` |
+| `skills` | `list` |
+| `subagents` | `list` (fallback <0.1.7), `prompt`, `interruptByUser`, `interruptByParent` (fallback <0.2.2-rc.2) |
+| `agentPresets` | `list`, `select`, `read` |
+| `permissionPresets` | `catalog` |
+| `goals` | `create`, `edit`, `pause`, `resume`, `complete`, `clear` |
+| `commands` | `list`, `execute` |
+| `fileReferences` | `list` |
+| `sessionReferenceResolver` | `candidates` |
+| `fileUploads` | `upload` (base64 fallback when `/api/session/uploadFileBinary` returns 404) |
+| `job` | `kill` |
+| `terminal` | `environment`, `shells`, `list`, `create`, `write` (<0.2.1-alpha.3), `resize` (<0.2.1-alpha.3), `rename`, `close` |
+| `messageFeedback` | `list`, `put`, `delete` |
+| `schedule` | `catalog`, `edit`, `list`, `history` |
+| `userQuestions` | `answer` |
+| `pluginInventory` | `list` |
+| `pluginManager` | `listBundles`, `listPlugins`, `registries`, `inspect`, `installBundle`, `waitForInstall`, `cancelInstall`, `setBundleEnabled`, `setPluginEnabled`, `removeBundle` |
+| `pluginMarket` | `listIndexes`, `search`, `setIndexes` |
+| `cotTranslation` | `limits`, `translate` |
+| `$events` | `result` |
 
 A path no gateway claims answers **404**; the `Host`/`Origin` fence answers
 **403**; a caller with no browser session gets **401**. None of the three is a
@@ -524,6 +578,8 @@ The streams this app opens:
 | `job/list` | `{type:"rows",jobs}` | the open session's background jobs, whole-set on every change (0.1.7) |
 | `job/follow` | `opened` | one job's retained output, then its settled state (0.1.7; opened from the Jobs card) |
 | `workspaceFiles/changes` | `{kind:"ready"}` | invalidations for one open preview's file (0.1.7 takes a `path`) |
+| `terminal/attach` | `snapshot` | duplex terminal stream (0.2.1-alpha.3+); downlink carries `snapshot`/`output`/`state`/`ack`, uplink carries `write`/`resize` items |
+| `userQuestions/attachWait` | claim state | live claim and remaining countdown for a timed `ask_user_question` call |
 
 **`$events`** is the connection's liveness source, opened unconditionally rather
 than on demand. Its four frame kinds:
@@ -1044,3 +1100,42 @@ switched into, and the projection is `{enabled, tasks, failure?}`:
 The app shows the Team chip only on a Lead session (a child's own `agentTeam` describes an empty
 team it would lead, and the web panel reads the Lead's instead). Live updates come with the
 projection frames; there is nothing to poll.
+
+## Plugin markets (`pluginMarket/*`, harness 0.2.x+)
+
+Served by the harness's optional custom plugin markets bundle (`packages/boot/plugin-market`). The
+harness fetches, validates and caches every index; the phone never fetches market indexes directly.
+A host without the bundle answers `capability-unavailable`, hiding the Discover tab.
+
+- `pluginMarket/listIndexes {}` — returns the configured index sources.
+- `pluginMarket/search` — queries one page of plugins from `url` with search query, category,
+  labels, `offset`, `limit`, optional `fetchedAt`, and `refresh`. Responses are parsed and capped
+  by `core/market/MarketParse.kt`; malformed answers produce `plugin-market/malformed`.
+- `pluginMarket/setIndexes {urls: string[]}` — replaces the configured index list in display order.
+
+Installing a discovered plugin goes through `pluginManager/inspect` and
+`pluginManager/installBundle` with the same confirmation flow as manual installs.
+
+## Desktop UI add-on bridge (`dsh-ui-sync`, protocol v1)
+
+When the harness composes the `dsh-ui-sync` companion plugin (detected by the `ui-sync` namespace
+in `settings/describe`), DSH Mobile loads the harness web client in a transparent WebView overlay
+over the chat (`core/uisync/UiSyncProtocol.kt`, `app/.../ui/addons/`).
+
+- **Activation:** `window.__DSH_UI_SYNC_HOST__ = 'phone';` is injected before any page script.
+- **Transport:** JSON strings `{ "v": 1, "type": ..., ... }` posted via
+  `window.DshUiSyncNative.postMessage(json)`. Page messages are capped at 512 KiB; hit-rect and
+  dialog lists are capped at 256 entries; feature lists at 64. Unknown types and versions are
+  dropped leniently.
+- **Page → app (`ui-sync/*`):** `ready` (`version`, `protocol`, `mode == "phone"`, `viewport`,
+  `dpr`, `settings`, `features[]`), `items`, `hit-rects` (CSS pixels relative to viewport),
+  `session`, `focus` (`editable`, `itemId`; editable only counts when owned by a lifted item),
+  `dialogs` (`items[]`), `ack` (`requestId`, `ok`, `error`, `result.handled`), and `error`.
+- **App → page (`host/*`):** `hello`, `insets` (physical CSS pixels, clamped ≥ 0), `theme`
+  (`dark`/`light`), `follow-session`, `set-target` (`both`/`phone`/`desktop`/`off`), `back`,
+  `motion` (`reduce`), `blur`, and `direction` (`rtl`/`ltr`, companion 0.2.1+).
+- **Features announced in `ui-sync/ready.features`:** `a11y`, `focus`, `back`, `motion`,
+  `follow-wait`, `item-store`, `direction`.
+- **Placements:** `overlay`, `input-left`, `input-right`, `header-actions` (null for
+  desktop-only slots).
+- **Relay support:** requires `dsh-relay` `0.5.0+` for the authenticated WebView session handoff.

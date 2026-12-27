@@ -5,16 +5,18 @@
 <h1 align="center">DSH Mobile</h1>
 
 <p align="center">
-  Una aplicación de Android para manejar un <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> desde tu teléfono.
+  Una aplicación de Android (ahora también en beta para iPhone y iPad) para manejar un <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> desde tu teléfono.
 </p>
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
   <a href="https://dshm.zyphite.com/es/beta"><img alt="Beta cerrada en Google Play" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
+  <a href="https://github.com/sponsors/sorsama"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square">
+  <img alt="iOS 15+ beta" src="https://img.shields.io/badge/iOS-15%2B%20beta-0A84FF?style=flat-square">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
@@ -39,8 +41,10 @@ cualquier lugar a través de un relay.
 
 Es una aplicación no oficial, hecha por la comunidad.
 
-El [sitio del proyecto](https://dshm.zyphite.com) ofrece una presentación en una sola página, y la
-[wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki) tiene la guía de uso completa.
+El [sitio del proyecto](https://dshm.zyphite.com) ofrece una presentación en una sola página; el
+[índice de documentación](docs/README.md) y la [guía de usuario](docs/USER-GUIDE.md) (en inglés)
+cubren todas las pantallas y referencias técnicas (consulta también la
+[wiki](https://github.com/sorsama/deepseek-harness-mobile/wiki)).
 
 ¿Tienes preguntas, te has atascado o solo quieres charlar? Únete al [Discord](https://discord.gg/KNQSuDfhYv).
 
@@ -63,38 +67,44 @@ El [sitio del proyecto](https://dshm.zyphite.com) ofrece una presentación en un
 
 ## Qué puedes hacer
 
-- Chatear con el agente. Las respuestas llegan en streaming con su razonamiento, los bloques de
-  código y las llamadas a herramientas. Puedes adjuntar fotos y archivos, mencionar archivos con
-  `@` y ejecutar comandos y habilidades con `/`.
-- Mantener pulsado un mensaje, una llamada a herramienta o un archivo para ver qué más puedes
-  hacer con él: copiarlo, corregir un mensaje enviado y volver a enviarlo, o mencionar un
-  archivo en tu próximo mensaje.
-- Responder a lo que el agente necesita de ti: aprobar o rechazar un comando, contestar sus
-  preguntas y revisar un plan antes de que empiece.
-- Seguir de cerca los trabajos largos. Los objetivos, las listas de tareas pendientes, los
-  mensajes en cola, los trabajos en segundo plano y los subagentes tienen cada uno su propia
-  vista, y puedes pausarlos, dirigirlos o detenerlos.
-- Organizar las sesiones a tu manera. Arrástralas para ponerlas en el orden que quieras, o
-  agrúpalas por proyecto y pliega los grupos que no uses.
-- Buscar con un mismo campo de búsqueda en todas partes: sesiones, modelos, comandos, plugins,
-  tareas programadas y archivos del espacio de trabajo.
-- Recibir una notificación cuando termina un turno, cuando un objetivo se completa o se bloquea, o
-  cuando el agente espera una respuesta. La conexión se mantiene activa en segundo plano.
-- Explorar y previsualizar los archivos del espacio de trabajo, y abrir una terminal en el
-  ordenador del harness.
-- Abrir archivos a pantalla completa en la vista previa: tablas CSV, árboles JSON, notebooks,
-  PDF, imágenes, vídeo, audio y archivos comprimidos, con búsqueda dentro del archivo. Guardar una
-  copia deja cualquier archivo en tu teléfono.
-- Gestionar el propio harness: modelos, preajustes de agente, plugins, tareas programadas y
+- Chatear con el agente: respuestas en streaming con razonamiento, código y herramientas, fotos y
+  archivos adjuntos, menciones con `@`, comandos/habilidades con `/`. Tocar el cuadro sin sesión
+  abierta crea o reutiliza una y enfoca el teclado.
+- Dictar mensajes en Android usando el reconocimiento de voz del teléfono (prefiere modelos sin
+  conexión, 11 idiomas, `Ctrl+M` con teclado; el audio nunca sale hacia el harness).
+- Controlar el nivel de detalle: cuatro niveles de **Work steps** (**Compact**, **Standard**,
+  **Detailed**, **Fully expanded**), visor de salida a pantalla completa con búsqueda,
+  **Auto-translate thought process**, **Retry** en turnos fallidos (`0.2.2-rc.2+`) y **Rewind**
+  (con `dsh-rewind-plugin`).
+- Mantener pulsado un mensaje, llamada o archivo (o clic derecho en escritorio) para copiar, editar
+  y reenviar, mencionar, inspeccionar JSON o rebobinar; tocar fuera limpia la selección.
+- Responder aprobaciones, preguntas (incl. temporales) y revisiones de planes.
+- Seguir trabajos largos: objetivos, tareas pendientes, cola o desvío (**Default send mode**),
+  trabajos en segundo plano, subagentes y **Agent Teams** (equipo y tablero de tareas de solo lectura).
+- Organizar sesiones y hosts: fijar, mantener para mover, agrupar por proyecto, deslizar para
+  actualizar, **Stop and archive**, **Copy session ID** y panel **Remote Control** en la barra lateral.
+- Inspeccionar el rendimiento en **Trajectory** con la barra **Where the time went** y el inspector
+  de registros (tiempos, tokens y JSON).
+- Buscar con un mismo campo en sesiones, modelos, comandos, plugins, tareas programadas y archivos.
+- Recibir notificaciones al terminar turnos, objetivos o cuando el agente te espera, con conexión en
+  segundo plano.
+- Usar el **Workspace** completo: vista previa (Markdown, código, diffs, CSV, JSON, notebooks,
+  HTML/SVG aislado, PDF, imágenes, vídeo, audio y archivos comprimidos con búsqueda y guardar copia),
+  **Terminal** real y pestaña **Browser** aislada para servidores locales.
+- Gestionar el harness: **Models and API keys** (incl. proveedores personalizados
+  OpenAI/Anthropic/Gemini, descubrimiento y predeterminados), **DeepSeek Account** (inicio de sesión
+  en un toque en harness integrado/loopback y saldo estimado en segunda moneda), **Harness settings**,
+  plugins (incl. **Discover**), complementos web de escritorio (`dsh-ui-sync`), tareas programadas y
   sesiones archivadas.
-- Personalizar la aplicación. El diseño Ink viene en claro y oscuro, con colores de acento
-  predefinidos o uno propio, negro puro para pantallas OLED y un tamaño de texto que puedes cambiar.
-- Usar la aplicación en inglés, chino, hindi, español, francés, árabe, bengalí, portugués, ruso,
-  urdu o tailandés. Admite idiomas que se escriben de derecha a izquierda.
-- Actualiza la aplicación desde la propia aplicación: descarga la versión nueva, la comprueba y se
-  la entrega al instalador de Android.
+- Adaptarse a cualquier pantalla: teléfonos, tabletas, plegables (libro y sobremesa) y Chromebooks /
+  ventanas de escritorio con barra lateral fijable y redimensionable, atajos de teclado, ratón y
+  arrastrar y soltar o pegar con `Ctrl+V`. Ver [`docs/ADAPTIVE.md`](docs/ADAPTIVE.md).
+- Personalizar con Ink (claro/oscuro), siete acentos o color propio, negro puro OLED, tamaño de texto,
+  háptica comprobable y **temas festivos** opcionales (**Winter**, **Halloween**, **Lunar New Year**).
+- Usar la app en 11 idiomas (con soporte RTL) y actualizar desde la app en las compilaciones de
+  GitHub (en Google Play se actualiza desde Google Play).
 
-El [registro de cambios](CHANGELOG.md) recoge lo que cambió en cada versión.
+Consulta la [guía de usuario](docs/USER-GUIDE.md) (en inglés) y el [registro de cambios](CHANGELOG.md).
 
 ## Sin ordenador: el harness en tu teléfono (Beta)
 
@@ -111,8 +121,8 @@ el mismo harness que ejecutarías en un ordenador, con las mismas sesiones y her
 
 - **Lo que cuesta.** Unos 155 MB de descarga la primera vez y alrededor de 1,1 GB en el teléfono
   (1,4 GB libres mientras se configura). El harness usa unos 300 a 400 MB de memoria mientras
-  funciona. Necesita un teléfono de 64 bits con Android 8.0 o posterior, y una clave de API de un
-  proveedor de modelos, que añades en la aplicación (Ajustes, Models).
+  funciona. Necesita un teléfono de 64 bits con Android 8.0 o posterior, y una cuenta de DeepSeek
+  (**Sign in to DeepSeek** en un toque) o una clave de API (**Ajustes → Models**).
 - **Lo que puede hacer.** Chats, agentes y subagentes, archivos y comandos de shell (`git`, `node`,
   `npm`, `curl`, y más con `apt-get`), clonar repositorios Git y todo lo que la aplicación hace con
   un harness en un ordenador.
@@ -136,6 +146,18 @@ el mismo harness que ejecutarías en un ordenador, con las mismas sesiones y her
 La guía completa, con soluciones ordenadas por los mensajes que muestra la aplicación, está en
 [`harness/ON-DEVICE.md`](harness/ON-DEVICE.md) (en inglés).
 
+## iPhone y iPad (Beta)
+
+<p align="center">
+  <img src="docs/images/releases/0.25.0/devices/ios-beta-iphone-ipad.png" alt="DSH Mobile en iPhone y iPad" width="100%">
+</p>
+
+**Estamos probando la beta de iOS.** Desde 0.25.0 la app también funciona en iPhone y iPad (en iPad la lista y el chat se muestran lado a lado). Por ahora solo se ha probado en el simulador de iOS; [abre un issue](https://github.com/sorsama/deepseek-harness-mobile/issues/new) con tu dispositivo y versión de iOS si encuentras problemas.
+
+- **Qué funciona:** red local, emparejamiento con relé, lista de sesiones, chat, detener respuestas y responder aprobaciones, preguntas y planes.
+- **Aún no:** adjuntos, Ajustes, selector de modelo/preajuste, comandos `/`, subagentes, pestañas Trajectory y Files, dictado y notificaciones. El harness integrado es solo para Android.
+- **Instalación:** instala `DSH-Mobile-<version>-unsigned.ipa` (iOS 15+) con Sideloadly o AltStore; pasos en [docs/IOS.md](docs/IOS.md#installing-on-an-iphone) (una cuenta gratuita de Apple requiere volver a firmar cada 7 días).
+
 ## Primeros pasos
 
 ### 1. Instala la aplicación
@@ -143,7 +165,7 @@ La guía completa, con soluciones ordenadas por los mensajes que muestra la apli
 Descarga el APK desde la [última versión](https://github.com/sorsama/deepseek-harness-mobile/releases/latest)
 e instálalo. Necesitas Android 8.0 o posterior.
 
-O únete a la **beta cerrada de Google Play** para recibir actualizaciones automáticas (ID de paquete independiente, sin el harness integrado en el teléfono):
+O únete a la **beta cerrada de Google Play** para recibir actualizaciones automáticas. Usa un ID de paquete independiente (`com.zyphite.dshmobile` frente a `com.labteto.dshmobile` de GitHub), así que se instala en paralelo con almacenamiento separado (vuelve a emparejar si cambias). Por las políticas de Google Play no incluye harness integrado ni actualizador interno, y ofrece un bote de propinas opcional en lugar del enlace de GitHub Sponsors:
 
 <p>
   <a href="https://dshm.zyphite.com/es/beta"><img alt="Unirse a la beta cerrada de Google Play" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
@@ -212,6 +234,7 @@ de la wiki está organizada según esos mensajes.
 - **Preguntas, ayuda y charla:** el [servidor de Discord](https://discord.gg/KNQSuDfhYv).
 - **Errores y peticiones de funciones:** [GitHub Issues](https://github.com/sorsama/deepseek-harness-mobile/issues).
 - **Problemas de seguridad:** repórtalos en privado a través de la [política de seguridad](https://github.com/sorsama/deepseek-harness-mobile/security/policy), no en Discord ni en un issue público.
+- **Apoya el proyecto:** si la app te ahorra tiempo, puedes patrocinarlo en [GitHub Sponsors](https://github.com/sponsors/sorsama).
 
 ## Seguridad
 
@@ -231,10 +254,7 @@ tu ordenador. Iniciar sesión equivale a dar acceso a un shell.
 
 ## Compatibilidad
 
-DSH Mobile se prueba con **DeepSeek Harness 0.2.2-rc.5**. Las versiones anteriores del harness,
-hasta la 0.1.6, siguen funcionando en su mayor parte, pero las funciones nuevas necesitan un
-harness más reciente. La [tabla de compatibilidad](docs/COMPATIBILITY.md) indica qué versión de la
-aplicación corresponde a cada versión del harness.
+DSH Mobile se prueba con **DeepSeek Harness 0.2.2-rc.5 a 0.3.0-rc.4**. Las versiones anteriores del harness, hasta la 0.1.6, siguen funcionando en su mayor parte, pero las funciones nuevas necesitan un harness más reciente. La [tabla de compatibilidad](docs/COMPATIBILITY.md) indica qué versión corresponde a cada harness, runtime, `dsh-relay` y `dsh-ui-sync`.
 
 ## Compilar desde el código fuente
 
@@ -242,29 +262,31 @@ aplicación corresponde a cada versión del harness.
 ./gradlew :app:assembleGithubDebug      # debug APK (what GitHub Releases ship: updater and built-in harness)
 ./gradlew :app:assembleGithubRelease    # release APK, signed when the keystore environment is set
 ./gradlew :app:assemblePlayDebug        # the Google Play variant: no in-app updater, no built-in harness
-./gradlew :core:jvmTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
+./gradlew :core:jvmTest :mock-harness:test :sharedUi:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
 ```
 
-Para comprobar la aplicación con un harness real, compila una copia local del repositorio del
-harness y ejecuta la suite de conformidad:
+Las compilaciones de depuración aparecen como **DSH Mobile Debug**. Para compilar iOS en macOS, consulta [`docs/IOS.md`](docs/IOS.md#building-and-running-on-a-mac).
+
+Para comprobar la aplicación con un harness real, compila una copia local del repositorio del harness y ejecuta la suite de conformidad (CI prueba `0.2.2-rc.5` y `0.3.0-rc.4` con OkHttp y Ktor):
 
 ```sh
 DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test
+DSH_HARNESS_SRC=/path/to/deepseek-harness ./gradlew :conformance:test -Pdsh.transport=ktor
 ```
 
-Las compilaciones de publicación toman la versión de la etiqueta de git.
-[CONTRIBUTING.md](CONTRIBUTING.md) explica el ciclo de desarrollo, la organización de los módulos
-y los pasos para publicar una versión.
+Las compilaciones de publicación toman la versión de la etiqueta de git. [CONTRIBUTING.md](CONTRIBUTING.md) explica el ciclo de desarrollo, la organización de los módulos y los pasos para publicar una versión.
 
 | Ruta | Contenido |
 |---|---|
-| `app/` | La aplicación de Android: pantallas, conexión, notificaciones, traducciones |
-| `core/` | Código del protocolo en Kotlin puro: tipos de datos del protocolo, clientes RPC y de streams, lógica de reconexión, el plegado de eventos de la sesión |
+| `app/` | La aplicación de Android: pantallas, variantes (`github` / `play`), conexión, notificaciones, traducciones |
+| `sharedUi/` | Interfaz Compose Multiplatform compartida entre Android e iOS: tema, componentes, Conectar/Emparejar, sesiones, chat, modelos, runtime, diseño adaptativo |
+| `core/` | Código del protocolo en Kotlin Multiplatform: DTOs, clientes RPC/streams, transportes Ktor/OkHttp/Darwin, ajustes/cuenta/mercado/ui-sync/tasas, plegado de eventos |
+| `iosApp/` | Shell SwiftUI, configuración XcodeGen (`project.yml`) y scripts de compilación/simulador iOS |
 | `conformance/` | Pruebas que arrancan un harness real y comprueban cada llamada que hace la aplicación |
-| `mock-harness/` | Un pequeño servidor de harness simulado para las pruebas |
-| `tools/capture/` | Graba tráfico real del harness como fixtures de prueba |
+| `mock-harness/` | Servidor de harness simulado y fixtures de CI |
+| `tools/` | Scripts: `capture/`, `icons/`, `shared-strings/`, `brand/`, `play/` |
 | `harness/` | Guías de configuración para el harness integrado, la red local y Termux |
-| `docs/` | [Arquitectura](docs/ARCHITECTURE.md), [notas del protocolo](docs/PROTOCOL.md), [compatibilidad](docs/COMPATIBILITY.md), [seguridad](docs/SECURITY.md) |
+| `docs/` | [Índice](docs/README.md), [guía de usuario](docs/USER-GUIDE.md), [arquitectura](docs/ARCHITECTURE.md), [protocolo](docs/PROTOCOL.md), [compatibilidad](docs/COMPATIBILITY.md), [iOS](docs/IOS.md), [adaptativo](docs/ADAPTIVE.md), [Play](docs/PLAY-RELEASE.md), [seguridad](docs/SECURITY.md) |
 
 El plugin del relé está en su propio repositorio,
 [sorsama/deepseek-harness-relay](https://github.com/sorsama/deepseek-harness-relay).
