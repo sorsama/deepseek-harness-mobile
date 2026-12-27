@@ -15,7 +15,7 @@ plugins {
  * upgrade at all. The code is derived from the name so it rises with semver on its own; the
  * fallback is what a local `assembleGithubRelease` (or `assemblePlayRelease`) builds.
  */
-val dshVersionName: String = System.getenv("DSH_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.27.0"
+val dshVersionName: String = System.getenv("DSH_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.27.1"
 
 val dshVersionCode: Int = dshVersionName
     .substringBefore('-')
@@ -31,26 +31,28 @@ val dshVersionCode: Int = dshVersionName
 
 android {
     namespace = "com.labteto.dshmobile"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.labteto.dshmobile"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = dshVersionCode
         versionName = dshVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
 
-    // Two distributions of the same app (same applicationId, same signing, same version):
+    // Two distributions of the same app (same version, separate package name and signing key):
     //
-    //  - `github`: what GitHub Releases ship. Everything, including the in-app updater and the
-    //    built-in harness runtime (proot plus a downloaded Debian and Node bundle, run on the phone).
-    //  - `play`: the Google Play build. Play's Device and Network Abuse policy forbids an app from
-    //    updating itself by any route but Google Play, and from downloading executable code (dex,
-    //    JAR, .so) from anywhere but Google Play, so this one has neither of those two features. It
-    //    still connects to a harness on a computer (LAN, relay) and to one run through Termux.
+    //  - `github` (`com.labteto.dshmobile`): what GitHub Releases ship. Everything, including the
+    //    in-app updater and the built-in harness runtime (proot plus a downloaded Debian and Node
+    //    bundle, run on the phone).
+    //  - `play` (`com.zyphite.dshmobile`): the Google Play build. Play's Device and Network Abuse
+    //    policy forbids an app from updating itself by any route but Google Play, and from
+    //    downloading executable code (dex, JAR, .so) from anywhere but Google Play, so this one
+    //    has neither of those two features. It still connects to a harness on a computer (LAN,
+    //    relay) and to one run through Termux.
     //
     // The split is by source set, not by flag: the code of both features lives in src/github and is
     // not compiled into `play` at all (src/play holds the small stand-ins `main` calls through, in the
@@ -63,6 +65,7 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            applicationId = "com.zyphite.dshmobile"
             buildConfigField("String", "DISTRIBUTION", "\"play\"")
         }
     }

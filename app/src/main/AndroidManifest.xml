@@ -107,7 +107,7 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.DshMobile"
-        tools:targetApi="35">
+        tools:targetApi="36">
 
         <!--
             `configChanges` handles the locale itself rather than being torn down for it.

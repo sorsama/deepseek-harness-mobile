@@ -5,6 +5,24 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-27
+
+### Changed
+
+- **Google Play distribution packaging and Android 16 target.** The `play` flavor now uses the
+  separate package ID `com.zyphite.dshmobile` so Google Play and GitHub (`com.labteto.dshmobile`)
+  builds install side by side with independent storage and updates. Raised `compileSdk` and
+  `targetSdk` to 36 (Android 16) to meet Google Play requirements, and added distinct adaptive
+  launcher icons for the `play` and `github` flavors.
+
+### Fixed
+
+- **Tapping the composer with no open session now starts one and focuses the keyboard.** Previously
+  the composer stayed inert when no session was open. Tapping it (or the empty-state prompt) now
+  creates/reuses a session, surfaces any session-creation error, and brings up focus once the input
+  enables. Also tightened Android hardware-keyboard detection (`KEYBOARD_QWERTY` / `KEYBOARD_12KEY`)
+  so the software keyboard reliably opens when no physical keyboard is attached.
+
 ## [0.27.0] - 2026-12-25
 
 ### Added

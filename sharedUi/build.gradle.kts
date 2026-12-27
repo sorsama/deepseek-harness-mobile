@@ -118,7 +118,7 @@ kotlin {
 if (!iosOnly) {
     extensions.configure<com.android.build.gradle.LibraryExtension>("android") {
         namespace = "com.labteto.dshmobile.shared"
-        compileSdk = 35
+        compileSdk = 36
         defaultConfig {
             minSdk = 26
         }

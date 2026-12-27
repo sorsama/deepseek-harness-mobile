@@ -17,6 +17,12 @@ class HarnessAlpha2ConformanceTest {
     @Before fun boot() {
         Assume.assumeTrue(System.getenv("DSH_LEGACY_CONFORMANCE") != "true")
         Assume.assumeTrue(HarnessProcess.available())
+        val wdSource = HarnessProcess.checkout()?.let { File(it, "packages/session/working-directory/src/index.ts") }
+        // Harness 0.3 removed the model-callable `working_directory` tool (`working-directory/change` is deprecated).
+        Assume.assumeFalse(
+            "working_directory tool removed in Harness 0.3+",
+            wdSource?.isFile == true && wdSource.readText().contains("No writer records this event"),
+        )
         model = MockModel.start(listOf("tool_call_success", "success"), toolName = "working_directory", toolArguments = """{"cd":"child"}""")
         harness = HarnessProcess.start(model)
         File(harness.workspacePath, "child").mkdirs()

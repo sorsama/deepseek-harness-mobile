@@ -42,12 +42,15 @@ The Play build also has the optional tip jar (Play Billing), which the GitHub bu
    Start this early, since it is the slowest step. (Organization accounts do not have this rule.
    Check the Play Console for the current numbers, since Google changes them.)
 3. **Create the app.** Play Console, Create app. Name: DSH Mobile. Default language, "App", "Free".
-   The package name is fixed by the first upload: `com.labteto.dshmobile`.
+   The package name is fixed by the first upload: `com.zyphite.dshmobile` (separate from the GitHub
+   build's `com.labteto.dshmobile`, so existing GitHub installs keep updating uninterrupted).
 4. **Play App Signing.** Let Google generate and hold the app signing key (the default for new
-   apps). Play re-signs what you upload with it. This key is separate from the GitHub release key,
-   so a GitHub install and a Play install cannot update each other. A user who wants to switch must
-   uninstall first and keep their pairing data elsewhere (they will have to pair again). Say so in
-   the Play description or the README so nobody is surprised.
+   apps). Play re-signs what you upload with it. Because the Play build uses a different package
+   name (`com.zyphite.dshmobile`) and signing key from the GitHub release (`com.labteto.dshmobile`),
+   a GitHub install and a Play install cannot update each other — they install side-by-side with
+   separate local storage, so a user who switches has to pair again in the Play app (and can
+   uninstall the GitHub copy afterward). Say so in the Play description or the README so nobody is
+   surprised.
 5. **Create an upload key.** This is the key `play.yml` signs the bundle with. It is not the app
    signing key, and Google can reset it if you lose it. Make a new one, not the GitHub release key:
 
@@ -172,11 +175,11 @@ Answer these in App content. They must match the manifest (`app/src/main/Android
   and in App content.
 - **Target audience, content rating, ads.** 18+ developer tool, no ads, no user-generated content
   shared with other users.
-- **Target API level.** The app has `targetSdk = 35` (Android 15). Play raises the minimum target
-  API each year, and for the update window after 31 August 2026 it may require 36. Check Play
-  Console, Release, Policy and programs (App bundle explorer shows the warning) before you submit.
-  Raising the target needs a pass over behavior changes, so do it as its own change and test it on
-  an emulator, not in the middle of a release.
+- **Target API level.** The app targets `targetSdk = 36` (Android 16) to meet Google Play's
+  August 2026 requirement for new apps and updates. `gradle.properties` suppresses AGP 8.7.3's
+  unsupported-compileSdk warning until AGP itself is upgraded. Re-test on an Android 16 emulator or
+  device (edge-to-edge, notifications, keep-connected foreground service, back gesture, and camera
+  / microphone prompts) before submitting.
 
 ## When something goes wrong
 
