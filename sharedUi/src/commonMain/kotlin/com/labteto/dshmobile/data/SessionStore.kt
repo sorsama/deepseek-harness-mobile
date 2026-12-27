@@ -809,6 +809,8 @@ class SessionStore(
     // ------------------------------------------------------------------ internal state (guarded by `lock`)
     private val sessionRows = LinkedHashMap<String, SessionRow>()
     private val runningBySession = HashMap<String, Boolean>()
+    private var runningRevision = 0L
+    private val runningRevisionBySession = HashMap<String, Long>()
     private val titleBySession = HashMap<String, String>()
 
     /**
@@ -1042,7 +1044,11 @@ class SessionStore(
         // Preset watermarks are log positions as this host reported them. A harness restored from
         // an older snapshot can hand back the same session ids at lower positions, so the new
         // stream's baseline and the list read that follows start them over.
-        synchronized(lock) { presetBySession.clear() }
+        synchronized(lock) {
+            presetBySession.clear()
+            runningBySession.clear()
+            runningRevisionBySession.clear()
+        }
         controlJob = scope.launch {
             runCatching {
                 mux.openStream("session/control").collect { item ->
@@ -1661,6 +1667,7 @@ class SessionStore(
             sessionRows.remove(sessionId)
             pendingKinds.remove(sessionId)
             runningBySession.remove(sessionId)
+            runningRevisionBySession.remove(sessionId)
             engagedSessions.remove(sessionId)
             presetBySession.remove(sessionId)
             questionEvents.discard(sessionId)
@@ -1668,12 +1675,24 @@ class SessionStore(
         }
     }
 
+    private fun applyRunningLocked(sessionId: String, running: Boolean): Boolean {
+        val prev = runningBySession.put(sessionId, running)
+        runningRevisionBySession[sessionId] = ++runningRevision
+        var rowChanged = false
+        sessionRows[sessionId]?.let {
+            if (it.running != running) {
+                sessionRows[sessionId] = it.copy(running = running)
+                rowChanged = true
+            }
+        }
+        // A session that is running has been prompted, whether or not the prompt was ours.
+        if (running && markEngagedLocked(sessionId)) rowChanged = true
+        return prev != running || rowChanged
+    }
+
     private fun setRunning(sessionId: String, running: Boolean) {
         synchronized(lock) {
-            runningBySession[sessionId] = running
-            sessionRows[sessionId]?.let { if (it.running != running) sessionRows[sessionId] = it.copy(running = running) }
-            // A session that is running has been prompted, whether or not the prompt was ours.
-            if (running) markEngagedLocked(sessionId)
+            applyRunningLocked(sessionId, running)
             if (sessionId == currentId) rebuildCurrentLocked()
             // A child's own status is what says whether it is running; the catalog only lists it.
             else publishCatalogSubagentsLocked()
@@ -1965,10 +1984,12 @@ class SessionStore(
      */
     suspend fun refreshSessions(quiet: Boolean = false): SessionListRefresh {
         val api = apiOrNull() ?: return SessionListRefresh.Failed()
+        val startedAtRevision = synchronized(lock) { runningRevision }
         return when (val r = api.sessionList(null)) {
             is RpcResult.Ok -> {
                 clearConnectionError()
                 synchronized(lock) {
+                    val prevCurrentRunning = currentId?.let { runningBySession[it] }
                     sessionRows.clear()
                     for (item in r.value.items) {
                         // A sequenced list row is the host's current title, so a rename made on
@@ -1978,11 +1999,17 @@ class SessionStore(
                             listed = extractTitle(item.projections),
                             listedIsCurrent = item.projections?.kind != "cached",
                         )?.also { titleBySession[item.sessionId] = it }
-                        runningBySession.getOrPut(item.sessionId) { item.running }
+                        val liveRev = runningRevisionBySession[item.sessionId] ?: 0L
+                        val running = if (liveRev > startedAtRevision) {
+                            runningBySession[item.sessionId] ?: item.running
+                        } else {
+                            runningBySession[item.sessionId] = item.running
+                            item.running
+                        }
                         sessionRows[item.sessionId] = SessionRow(
                             sessionId = item.sessionId,
                             title = title,
-                            running = runningBySession[item.sessionId] ?: item.running,
+                            running = running,
                             blank = effectiveBlank(item.blank, item.sessionId in engagedSessions),
                             parentSessionId = item.parentSessionId,
                             origin = item.origin,
@@ -2000,6 +2027,16 @@ class SessionStore(
                     }
                     // A session the host no longer lists has nothing left to remember.
                     engagedSessions.retainAll(sessionRows.keys)
+                    runningBySession.keys.retainAll { id ->
+                        id in sessionRows || (runningRevisionBySession[id] ?: 0L) > startedAtRevision
+                    }
+                    runningRevisionBySession.keys.retainAll(runningBySession.keys)
+                    val sid = currentId
+                    if (sid != null && runningBySession[sid] != prevCurrentRunning && _currentConversation.value != null) {
+                        rebuildCurrentLocked()
+                    } else {
+                        publishCatalogSubagentsLocked()
+                    }
                     emitSessionsLocked()
                 }
                 SessionListRefresh.Done
@@ -2268,6 +2305,11 @@ class SessionStore(
     private fun applyFollowSnapshot(sessionId: String, frame: SessionFollowFrame.Snapshot) {
         clearConnectionError()
         val envelopes = expandRecords(frame.records)
+        val snapshotRunning = snapshotRunningState(
+            envelopes = envelopes,
+            hasMore = frame.hasMore,
+            activeAttemptStartedAfterSeq = frame.assistantStream?.activeAttempt?.startedAfterSeq,
+        )
         val page = trimToUserPrompt(historyTail(envelopes))
         // `overDelivered` drives hasMore: the window held more than we are showing, so there is
         // more history to fetch either by trimming or by the tail window's own bound.
@@ -2288,7 +2330,11 @@ class SessionStore(
             // host that predates the feature sends no baseline, and the preview simply waits for
             // the settlement.
             liveAssistant.seed(frame.assistantStream)
+            // Reconcile cached running state with the snapshot so a missed `api-session/status`
+            // while away cannot leave the sidebar row or stop button stuck on "Streaming".
+            val runningChanged = snapshotRunning != null && applyRunningLocked(sessionId, snapshotRunning)
             rebuildCurrentLocked()
+            if (runningChanged) emitSessionsLocked()
         }
     }
 
@@ -3700,5 +3746,31 @@ class SessionStore(
          * is opened and closed repeatedly from asking the host each time.
          */
         const val SESSION_SYNC_MIN_INTERVAL_MS = 4_000L
+    }
+}
+
+/**
+ * Infer whether a session is running from a `session/follow` opening snapshot, or `null` when a
+ * truncated tail window (`hasMore = true`) contains neither `turn/start` nor `turn/end` and no
+ * active assistant stream.
+ */
+internal fun snapshotRunningState(
+    envelopes: List<SessionEventEnvelope>,
+    hasMore: Boolean,
+    activeAttemptStartedAfterSeq: Int?,
+): Boolean? {
+    val lastBoundary = envelopes
+        .asSequence()
+        .filter { it.type == "turn/start" || it.type == "turn/end" }
+        .maxByOrNull { it.seq }
+    if (activeAttemptStartedAfterSeq != null &&
+        (lastBoundary == null || lastBoundary.type != "turn/end" || lastBoundary.seq <= activeAttemptStartedAfterSeq.toLong())
+    ) {
+        return true
+    }
+    return when (lastBoundary?.type) {
+        "turn/start" -> true
+        "turn/end" -> false
+        else -> if (!hasMore) false else null
     }
 }
