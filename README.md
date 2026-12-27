@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
+  <a href="https://dshm.zyphite.com/en/beta"><img alt="Google Play closed beta" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://github.com/sponsors/sorsama"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
@@ -159,6 +160,12 @@ iOS version and what you saw.
 
 Download the APK from the [latest release](https://github.com/sorsama/deepseek-harness-mobile/releases/latest)
 and install it. You need Android 8.0 or newer.
+
+Or join the **Google Play closed beta** for automatic updates (separate package ID, no built-in on-phone harness):
+
+<p>
+  <a href="https://dshm.zyphite.com/en/beta"><img alt="Join the Google Play closed beta" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
+</p>
 
 ### 2. Make the harness reachable
 

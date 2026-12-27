@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
+  <a href="https://dshm.zyphite.com/es/beta"><img alt="Beta cerrada en Google Play" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
@@ -141,6 +142,12 @@ La guía completa, con soluciones ordenadas por los mensajes que muestra la apli
 
 Descarga el APK desde la [última versión](https://github.com/sorsama/deepseek-harness-mobile/releases/latest)
 e instálalo. Necesitas Android 8.0 o posterior.
+
+O únete a la **beta cerrada de Google Play** para recibir actualizaciones automáticas (ID de paquete independiente, sin el harness integrado en el teléfono):
+
+<p>
+  <a href="https://dshm.zyphite.com/es/beta"><img alt="Unirse a la beta cerrada de Google Play" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
+</p>
 
 ### 2. Haz que el harness sea accesible
 

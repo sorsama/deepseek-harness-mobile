@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://dshm.zyphite.com"><img alt="Website" src="https://img.shields.io/badge/website-dshm.zyphite.com-4176E6?style=flat-square"></a>
+  <a href="https://dshm.zyphite.com/th/beta"><img alt="Google Play Closed Beta" src="https://img.shields.io/badge/Google%20Play-closed%20beta-01875F?style=flat-square&logo=googleplay&logoColor=white"></a>
   <a href="https://discord.gg/KNQSuDfhYv"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sorsama/deepseek-harness-mobile?style=flat-square"></a>
   <a href="https://github.com/sorsama/deepseek-harness-mobile/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sorsama/deepseek-harness-mobile/ci.yml?branch=main&style=flat-square"></a>
@@ -125,6 +126,12 @@ Wi-Fi หรือจากที่ไหนก็ได้ผ่านรี�
 
 ดาวน์โหลด APK จาก [รุ่นล่าสุด](https://github.com/sorsama/deepseek-harness-mobile/releases/latest)
 แล้วติดตั้ง ต้องใช้ Android 8.0 ขึ้นไป
+
+หรือเข้าร่วม **Google Play Closed Beta** เพื่อรับอัปเดตอัตโนมัติ (แยกแพ็กเกจ ไม่มี harness ในตัวบนมือถือ):
+
+<p>
+  <a href="https://dshm.zyphite.com/th/beta"><img alt="สมัคร Google Play Closed Beta" src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta-01875F?style=for-the-badge&logo=googleplay&logoColor=white"></a>
+</p>
 
 ### 2. ทำให้แอปเข้าถึง harness ได้
 
