@@ -5,6 +5,16 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+
+- **Returning to a completed session no longer gets stuck on "Streaming" with the Stop button.**
+  When a running session finished while another session was open and the `api-session/status`
+  notification was missed, switching back kept the stale cached running flag above both the
+  opening snapshot and subsequent `session/list` refreshes. `SessionStore` now reconciles cached
+  running state from the opening `session/follow` snapshot's turn boundaries and active assistant
+  stream, refreshes stale flags from `session/list` without clobbering newer in-flight live pushes,
+  and clears cached running state on reconnect.
+
 ## [0.27.1] - 2026-12-27
 
 ### Changed
