@@ -40,6 +40,7 @@ fun EmptyHero(
     chips: List<String> = emptyList(),
     onChipClick: (String) -> Unit = {},
     showPreview: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = DsTheme.colors
     val haptics = rememberDsHaptics()
@@ -81,6 +82,9 @@ fun EmptyHero(
                     .background(colors.accentTertiary)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
+        }
+        if (action != null) {
+            Box(Modifier.padding(top = 4.dp)) { action() }
         }
         if (chips.isNotEmpty()) {
             FlowRow(

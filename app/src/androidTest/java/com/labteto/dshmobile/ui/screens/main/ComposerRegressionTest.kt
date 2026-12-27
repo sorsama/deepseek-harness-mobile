@@ -101,6 +101,48 @@ class ComposerRegressionTest {
         assertTrue(picker.parseResult(Activity.RESULT_CANCELED, null).isEmpty())
     }
 
+    @Test fun disabledComposerTapInvokesStartSessionAndShowsOverridePlaceholder() {
+        var taps = 0
+        var enabled by mutableStateOf(false)
+        val prompt = "Tap to start a new session"
+        compose.setContent {
+            DshTheme {
+                Composer(
+                    draft = "",
+                    onDraftChange = {},
+                    attachments = emptyList(),
+                    onRemoveAttachment = {},
+                    onRetryAttachment = {},
+                    permissions = null,
+                    pendingPermission = null,
+                    onPermissionPick = {},
+                    contextBreakdown = null,
+                    contextPressure = null,
+                    running = false,
+                    enabled = enabled,
+                    onOpenSheet = {},
+                    onStop = {},
+                    onSend = {},
+                    placeholderOverride = if (!enabled) prompt else null,
+                    onDisabledTap = if (!enabled) {
+                        {
+                            taps++
+                            enabled = true
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+        compose.onNodeWithText(prompt).assertIsDisplayed()
+        compose.onNodeWithText(prompt).performClick()
+        compose.runOnIdle {
+            assertEquals(1, taps)
+            assertTrue(enabled)
+        }
+    }
+
     @Test fun corruptImagesFailAndValidPngHasBoundedThumbnail() {
         assertNull(decodePick(byteArrayOf(1, 2, 3)).preview)
         val bitmap = Bitmap.createBitmap(1000, 500, Bitmap.Config.ARGB_8888)

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -40,7 +41,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.labteto.dshmobile.connection.ConnectionPhase
 import com.labteto.dshmobile.shared.resources.Res
+import com.labteto.dshmobile.shared.resources.chat_composer_no_session_hint
 import com.labteto.dshmobile.shared.resources.subagents_readonly
 import com.labteto.dshmobile.ui.LocalSessionStore
 import com.labteto.dshmobile.ui.adaptive.TabletopSplit
@@ -153,6 +156,25 @@ fun ChatContent(
 
     val conversation by store.currentConversation.collectAsStateWithLifecycle()
     val currentSessionId by store.currentSessionId.collectAsStateWithLifecycle()
+    val connection by store.connectionState.collectAsStateWithLifecycle()
+    var creatingSession by remember { mutableStateOf(false) }
+    val canStartSession = currentSessionId == null && connection.phase == ConnectionPhase.CONNECTED
+    val startSession: (() -> Unit)? = if (canStartSession) {
+        {
+            if (!creatingSession) {
+                creatingSession = true
+                scope.launch {
+                    try {
+                        if (store.createSession()) actions.focusComposer()
+                    } finally {
+                        creatingSession = false
+                    }
+                }
+            }
+        }
+    } else {
+        null
+    }
     // Null for an ordinary session, non-null while a subagent child is open. A child is the
     // harness's to drive, not the reader's: which controls still mean anything depends on it.
     val currentSubagent by store.currentSubagent.collectAsStateWithLifecycle()
@@ -297,6 +319,9 @@ fun ChatContent(
                             } else {
                                 null
                             },
+                            hasSession = currentSessionId != null,
+                            startingSession = creatingSession,
+                            onStartSession = startSession,
                         )
                         else -> otherTab(current, gutter)
                     }
@@ -437,6 +462,12 @@ fun ChatContent(
                         // Only an ordinary session and a continuable child can be prompted; every
                         // other child refuses, and the notice above the composer says so.
                         enabled = currentSessionId != null && (currentSubagent?.continuable != false),
+                        placeholderOverride = if (currentSessionId == null && canStartSession) {
+                            stringResource(Res.string.chat_composer_no_session_hint)
+                        } else {
+                            null
+                        },
+                        onDisabledTap = startSession,
                         // A send in flight holds the buttons but not the text field, so the keyboard
                         // stays up between messages.
                         submitting = composer.submitting,

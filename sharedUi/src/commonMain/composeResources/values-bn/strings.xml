@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">পূর্ণ স্ক্রিন সম্পাদক খুলুন</string>
     <string name="chat_composer_fullscreen_title">বার্তা</string>
     <string name="chat_composer_hint">এজেন্টকে বার্তা পাঠান…</string>
+    <string name="chat_composer_no_session_hint">নতুন সেশন শুরু করতে ট্যাপ করুন</string>
     <string name="chat_composer_mode_queue_hint">বর্তমান টার্ন শেষ হলে চলবে</string>
     <string name="chat_composer_mode_steer_hint">চলমান টার্ন মাঝপথে থামিয়ে দেয়</string>
     <string name="chat_composer_remove_file">ফাইল সরান</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">বার্তা কপি করুন</string>
     <string name="chat_details_title">বিবরণ</string>
     <string name="chat_empty_hint">নতুন টার্ন শুরু করতে একটি বার্তা পাঠান।</string>
+    <string name="chat_empty_no_session_hint">বার্তা পাঠাতে একটি নতুন সেশন শুরু করুন।</string>
     <string name="chat_empty_title">আপনার harness নিয়ে কাজ শুরু করুন</string>
     <string name="chat_error_turn">টার্ন শেষ করা যায়নি</string>
     <string name="chat_feedback_down">সহায়ক নয়</string>

@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">فتح المحرر بملء الشاشة</string>
     <string name="chat_composer_fullscreen_title">رسالة</string>
     <string name="chat_composer_hint">أرسل رسالة إلى الوكيل…</string>
+    <string name="chat_composer_no_session_hint">اضغط لبدء جلسة جديدة</string>
     <string name="chat_composer_mode_queue_hint">يُنفَّذ بعد انتهاء الجولة الحالية</string>
     <string name="chat_composer_mode_steer_hint">يقاطع الجولة الجارية</string>
     <string name="chat_composer_remove_file">إزالة الملف</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">نسخ الرسالة</string>
     <string name="chat_details_title">التفاصيل</string>
     <string name="chat_empty_hint">أرسل رسالة لبدء جولة جديدة.</string>
+    <string name="chat_empty_no_session_hint">ابدأ جلسة جديدة لإرسال رسالة.</string>
     <string name="chat_empty_title">ابدأ العمل مع harness الخاص بك</string>
     <string name="chat_error_turn">فشلت الجولة</string>
     <string name="chat_feedback_down">غير مفيد</string>

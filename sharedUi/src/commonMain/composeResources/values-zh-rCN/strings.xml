@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">打开全屏编辑器</string>
     <string name="chat_composer_fullscreen_title">消息</string>
     <string name="chat_composer_hint">给智能体发消息…</string>
+    <string name="chat_composer_no_session_hint">点击以新建会话</string>
     <string name="chat_composer_mode_queue_hint">在当前回合结束后执行</string>
     <string name="chat_composer_mode_steer_hint">打断正在进行的回合</string>
     <string name="chat_composer_remove_file">移除文件</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">复制消息</string>
     <string name="chat_details_title">详情</string>
     <string name="chat_empty_hint">发送一条消息即可开始新回合。</string>
+    <string name="chat_empty_no_session_hint">新建会话即可开始发送消息。</string>
     <string name="chat_empty_title">开始使用你的 harness</string>
     <string name="chat_error_turn">回合失败</string>
     <string name="chat_feedback_down">没帮助</string>

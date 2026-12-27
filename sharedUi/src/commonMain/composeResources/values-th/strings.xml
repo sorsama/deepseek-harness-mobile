@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">เปิดตัวแก้ไขแบบเต็มหน้าจอ</string>
     <string name="chat_composer_fullscreen_title">ข้อความ</string>
     <string name="chat_composer_hint">ส่งข้อความถึงเอเจนต์…</string>
+    <string name="chat_composer_no_session_hint">แตะเพื่อเริ่มเซสชันใหม่</string>
     <string name="chat_composer_mode_queue_hint">ทำหลังเทิร์นนี้จบ</string>
     <string name="chat_composer_mode_steer_hint">แทรกเข้าไปในเทิร์นที่กำลังทำงาน</string>
     <string name="chat_composer_remove_file">นำไฟล์ออก</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">คัดลอกข้อความ</string>
     <string name="chat_details_title">รายละเอียด</string>
     <string name="chat_empty_hint">ส่งข้อความเพื่อเริ่มเทิร์นใหม่</string>
+    <string name="chat_empty_no_session_hint">เริ่มเซสชันใหม่เพื่อส่งข้อความ</string>
     <string name="chat_empty_title">เริ่มทำงานกับ harness ของคุณ</string>
     <string name="chat_error_turn">เทิร์นล้มเหลว</string>
     <string name="chat_feedback_down">ไม่มีประโยชน์</string>

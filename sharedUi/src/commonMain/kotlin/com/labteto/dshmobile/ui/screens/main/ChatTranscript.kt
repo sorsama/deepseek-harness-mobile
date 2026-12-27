@@ -65,7 +65,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import com.labteto.dshmobile.shared.resources.Res
 import com.labteto.dshmobile.shared.resources.chat_empty_hint
+import com.labteto.dshmobile.shared.resources.chat_empty_no_session_hint
 import com.labteto.dshmobile.shared.resources.chat_empty_title
+import com.labteto.dshmobile.shared.resources.chatlist_new_session
 import com.labteto.dshmobile.shared.resources.chat_jump_latest
 import com.labteto.dshmobile.shared.resources.chat_jump_latest_new
 import com.labteto.dshmobile.shared.resources.chat_load_older
@@ -176,6 +178,12 @@ fun ChatTranscript(
     onJumpConsumed: () -> Unit = {},
     /** Fills the composer with a starter prompt from the empty state; null offers none. */
     onSuggestion: ((String) -> Unit)? = null,
+    /** False while no session is open: shows a prompt to start one instead of "Send a message". */
+    hasSession: Boolean = true,
+    /** True while creating a new session from the empty hero. */
+    startingSession: Boolean = false,
+    /** Creates and opens a new session from the empty hero when [hasSession] is false. */
+    onStartSession: (() -> Unit)? = null,
     /** Bumped each time the reader sends: their own message is always worth landing on. */
     sentTick: Int = 0,
     /** Whether to follow the tail as a reply is written; off leaves new rows below the viewport. */
@@ -455,9 +463,24 @@ fun ChatTranscript(
                 )
                 EmptyHero(
                     headline = stringResource(Res.string.chat_empty_title),
-                    subtitle = stringResource(Res.string.chat_empty_hint),
-                    chips = if (onSuggestion != null) suggestions else emptyList(),
+                    subtitle = stringResource(
+                        if (hasSession) Res.string.chat_empty_hint else Res.string.chat_empty_no_session_hint,
+                    ),
+                    chips = if (hasSession && onSuggestion != null) suggestions else emptyList(),
                     onChipClick = { onSuggestion?.invoke(it) },
+                    action = if (!hasSession && onStartSession != null) {
+                        {
+                            DsButton(
+                                text = stringResource(Res.string.chatlist_new_session),
+                                onClick = onStartSession,
+                                variant = DsButtonVariant.Info,
+                                icon = DsIcons.Add,
+                                enabled = !startingSession,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         } else {

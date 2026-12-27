@@ -217,6 +217,13 @@ fun Composer(
      * whatever this says.
      */
     dictation: ComposerVoiceSource? = null,
+    /** Replaces the default placeholder when set (for example, prompting to start a new session). */
+    placeholderOverride: String? = null,
+    /**
+     * Called when the text area is tapped while [enabled] is false (for example, when no session is
+     * open yet so a tap creates one and opens the keyboard). Null leaves the disabled field inert.
+     */
+    onDisabledTap: (() -> Unit)? = null,
 ) {
     var editor by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(draft, androidx.compose.ui.text.TextRange(cursor))) }
     androidx.compose.runtime.LaunchedEffect(draft, cursor) {
@@ -277,8 +284,13 @@ fun Composer(
     // Text put back from the transcript is there to be edited, so the field takes focus and the
     // keyboard comes up with it rather than waiting for a tap on the field. Both, because a field
     // that kept focus after the keyboard was dismissed ignores a focus request and stays closed.
-    androidx.compose.runtime.LaunchedEffect(focusTick) {
-        if (focusTick > 0 && enabled) {
+    // Keyed on `enabled` too so a focus requested right as a newly created session enables the
+    // field still runs once the field becomes focusable.
+    var handledFocusTick by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(focusTick, enabled) {
+        if (focusTick > handledFocusTick && enabled) {
+            handledFocusTick = focusTick
+            androidx.compose.runtime.withFrameNanos { }
             runCatching { fieldFocus.requestFocus() }
             if (!hardwareKeyboard) keyboard?.show()
         }
@@ -440,6 +452,7 @@ fun Composer(
                         }
                     }
                 }
+                Box(Modifier.fillMaxWidth()) {
                 TextField(
                     value = editor,
                     onValueChange = applyEdit,
@@ -458,7 +471,14 @@ fun Composer(
                         .fillMaxWidth()
                         .onSizeChanged { fieldWidthPx = it.width }
                         .focusRequester(fieldFocus)
-                        .onFocusChanged { fieldFocused = it.isFocused }
+                        .onFocusChanged { state ->
+                            val gained = state.isFocused && !fieldFocused
+                            fieldFocused = state.isFocused
+                            // Some OEM ROMs (such as Vivo/iQOO OriginOS) can grant Compose focus
+                            // without raising the IME automatically; ask the controller directly
+                            // when focus is newly gained on a touch device.
+                            if (gained && enabled && !hardwareKeyboard) keyboard?.show()
+                        }
                         .onPreviewKeyEvent { event ->
                             // Paste: a copied image or file goes to the attachment tray, anything with
                             // text in it is left to the field's own paste.
@@ -491,11 +511,11 @@ fun Composer(
                             // Mid-turn the composer's message steers the running turn, and the
                             // placeholder says so instead of offering the same "Message the agent"
                             // as an idle session. Both are the same field and the same button.
-                            stringResource(
+                            placeholderOverride ?: stringResource(
                                 if (running) Res.string.ink_chat_steer_hint else Res.string.chat_composer_hint,
                             ),
                             style = DsType.std14,
-                            color = colors.labelTertiary,
+                            color = if (enabled) colors.labelTertiary else colors.labelTertiary.copy(alpha = 0.72f),
                         )
                     },
                     minLines = 1,
@@ -535,8 +555,25 @@ fun Composer(
                         cursorColor = colors.accent,
                         focusedTextColor = colors.labelPrimary,
                         unfocusedTextColor = colors.labelPrimary,
+                        disabledTextColor = colors.labelTertiary,
+                        disabledPlaceholderColor = colors.labelTertiary.copy(alpha = 0.72f),
                     ),
                 )
+                if (!enabled && onDisabledTap != null) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    haptics.tap()
+                                    onDisabledTap()
+                                },
+                            ),
+                    )
+                }
+                }
 
                 if (preparing) Text(stringResource(Res.string.photos_preparing), style = DsType.caption11)
                 }
@@ -644,6 +681,7 @@ fun Composer(
                         background = sendFill,
                         tint = sendTint,
                         enabled = canSend,
+                        dimWhenDisabled = false,
                         modifier = Modifier.graphicsLayer { scaleX = sendScale; scaleY = sendScale },
                         onClick = { submitDraft { currentOnSend?.invoke(it) } },
                         onLongClick = sendWith?.let { { sendMenuOpen = true } },
@@ -856,6 +894,7 @@ private fun FullScreenComposer(
                 background = if (canSend) colors.buttonInfoFill else colors.buttonPrimaryDimmed,
                 tint = if (canSend) colors.onAccent else colors.labelTertiary,
                 enabled = canSend,
+                dimWhenDisabled = false,
                 onClick = onSend,
             )
         }
@@ -954,6 +993,7 @@ private fun PermissionChip(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(40.dp)
+                    .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
                     .clip(CircleShape)
                     .background(colors.bgLayer3)
                     .clickable(interactionSource = chipInteraction, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled) {
@@ -980,6 +1020,7 @@ private fun PermissionChip(
                     // unasked.
                     .minimumInteractiveComponentSize()
                     .heightIn(min = DsSizes.chip)
+                    .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
                     .clip(DsShapes.pillFull)
                     .background(colors.bgLayer3)
                     .border(1.dp, colors.borderL2, DsShapes.pillFull)
@@ -1407,6 +1448,8 @@ private fun CircleAction(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Dim the circle while [enabled] is false so inert controls do not read as broken taps. */
+    dimWhenDisabled: Boolean = true,
     /** A hold, for the one button with a second thing to offer; null keeps the plain tap. */
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
@@ -1459,6 +1502,7 @@ private fun CircleAction(
         Box(
             Modifier
                 .pressScale(interaction, 0.9f)
+                .graphicsLayer { alpha = if (enabled || !dimWhenDisabled) 1f else 0.42f }
                 .size(size.dp)
                 .clip(CircleShape)
                 .background(background),

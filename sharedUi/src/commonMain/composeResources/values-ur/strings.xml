@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">مکمل اسکرین ایڈیٹر کھولیں</string>
     <string name="chat_composer_fullscreen_title">پیغام</string>
     <string name="chat_composer_hint">ایجنٹ کو پیغام بھیجیں…</string>
+    <string name="chat_composer_no_session_hint">نیا سیشن شروع کرنے کے لیے ٹیپ کریں</string>
     <string name="chat_composer_mode_queue_hint">موجودہ ٹرن ختم ہونے پر چلے گا</string>
     <string name="chat_composer_mode_steer_hint">جاری ٹرن میں مداخلت کرتا ہے</string>
     <string name="chat_composer_remove_file">فائل ہٹائیں</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">پیغام کاپی کریں</string>
     <string name="chat_details_title">تفصیلات</string>
     <string name="chat_empty_hint">نیا ٹرن شروع کرنے کے لیے پیغام بھیجیں۔</string>
+    <string name="chat_empty_no_session_hint">پیغام بھیجنے کے لیے نیا سیشن شروع کریں۔</string>
     <string name="chat_empty_title">اپنے harness کے ساتھ کام شروع کریں</string>
     <string name="chat_error_turn">ٹرن ناکام ہو گیا</string>
     <string name="chat_feedback_down">غیر مفید</string>

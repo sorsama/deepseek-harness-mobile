@@ -2397,7 +2397,7 @@ class SessionStore(
         }
     }
 
-    suspend fun createSession(cwd: String? = null, workspaceId: String? = null) {
+    suspend fun createSession(cwd: String? = null, workspaceId: String? = null): Boolean {
         // Reuse the workspace's existing blank session instead of leaving another empty one behind
         // — the harness's own New Session does this, and it is why its list stays clean.
         if (workspaceId != null) {
@@ -2409,16 +2409,20 @@ class SessionStore(
             }
             if (reusable != null) {
                 openSession(reusable)
-                return
+                return true
             }
         }
-        val api = apiOrNull() ?: return
-        when (val r = api.sessionCreate(SessionCreateRequest(workspaceId = workspaceId, cwd = cwd))) {
+        val api = apiOrNull() ?: return false
+        return when (val r = api.sessionCreate(SessionCreateRequest(workspaceId = workspaceId, cwd = cwd))) {
             is RpcResult.Ok -> {
                 refreshSessions()
                 openSession(r.value.sessionId)
+                true
             }
-            is RpcResult.Err -> setConnectionError(r.error.message)
+            is RpcResult.Err -> {
+                setConnectionError(r.error.message)
+                false
+            }
         }
     }
 
@@ -3170,8 +3174,7 @@ class SessionStore(
                 return false
             }
         }
-        createSession(workspaceId = workspaceId)
-        return true
+        return createSession(workspaceId = workspaceId)
     }
 
     suspend fun renameWorkspace(id: String, title: String) {

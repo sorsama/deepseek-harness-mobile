@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">Ouvrir l’éditeur en plein écran</string>
     <string name="chat_composer_fullscreen_title">Message</string>
     <string name="chat_composer_hint">Écrivez à l’agent…</string>
+    <string name="chat_composer_no_session_hint">Appuyez pour démarrer une nouvelle session</string>
     <string name="chat_composer_mode_queue_hint">S’exécute à la fin du tour en cours</string>
     <string name="chat_composer_mode_steer_hint">Interrompt le tour en cours</string>
     <string name="chat_composer_remove_file">Retirer le fichier</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">Copier le message</string>
     <string name="chat_details_title">Détails</string>
     <string name="chat_empty_hint">Envoyez un message pour démarrer un nouveau tour.</string>
+    <string name="chat_empty_no_session_hint">Démarrez une nouvelle session pour envoyer un message.</string>
     <string name="chat_empty_title">Commencez à travailler avec votre harness</string>
     <string name="chat_error_turn">Le tour a échoué</string>
     <string name="chat_feedback_down">Pas utile</string>

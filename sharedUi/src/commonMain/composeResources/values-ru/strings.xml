@@ -31,6 +31,7 @@
     <string name="chat_composer_expand">Открыть полноэкранный редактор</string>
     <string name="chat_composer_fullscreen_title">Сообщение</string>
     <string name="chat_composer_hint">Напишите агенту…</string>
+    <string name="chat_composer_no_session_hint">Нажмите, чтобы начать новый сеанс</string>
     <string name="chat_composer_mode_queue_hint">Выполнится после завершения текущего хода</string>
     <string name="chat_composer_mode_steer_hint">Прерывает текущий ход</string>
     <string name="chat_composer_remove_file">Убрать файл</string>
@@ -46,6 +47,7 @@
     <string name="chat_copy_message">Скопировать сообщение</string>
     <string name="chat_details_title">Сведения</string>
     <string name="chat_empty_hint">Отправьте сообщение, чтобы начать новый ход.</string>
+    <string name="chat_empty_no_session_hint">Начните новый сеанс, чтобы отправить сообщение.</string>
     <string name="chat_empty_title">Начните работу со своим harness</string>
     <string name="chat_error_turn">Ход завершился ошибкой</string>
     <string name="chat_feedback_down">Бесполезно</string>
