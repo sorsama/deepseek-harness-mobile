@@ -131,6 +131,7 @@ internal fun MarkdownPageView(
                 zoomable = full,
                 webImages = showWebImages,
                 backgroundColor = colors.bgLayer1.toArgb(),
+                resolvedDocumentPath = tab.stat?.absolutePath,
                 onLink = { url ->
                     when (val link = classifyPreviewLink(url, documentUrlPath)) {
                         is PreviewLink.Workspace -> if (isFolderReference(link.path)) openFolder(link.path) else openFile(link.path)

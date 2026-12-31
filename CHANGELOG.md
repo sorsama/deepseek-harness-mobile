@@ -5,6 +5,10 @@ All notable changes to DSH Mobile are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore workspace file listing and previews on DeepSeek Harness 0.4.0 while keeping compatibility with older hosts.
+
 ## [0.27.1] - 2026-12-27
 
 ### Changed

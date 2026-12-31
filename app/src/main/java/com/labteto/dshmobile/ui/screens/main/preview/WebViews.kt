@@ -17,6 +17,7 @@ import com.labteto.dshmobile.core.wire.dto.WorkspaceByteReadOptions
 import com.labteto.dshmobile.data.SessionStore
 import com.labteto.dshmobile.ui.screens.main.ComposerKey
 import com.labteto.dshmobile.ui.screens.main.requireValue
+import com.labteto.dshmobile.ui.screens.main.workspaceFileRootFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -59,11 +60,13 @@ internal fun SandboxedWebView(
     webImages: Boolean = false,
     /** The colour behind the page while it loads and when it is shorter than the view. */
     backgroundColor: Int? = null,
+    resolvedDocumentPath: String? = null,
 ) {
     val base = android.net.Uri.Builder().scheme("https").authority("preview.invalid")
         .path("/workspace/" + documentPath.replace('\\', '/').removePrefix("/")).build()
     val link by rememberUpdatedState(onLink)
     val showWebImages by rememberUpdatedState(webImages)
+    val resolvedPath by rememberUpdatedState(resolvedDocumentPath)
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { ctx ->
@@ -111,6 +114,7 @@ internal fun SandboxedWebView(
                                     val api = store.apiForHost(key.host) ?: return@withTimeout null
                                     val data = api.workspaceFileReadBytes(
                                         key.sessionId, relative, WorkspaceByteReadOptions(baseFile = documentPath),
+                                        root = store.workspaceFileRootFor(key), resolvedBaseFile = resolvedPath,
                                     ).requireValue()
                                     if ((data.bytes ?: 0) > 4 * 1024 * 1024 || data.data.size > 4 * 1024 * 1024) return@withTimeout null
                                     data.data

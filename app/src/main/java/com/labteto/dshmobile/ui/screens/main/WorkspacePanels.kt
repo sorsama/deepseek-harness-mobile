@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.labteto.dshmobile.R
 import com.labteto.dshmobile.core.wire.RpcResult
+import com.labteto.dshmobile.core.wire.requiresWorkspaceWideWatch
+import com.labteto.dshmobile.core.wire.workspaceFileChanges
 import com.labteto.dshmobile.core.wire.dto.WorkspaceDirectoryEntry
 import com.labteto.dshmobile.core.wire.dto.WorkspaceDirectoryListing
 import com.labteto.dshmobile.data.SessionStore
@@ -258,7 +260,14 @@ internal fun WorkspacePanelBody(
     // The chat already knows which files this session's turns touched; showing them in the
     // workspace is presentation only, and only when the panel belongs to the live session.
     val conversation by store.currentConversation.collectAsStateWithLifecycle()
+    val subagentConversation by store.subagentConversation.collectAsStateWithLifecycle()
     val currentSessionId by store.currentSessionId.collectAsStateWithLifecycle()
+    val sessions by store.sessions.collectAsStateWithLifecycle()
+    val fileRoot = workspaceFileRoot(
+        sessions.firstOrNull { it.sessionId == key.sessionId }?.cwd,
+        (conversation?.takeIf { it.sessionId == key.sessionId }
+            ?: subagentConversation?.takeIf { it.sessionId == key.sessionId })?.projections,
+    )
     val changedFiles = remember(conversation?.nodes, currentSessionId, key.sessionId) {
         if (key.sessionId == currentSessionId) sessionChangedFiles(conversation?.nodes.orEmpty()).distinct() else emptyList()
     }
@@ -272,7 +281,7 @@ internal fun WorkspacePanelBody(
         scope.launch {
             try {
                 val api = store.apiForHost(key.host) ?: error(context.getString(R.string.common_offline))
-                when (val result = api.workspaceFileList(key.sessionId, directory)) {
+                when (val result = api.workspaceFileList(key.sessionId, directory, fileRoot)) {
                     is RpcResult.Ok -> {
                         state.listing = result.value
                         // Adopt the host's canonical workspace-relative directory. Empty is the
@@ -296,7 +305,7 @@ internal fun WorkspacePanelBody(
     }
     // Keyed on the directory and on a missing listing too: `browse()` clears the listing and may
     // set a new directory, and either must fetch even though the session is unchanged.
-    LaunchedEffect(key, state.directory, state.listing == null) { if (state.listing == null) listDirectory(state.directory) }
+    LaunchedEffect(key, fileRoot, state.directory, state.listing == null) { if (state.listing == null) listDirectory(state.directory) }
     // Invalidate previews when the host reports a file observation. OS-only changes are checked
     // by stat each time a tab opens and by the explicit Refresh action.
     //
@@ -304,7 +313,7 @@ internal fun WorkspacePanelBody(
     // open preview gets a watch of its own; the set follows the tabs. A 0.1.6 host refuses the
     // `path` argument and is watched workspace-wide instead, once.
     val mux = store.muxForHost(key.host)
-    val watched = state.previews.map { it.path }.distinct()
+    val watched = state.previews.map { it.stat?.absolutePath ?: it.path }.distinct()
     var workspaceWide by remember(key, mux) { mutableStateOf(false) }
     fun invalidate(raw: kotlinx.serialization.json.JsonElement) {
         val frame = com.labteto.dshmobile.core.wire.decodeFromJsonElement(com.labteto.dshmobile.core.wire.dto.WorkspaceFileWatchFrame.serializer(), raw)
@@ -316,15 +325,12 @@ internal fun WorkspacePanelBody(
     }
     if (mux != null && !workspaceWide) {
         watched.forEach { path -> key(path) {
-            LaunchedEffect(key, mux, path) {
+            LaunchedEffect(key, mux, path, fileRoot) {
                 try {
-                    mux.openStream("workspaceFiles/changes", kotlinx.serialization.json.buildJsonObject {
-                        put("workspaceFileScopeId", kotlinx.serialization.json.JsonPrimitive(key.sessionId))
-                        put("path", kotlinx.serialization.json.JsonPrimitive(path))
-                    }).collect { invalidate(it) }
+                    mux.workspaceFileChanges(key.sessionId, path, fileRoot).collect { invalidate(it) }
                 } catch (e: CancellationException) { throw e }
                 catch (e: com.labteto.dshmobile.core.wire.RemoteStreamException) {
-                    if (e.error.code == "gateway/arguments-invalid") workspaceWide = true
+                    if (!e.carrier && e.error.requiresWorkspaceWideWatch()) workspaceWide = true
                 }
                 catch (_: Exception) { /* File reads remain available without the optional observation feed. */ }
             }
@@ -333,9 +339,7 @@ internal fun WorkspacePanelBody(
     if (mux != null && workspaceWide) {
         LaunchedEffect(key, mux) {
             try {
-                mux.openStream("workspaceFiles/changes", kotlinx.serialization.json.buildJsonObject {
-                    put("workspaceFileScopeId", kotlinx.serialization.json.JsonPrimitive(key.sessionId))
-                }).collect { invalidate(it) }
+                mux.workspaceFileChanges(key.sessionId, null).collect { invalidate(it) }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { /* As above: the feed is an optimisation, not a dependency. */ }
         }
