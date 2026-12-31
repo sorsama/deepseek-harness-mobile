@@ -945,15 +945,39 @@ class DshApiClient(
     suspend fun workspaceUnarchiveSession(sessionId: String): RpcResult<WorkspaceArchiveValue> =
         callRequest("workspace/unarchiveSession", WorkspaceUnarchiveSessionRequest(sessionId))
 
-    private fun fileArgs(sessionId: String, path: String) = args {
-        put("workspaceFileScopeId", JsonPrimitive(sessionId)); put("path", JsonPrimitive(path))
+    private suspend inline fun <T> workspaceFileCall(
+        endpoint: String,
+        root: WorkspaceFileRoot?,
+        legacyArgs: JsonObject,
+        locationArgs: () -> JsonObject?,
+        invoke: suspend (JsonObject) -> RpcResult<T>,
+    ): RpcResult<T> {
+        // An explicitly non-local session must never be reinterpreted as a local path request.
+        if (root?.hostId != null) return invoke(locationArgs() ?: return RpcResult.Err(workspaceFileAddressUnavailable()))
+        val result = invoke(legacyArgs)
+        if (result !is RpcResult.Err || !result.error.fileDescriptorMismatch(endpoint, FILE_LOCATION_REQUIRED)) return result
+        return invoke(locationArgs() ?: return RpcResult.Err(workspaceFileAddressUnavailable()))
     }
-    suspend fun workspaceFileList(sessionId: String, path: String): RpcResult<WorkspaceDirectoryListing> =
-        call("workspaceFiles/list", fileArgs(sessionId, path))
-    suspend fun workspaceFileStat(sessionId: String, path: String): RpcResult<WorkspaceFileStat> =
-        call("workspaceFiles/stat", fileArgs(sessionId, path))
-    suspend fun workspaceFileRead(sessionId: String, path: String, range: WorkspaceFileRange = WorkspaceFileRange()): RpcResult<WorkspaceFileText> =
-        call("workspaceFiles/read", JsonObject(fileArgs(sessionId, path) + ("range" to encodeToJsonElement(WorkspaceFileRange.serializer(), range))))
+
+    suspend fun workspaceFileList(sessionId: String, path: String, root: WorkspaceFileRoot? = null): RpcResult<WorkspaceDirectoryListing> =
+        workspaceFileCall("workspaceFiles/list", root, workspaceFilePathArgs(sessionId, path), { workspaceFileLocationArgs(sessionId, path, root) }) {
+            call("workspaceFiles/list", it)
+        }
+
+    suspend fun workspaceFileStat(sessionId: String, path: String, root: WorkspaceFileRoot? = null): RpcResult<WorkspaceFileStat> =
+        workspaceFileCall("workspaceFiles/stat", root, workspaceFilePathArgs(sessionId, path), { workspaceFileLocationArgs(sessionId, path, root) }) {
+            call("workspaceFiles/stat", it)
+        }
+
+    suspend fun workspaceFileRead(
+        sessionId: String, path: String, range: WorkspaceFileRange = WorkspaceFileRange(), root: WorkspaceFileRoot? = null,
+    ): RpcResult<WorkspaceFileText> {
+        val rangeArg = "range" to encodeToJsonElement(WorkspaceFileRange.serializer(), range)
+        return workspaceFileCall(
+            "workspaceFiles/read", root, JsonObject(workspaceFilePathArgs(sessionId, path) + rangeArg),
+            { workspaceFileLocationArgs(sessionId, path, root)?.let { JsonObject(it + rangeArg) } },
+        ) { call("workspaceFiles/read", it) }
+    }
 
     /**
      * `workspaceFiles/readBytes` — a file's raw bytes: the whole file, one byte window, or a file
@@ -969,25 +993,39 @@ class DshApiClient(
         sessionId: String,
         path: String,
         options: WorkspaceByteReadOptions = WorkspaceByteReadOptions(),
+        root: WorkspaceFileRoot? = null,
+        resolvedBaseFile: String? = null,
     ): RpcResult<WorkspaceFileContent> {
-        val args = JsonObject(
-            fileArgs(sessionId, path) + ("options" to encodeToJsonElement(WorkspaceByteReadOptions.serializer(), options)),
-        )
-        val result = unaryWith("workspaceFiles/readBytes", buildJsonObject { put("args", args) }, ::fileContentOf)
-        if (result !is RpcResult.Err || result.error.code != ARGUMENTS_INVALID) return result
+        val endpoint = "workspaceFiles/readBytes"
+        suspend fun readAtLocation(): RpcResult<WorkspaceFileContent> {
+            val location = workspaceFileLocationArgs(sessionId, path, root, options, resolvedBaseFile)
+                ?: return RpcResult.Err(workspaceFileAddressUnavailable())
+            return unaryWith(endpoint, buildJsonObject { put("args", location) }, ::fileContentOf)
+        }
+        if (root?.hostId != null) return readAtLocation()
+        val legacyArgs = JsonObject(workspaceFilePathArgs(sessionId, path) +
+            ("options" to encodeToJsonElement(WorkspaceByteReadOptions.serializer(), options)))
+        val result = unaryWith(endpoint, buildJsonObject { put("args", legacyArgs) }, ::fileContentOf)
+        if (result is RpcResult.Err && result.error.fileDescriptorMismatch(endpoint, FILE_LOCATION_REQUIRED)) return readAtLocation()
+        if (result !is RpcResult.Err ||
+            !(result.error.fileDescriptorMismatch(endpoint, "missing \"range\"; unexpected \"options\"") ||
+                result.error.fileDescriptorMismatch(endpoint, "unexpected \"options\""))
+        ) return result
         // A 0.1.6 host: one endpoint per read shape, and base64 data in a JSON answer.
         val baseFile = options.baseFile
         val range = options.range
-        val (endpoint, legacy) = when {
+        // The early related endpoint has no range: do not replace a bounded read with a whole file.
+        if (baseFile != null && range != null) return result
+        val (legacyEndpoint, legacy) = when {
             baseFile != null -> "workspaceFiles/readRelated" to JsonObject(
-                fileArgs(sessionId, baseFile) + ("relativePath" to JsonPrimitive(path)),
+                workspaceFilePathArgs(sessionId, baseFile) + ("relativePath" to JsonPrimitive(path)),
             )
-            range == null -> "workspaceFiles/readAll" to fileArgs(sessionId, path)
+            range == null -> "workspaceFiles/readAll" to workspaceFilePathArgs(sessionId, path)
             else -> "workspaceFiles/readBytes" to JsonObject(
-                fileArgs(sessionId, path) + ("range" to encodeToJsonElement(WorkspaceByteRange.serializer(), range)),
+                workspaceFilePathArgs(sessionId, path) + ("range" to encodeToJsonElement(WorkspaceByteRange.serializer(), range)),
             )
         }
-        return unaryWith(endpoint, buildJsonObject { put("args", legacy) }, ::fileContentOf)
+        return unaryWith(legacyEndpoint, buildJsonObject { put("args", legacy) }, ::fileContentOf)
     }
 
     /** A `readBytes` value from either host: the bytes from their part, or from base64 `data`. */

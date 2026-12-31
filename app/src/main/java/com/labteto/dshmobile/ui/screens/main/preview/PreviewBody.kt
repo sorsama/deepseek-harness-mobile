@@ -165,14 +165,16 @@ private fun Rendered(
                     CodeSurface(text, "html", tab, surface, "html-source", modifier, find = find, onNearEnd = nearEnd)
                 } else {
                     PreviewFrame(modifier, framed = !full) {
-                        SandboxedWebView(store, key, tab.path, text, "text/html", zoomable = full)
+                        SandboxedWebView(store, key, tab.path, text, "text/html", zoomable = full,
+                            resolvedDocumentPath = tab.stat?.absolutePath)
                     }
                 }
                 PreviewKind.Svg -> if (mode == PreviewModes.Source) {
                     CodeSurface(text, "xml", tab, surface, "svg-source", modifier, find = find, onNearEnd = nearEnd)
                 } else {
                     PreviewFrame(modifier, framed = !full) {
-                        SandboxedWebView(store, key, tab.path, remember(text) { svgPage(text) }, "text/html", zoomable = full)
+                        SandboxedWebView(store, key, tab.path, remember(text) { svgPage(text) }, "text/html", zoomable = full,
+                            resolvedDocumentPath = tab.stat?.absolutePath)
                     }
                 }
                 PreviewKind.Table -> if (mode == PreviewModes.Raw) {

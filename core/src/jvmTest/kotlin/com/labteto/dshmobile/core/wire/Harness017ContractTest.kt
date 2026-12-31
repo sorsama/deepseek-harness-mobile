@@ -52,10 +52,19 @@ class Harness017ContractTest {
         return RpcHttpResponse(200, "", "multipart/form-data; boundary=$boundary", out.toByteArray())
     }
 
-    private fun refusal(rpcId: JsonElement?, code: String) = RpcHttpResponse(
+    private fun refusal(rpcId: JsonElement?, code: String, message: String = "refused") = RpcHttpResponse(
         200,
-        """{"type":"server-response","rpcId":$rpcId,"result":{"ok":false,"error":{"code":"$code","message":"refused","details":{}}}}""",
+        """{"type":"server-response","rpcId":$rpcId,"result":{"ok":false,"error":{"code":"$code","message":${JsonPrimitive(message)},"details":{}}}}""",
     )
+
+    @Test fun `a location descriptor rejection is not an early readBytes contract`() = runTest {
+        val t = Transport(); val api = DshApiClient(t)
+        t.answer = { _, rpcId -> refusal(rpcId, "gateway/arguments-invalid",
+            "typert gateway: workspaceFiles/readBytes: args fields do not match the descriptor: missing \"location\"; unexpected \"path\"") }
+        val error = api.workspaceFileReadBytes("s", "a.png") as RpcResult.Err
+        assertEquals("workspace-file/location-unavailable", error.error.code)
+        assertEquals(listOf("/api/workspaceFiles/readBytes"), t.calls.map { it.first })
+    }
 
     @Test fun `permission catalog and the rc2 roster decode without legacy fields`() = runTest {
         val t = Transport(); val api = DshApiClient(t)
@@ -102,7 +111,8 @@ class Harness017ContractTest {
         val t = Transport(); val api = DshApiClient(t)
         val legacy = """{"absolutePath":"/w/a.png","version":"v1","bytes":3,"offset":0,"data":"AQID","eof":true}"""
         t.answer = { path, rpcId ->
-            if (t.args.containsKey("options")) refusal(rpcId, "gateway/arguments-invalid")
+            if (t.args.containsKey("options")) refusal(rpcId, "gateway/arguments-invalid",
+                "typert gateway: workspaceFiles/readBytes: args fields do not match the descriptor: missing \"range\"; unexpected \"options\"")
             else RpcHttpResponse(200, """{"type":"server-response","rpcId":$rpcId,"result":{"ok":true,"value":$legacy}}""")
         }
 
@@ -121,11 +131,36 @@ class Harness017ContractTest {
     }
 
     @Test fun `any other refusal is reported rather than retried`() = runTest {
+        for (code in listOf("workspace-file/not-found", "workspace-file/host-not-authorized",
+            "workspace-file/outside-workspace", "gateway/arguments-invalid", "gateway/bad-request")) {
+            val t = Transport(); val api = DshApiClient(t)
+            t.answer = { _, rpcId -> refusal(rpcId, code) }
+            val result = api.workspaceFileReadBytes("s", "gone.png", root = WorkspaceFileRoot("/work")) as RpcResult.Err
+            assertEquals(code, result.error.code)
+            assertEquals(1, t.calls.size)
+        }
+        for (status in listOf(401, 403, 0)) {
+            val t = Transport(); val api = DshApiClient(t)
+            t.answer = { _, _ -> throw RpcTransportException(status, "synthetic carrier refusal") }
+            assertTrue(api.workspaceFileReadBytes("s", "gone.png", root = WorkspaceFileRoot("/work")) is RpcResult.Err)
+            assertEquals(1, t.calls.size)
+        }
+    }
+
+    @Test fun `new readBytes request keeps resources relative to the resolved document`() = runTest {
         val t = Transport(); val api = DshApiClient(t)
-        t.answer = { _, rpcId -> refusal(rpcId, "workspace-file/not-found") }
-        val result = api.workspaceFileReadBytes("s", "gone.png") as RpcResult.Err
-        assertEquals("workspace-file/not-found", result.error.code)
-        assertEquals(1, t.calls.size)
+        t.answer = { _, rpcId ->
+            if ("path" in t.args) refusal(rpcId, "gateway/arguments-invalid",
+                "typert gateway: workspaceFiles/readBytes: args fields do not match the descriptor: missing \"location\"; unexpected \"path\"")
+            else multipart(rpcId, """{"absolutePath":"C:/work/docs/img.png","version":"v1","bytes":3,"offset":0,"eof":true}""", byteArrayOf(0, -1, 23))
+        }
+        val result = api.workspaceFileReadBytes("s", "img.png", WorkspaceByteReadOptions(baseFile = "page.html"),
+            WorkspaceFileRoot("C:/work"), "C:/work/docs/page.html") as RpcResult.Ok
+        assertEquals(2, t.calls.size)
+        assertEquals("page.html", t.calls[0].second.getValue("options").jsonObject.getValue("baseFile").jsonPrimitive.content)
+        assertEquals("img.png", t.args.getValue("location").jsonObject.getValue("path").jsonPrimitive.content)
+        assertEquals("C:/work/docs/page.html", t.args.getValue("options").jsonObject.getValue("baseFile").jsonPrimitive.content)
+        assertArrayEquals(byteArrayOf(0, -1, 23), result.value.data)
     }
 
     @Test fun `archive omits stopActivity until asked, pins and kills take request objects`() = runTest {
